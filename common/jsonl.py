@@ -41,6 +41,36 @@ def write_jsonl(path: str | Path, rows: Iterable[dict[str, Any]]) -> Path:
     return target
 
 
+def write_json(path: str | Path, data: Any) -> Path:
+    """dict/list 등을 UTF-8 JSON(들여쓰기 2, ensure_ascii=False)으로 원자적 저장."""
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            "w",
+            encoding="utf-8",
+            dir=str(target.parent),
+            prefix=f".{target.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as f:
+            tmp_path = Path(f.name)
+            json.dump(data, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_path, target)
+        tmp_path = None
+    finally:
+        if tmp_path is not None:
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
+    return target
+
+
 def read_jsonl(path: str | Path) -> list[dict[str, Any]]:
     """JSONL을 읽어 dict 리스트로 반환. 빈 줄은 건너뜀."""
     source = Path(path)

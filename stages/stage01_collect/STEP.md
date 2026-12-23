@@ -87,7 +87,7 @@ common/                     ← 여러 단계가 공유하는 최소 유틸
 > - [x] Step 2. 뉴스 랭킹·트렌드 키워드·상위 본문 수집 — `feat(stage01): Step 2 뉴스 랭킹·트렌드·상위 본문 수집`
 > - [x] Step 3. 뉴스스탠드 ct6 (선택) — `feat(stage01): Step 3 뉴스스탠드 ct6 병합`
 > - [x] Step 4. 블로그 목록·본문 수집 — `feat(stage01): Step 4 블로그 목록·본문 수집`
-> - [ ] Step 5. `run.py` CLI + 리포트 — `feat(stage01): Step 5 run CLI·collect_report`
+> - [x] Step 5. `run.py` CLI + 리포트 — `feat(stage01): Step 5 run CLI·collect_report`
 > - [ ] Step 6. 테스트·스모크 검증 — `test(stage01): Step 6 fixtures·테스트·스모크 검증`
 > - [ ] Step 7. 완료 기준(DoD) 확인 — `docs(stage01): Step 7 완료 기준 확인`
 
@@ -269,10 +269,21 @@ REFERER = "https://m.entertain.naver.com/ranking"
 ```
 
 ### Step 5. `run.py` CLI + 리포트
-- **파일**: `stages/stage01_collect/run.py`, `stages/stage01_collect/tests/test_run.py`
-- **검증**: `python -m pytest stages/stage01_collect/tests/test_run.py -q`
-- **완료 조건**: `--date/--skip-news/--skip-blogs/--skip-newsstand/--skip-bodies/--refresh/--body-top-n/--sources` 동작 / 4개 출력 파일 + `run.log` 생성 / 채널·블로그 일부 실패 시 종료코드 0, 설정 파일 없음·형식 오류 시 2
+- **파일**: `stages/stage01_collect/run.py`, `stages/stage01_collect/tests/test_run.py`, `common/jsonl.py`(`write_json` 추가)
+- **검증**: `python -m pytest stages/stage01_collect/tests/test_run.py -q` → 13 passed (2026-12-23) + `python -m pytest -q` → 121 passed
+- **완료 조건**:
+  - [x] `--date/--skip-news/--skip-blogs/--skip-newsstand/--skip-bodies/--refresh/--body-top-n/--sources` 동작
+  - [x] 4개 출력 파일(`news.jsonl`·`trend_keywords.json`·`posts.jsonl`·`collect_report.json`) + `run.log` 생성
+  - [x] 채널·블로그 일부 실패 시 종료코드 0 (오류는 report에 기록), 설정 파일 없음·형식 오류(yaml 오류 포함)·실행 중 치명 오류 시 2
 - **커밋**: `feat(stage01): Step 5 run CLI·collect_report`
+- **구현 노트 (2026-12-23)**
+  - `main(argv, *, client=None, now=None)` — 테스트에서 Mock client 주입 가능. CLI 실행은 `python stages/stage01_collect/run.py`
+  - 출력·캐시 기본 위치는 `sources.yaml` 기준: `out/{date}/`, `data/cache/{news,raw}/{date}/`. 테스트용으로 `--out-dir`·`--cache-dir` 추가
+  - **스킵한 섹션의 출력 파일은 건드리지 않는다** (재실행 시 기존 `news.jsonl` 보존). report에 `skipped: {news, blogs}`로 명시
+  - `settings.news.enabled: false` 또는 enabled 블로그 0개면 해당 섹션 자동 스킵 (뉴스 단독 모드)
+  - `collect_report.json`: `{date, started_at, finished_at, skipped, news{channels, unique_articles, bodies_fetched, trend_keywords, newsstand_ct6, errors}, blogs[{blog_id, name, posts_today, bodies_fetched, source, errors}]}`
+  - `run.log`는 append: `[start]` → `[news]`/`[blogs]`(건수·오류) → `[done] elapsed`
+  - `trend_keywords.json`·`collect_report.json`은 `common/jsonl.py::write_json`(원자적)으로 저장
 - 인자:
   - `--date today|YYYY-MM-DD` (기본 `today`)
   - `--skip-news` / `--skip-blogs` / `--skip-newsstand` / `--skip-bodies`
