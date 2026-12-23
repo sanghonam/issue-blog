@@ -84,7 +84,7 @@ common/                     ← 여러 단계가 공유하는 최소 유틸
 > 형식·규칙: `docs/WORKFLOW.md` §1. **STEP 하나 = 검증 통과 → 이 문서 체크 → 코드와 함께 커밋 1개.**
 > 진행표 (끝난 STEP만 `[x]`, 체크 전에 검증 명령 실제 실행):
 > - [x] Step 1. 공통 기반 만들기 — `feat(stage01): Step 1 공통 기반 유틸 추가`
-> - [ ] Step 2. 뉴스 랭킹·트렌드 키워드·상위 본문 수집 — `feat(stage01): Step 2 뉴스 랭킹·트렌드·상위 본문 수집`
+> - [x] Step 2. 뉴스 랭킹·트렌드 키워드·상위 본문 수집 — `feat(stage01): Step 2 뉴스 랭킹·트렌드·상위 본문 수집`
 > - [ ] Step 3. 뉴스스탠드 ct6 (선택) — `feat(stage01): Step 3 뉴스스탠드 ct6 병합`
 > - [ ] Step 4. 블로그 목록·본문 수집 — `feat(stage01): Step 4 블로그 목록·본문 수집`
 > - [ ] Step 5. `run.py` CLI + 리포트 — `feat(stage01): Step 5 run CLI·collect_report`
@@ -118,9 +118,22 @@ common/                     ← 여러 단계가 공유하는 최소 유틸
 
 ### Step 2. 뉴스 랭킹·트렌드 키워드·상위 본문 수집 (`parsers.py`, `news.py`)
 - **파일**: `stages/stage01_collect/parsers.py`, `stages/stage01_collect/news.py`, `stages/stage01_collect/tests/test_news.py`, `stages/stage01_collect/tests/fixtures/`(실제 응답)
-- **검증**: `python -m pytest stages/stage01_collect/tests/test_news.py -q`
-- **완료 조건**: 랭킹 3종 정규화(`thumbnail` 미포함·URL·id 규칙) / 채널 병합(`channels` 합집합·최소 `rank`) / 트렌드 키워드 20개 정제 / 상위 `body_top_n` 본문 추출·2500자 컷 / 실패 채널 격리(`errors[]`) 테스트 통과
+- **검증**: `python -m pytest stages/stage01_collect/tests/test_news.py -q` → 42 passed (2026-12-23)
+- **완료 조건**:
+  - [x] 랭킹 3종 정규화(`thumbnail` 미포함·URL·id 규칙): `id=news_{officeId}_{articleId}`, `url=https://n.news.naver.com/article/{oid}/{aid}`, `NEWS_FIELDS` 고정
+  - [x] 채널 병합: `channels` 합집합(정규 순서), `rank` 최소값, 빈 `press`/`summary`/`published_at` 보강, rank 순 정렬(순위 없으면 뒤)
+  - [x] 트렌드 키워드 20개 정제(`rank`·`keyword`·`topicId`·`searchUrl`만, `thumbnail` 제거, `basis_date`)
+  - [x] 상위 `body_top_n` 본문 추출·`body_excerpt_chars`(2500) 컷, 사진 캡션 제외
+  - [x] 실패 채널/기사 격리(`errors[]`), 캐시 파일(`ranking_{ch}.json`·`trend_keywords.json`·`article_{oid}_{aid}.html`) 생성·재사용
 - **커밋**: `feat(stage01): Step 2 뉴스 랭킹·트렌드·상위 본문 수집`
+- **실제 응답에서 확인한 것 (2026-12-23 fixtures 기준)**
+  - `most_viewed` 30건에는 `officeName`·`date`(`20261223`)·`url`이 모두 있음
+  - `five_minutes`·`sympathy` 30건에는 **`officeName`·`date`가 없음** → `press=""`, `published_at=None`으로 두고, 기사 HTML(`extract_news_article`)에서 `press`/`published_at` 보강
+  - 그래서 기사 HTML 요청 = **상위 `body_top_n`건(본문) ∪ `press` 또는 `published_at`이 빈 기사(메타)**. `fetch_article_body: false`면 기사 HTML 요청 자체를 안 함
+  - `sympathy`의 `url`은 `https://m.entertain.naver.com/article/...`지만 저장 URL은 `n.news.naver.com`으로 통일
+  - 트렌드 키워드 순위는 연속이 아님(실제: 8·18 빠지고 21·22 포함) → 순위 오름차순 정렬만 보장, 20개
+  - 기사 HTML 본문 컨테이너: `#comp_news_article` / `._article_content`(현재 엔터 Next), 레거시 `#dic_area`도 지원. 사진 캡션(`end_photo_org`/`img_desc`)·`script`/`style` 제외
+  - 응답 1건의 실제 `date` 형식은 `YYYYMMDD` → `parse_news_date`가 ISO(+09:00)로 변환(날짜만 있으므로 `T00:00:00+09:00`)
 - 엔드포인트 상수 (2026-12 응답 검증 완료)
 ```python
 ENTERTAIN_API = "https://api-gw.entertain.naver.com"
