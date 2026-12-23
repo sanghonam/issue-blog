@@ -89,7 +89,7 @@ common/                     ← 여러 단계가 공유하는 최소 유틸
 > - [x] Step 4. 블로그 목록·본문 수집 — `feat(stage01): Step 4 블로그 목록·본문 수집`
 > - [x] Step 5. `run.py` CLI + 리포트 — `feat(stage01): Step 5 run CLI·collect_report`
 > - [x] Step 6. 테스트·스모크 검증 — `test(stage01): Step 6 fixtures·테스트·스모크 검증`
-> - [ ] Step 7. 완료 기준(DoD) 확인 — `docs(stage01): Step 7 완료 기준 확인`
+> - [x] Step 7. 완료 기준(DoD) 확인 — `docs(stage01): Step 7 완료 기준 확인`
 
 ### Step 1. 공통 기반 만들기
 - **파일**: `requirements.txt`, `common/__init__.py`, `common/config.py`, `common/jsonl.py`, `common/http_client.py`, `tests/test_common.py`
@@ -341,13 +341,14 @@ REFERER = "https://m.entertain.naver.com/ranking"
 
 ### Step 7. 완료 기준 (Definition of Done)
 - **파일**: `stages/stage01_collect/STEP.md`(진행표·체크 갱신), 필요 시 `docs/DESIGN.md`
-- **검증**: 아래 체크리스트 전부 + `python -m pytest -q`
+- **검증**: 아래 체크리스트 전부 + `python -m pytest -q` → 121 passed (2026-12-23)
 - **커밋**: `docs(stage01): Step 7 완료 기준 확인`
-- [ ] `news.jsonl`·`trend_keywords.json`·`posts.jsonl`·`collect_report.json` 스키마대로 생성
-- [ ] 채널/블로그 하나가 실패해도 나머지는 정상 저장 (격리 확인)
-- [ ] 캐시 재실행 시 네트워크 요청 최소화
-- [ ] `--skip-blogs`(뉴스 단독) / `--skip-news`(블로그 단독) 모드 동작
-- [ ] pytest 통과, 실제 날짜로 스모크 1회 성공
+- [x] `news.jsonl`(14필드)·`trend_keywords.json`(basis_date+20)·`posts.jsonl`(14필드)·`collect_report.json` 스키마대로 생성 (스모크 실측)
+- [x] 채널/블로그 하나가 실패해도 나머지는 정상 저장 (단위 테스트: 채널 오류 격리·`test_collect_blogs_records_isolation_and_cache`·run 격리)
+- [x] 캐시 재실행 시 네트워크 요청 최소화 (재실행 31.8s→0.2s, 캐시 mtime 불변, 실패 응답만 재시도)
+- [x] `--skip-blogs`(뉴스 단독 71건) / `--skip-news`(블로그 단독 75건, news.jsonl 보존) 모드 동작
+- [x] pytest 통과(121), 실제 날짜(2026-12-23) 스모크 성공
+- **Stage 1 완료. 다음 단계**: Stage 02 (LLM 인물/이벤트 추출) — LLM API 키·provider 필요
 
 ---
 
