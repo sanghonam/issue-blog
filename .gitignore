@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# 환경변수·키
+.env
+.env.local
+
+# 수집 결과·캐시 (재생성 가능)
+out/
+data/
+
+# OS·에디터
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

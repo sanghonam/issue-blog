@@ -1,0 +1,337 @@
+# Stage 01 — 수집(collect) 구현 STEP
+
+> 관련 문서: [`AGENTS.md`](../../AGENTS.md) · [`docs/WORKFLOW.md`](../../docs/WORKFLOW.md) · [`docs/DESIGN.md`](../../docs/DESIGN.md) — Stage 1 (1-A 뉴스 / 1-B 블로그)
+> 폴더: `stages/stage01_collect/`
+> 실행 진입점(예정): `python stages/stage01_collect/run.py --date today`
+> 진행 방법: STEP 하나 끝날 때마다 검증 통과 확인 → 이 문서 진행표·완료 조건 체크 → 코드와 같은 커밋 (1 STEP = 1 커밋).
+
+---
+
+## 0. 목표와 범위
+
+**하는 것**
+- 1-A: 네이버 엔터 랭킹 API(많이 본 / 5분 많이 본 / 공감 많은) + 트렌드 키워드 수집
+- 1-A(선택): 뉴스스탠드 스포츠/연예(`?list=ct6`) 순회 수집 (ego-browser, JS 렌더 + 랜덤 회전)
+- 1-A: 상위 기사 본문 앞부분 수집 (`body_top_n`) — 언론사 사진은 수집하지 않음
+- 1-B: `sources.yaml`의 네이버 블로그 오늘 글 목록 + 본문 수집 (공개 글만)
+- 결과를 `out/{date}/` 아래 JSONL/JSON으로 저장, `collect_report.json`·`run.log` 기록
+
+**안 하는 것 (다음 단계)**
+- LLM 인물/이벤트 추출 → Stage 02
+- 클러스터링/병합/점수 → Stage 03·04
+- 이미지 수집 → Stage 06, 블로그 발행 → Stage 07
+- 뉴스/블로그 이미지 다운로드 일절 없음
+
+---
+
+## 1. 입출력
+
+### 입력
+- `sources.yaml` — 블로그 목록 + `settings.news` + `settings.body_excerpt_chars`
+- 대상 날짜 — `--date today`(KST 오늘) 또는 `YYYY-MM-DD`
+- (선택) `data/cache/news/{date}/newsstand_ct6.json` — ego-browser가 미리 긁어둔 뉴스스탠드 결과
+
+### 출력 (`out/{YYYY-MM-DD}/`)
+| 파일 | 내용 |
+|---|---|
+| `news.jsonl` | 랭킹/본문 수집한 뉴스 기사 (아래 레코드) |
+| `trend_keywords.json` | 엔터 트렌드 키워드 top 20 + `basis_date` |
+| `posts.jsonl` | 소스 블로그 오늘 글 (아래 레코드) |
+| `collect_report.json` | 채널·블로그별 수집 건수/오류/소요시간 |
+| `run.log` | 단계 시작/종료/건수/오류 로그 append |
+
+### 캐시 (`data/cache/`)
+```
+data/cache/news/{date}/ranking_most_viewed.json
+data/cache/news/{date}/ranking_five_minutes.json
+data/cache/news/{date}/ranking_sympathy.json
+data/cache/news/{date}/trend_keywords.json
+data/cache/news/{date}/article_{officeId}_{articleId}.html
+data/cache/news/{date}/newsstand_ct6.json
+data/cache/raw/{date}/{blogId}/list_p{n}.json
+data/cache/raw/{date}/{blogId}/{logNo}.html
+```
+- 같은 날 재실행 시 캐시 존재하면 재다운로드 스킵 (`--refresh`로 강제)
+- 원본 응답은 그대로 저장(디버깅·파서 수정 후 재파싱용)
+
+---
+
+## 2. 폴더·파일 구성
+
+```
+stages/stage01_collect/
+├─ STEP.md                  ← 이 문서
+├─ run.py                   ← CLI 진입점: 오케스트레이션 + 출력 저장
+├─ news.py                  ← [1-A] 랭킹 API 4종 + 뉴스스탠드 병합 + 본문 수집
+├─ blogs.py                 ← [1-B] 블로그 목록/본문 수집
+├─ parsers.py               ← 날짜/JSON/HTML 텍스트 정제 파서 모음
+├─ newsstand_ct6.mjs        ← (ego-browser) 뉴스스탠드 ct6 순회 수집 → raw JSON
+└─ tests/
+   ├─ fixtures/             ← 실제 응답 샘플(익명화 불필요, 공개 응답)
+   └─ test_parsers.py       ← 파서 단위 테스트(pytest)
+
+common/                     ← 여러 단계가 공유하는 최소 유틸
+├─ __init__.py
+├─ config.py                ← sources.yaml / .env 로드, KST 날짜 유틸
+├─ jsonl.py                 ← JSONL 읽기/쓰기(원자적 저장)
+└─ http_client.py           ← httpx 래퍼(UA, 타임아웃, 재시도, 호스트별 스로틀, raw 캐시)
+```
+
+---
+
+## 3. 구현 STEP (순서대로)
+
+> 형식·규칙: `docs/WORKFLOW.md` §1. **STEP 하나 = 검증 통과 → 이 문서 체크 → 코드와 함께 커밋 1개.**
+> 진행표 (끝난 STEP만 `[x]`, 체크 전에 검증 명령 실제 실행):
+> - [ ] Step 1. 공통 기반 만들기 — `feat(stage01): Step 1 공통 기반 유틸 추가`
+> - [ ] Step 2. 뉴스 랭킹·트렌드 키워드·상위 본문 수집 — `feat(stage01): Step 2 뉴스 랭킹·트렌드·상위 본문 수집`
+> - [ ] Step 3. 뉴스스탠드 ct6 (선택) — `feat(stage01): Step 3 뉴스스탠드 ct6 병합`
+> - [ ] Step 4. 블로그 목록·본문 수집 — `feat(stage01): Step 4 블로그 목록·본문 수집`
+> - [ ] Step 5. `run.py` CLI + 리포트 — `feat(stage01): Step 5 run CLI·collect_report`
+> - [ ] Step 6. 테스트·스모크 검증 — `test(stage01): Step 6 fixtures·테스트·스모크 검증`
+> - [ ] Step 7. 완료 기준(DoD) 확인 — `docs(stage01): Step 7 완료 기준 확인`
+
+### Step 1. 공통 기반 만들기
+- **파일**: `requirements.txt`, `common/__init__.py`, `common/config.py`, `common/jsonl.py`, `common/http_client.py`, `tests/test_common.py`
+- **검증**: `python -m pytest tests/test_common.py -q`
+- **완료 조건**: `load_config()`가 `sources.yaml` 7개 블로그·`settings` 로드 / `resolve_date("today")` KST 반환·잘못된 날짜 `ValueError` / `write_jsonl`·`read_jsonl` 왕복 일치 / `HttpClient.get_text` 실패 시 예외 대신 `FetchResult(ok=False)` + `cache_path` 캐시 동작
+- **커밋**: `feat(stage01): Step 1 공통 기반 유틸 추가`
+- `requirements.txt`: `httpx`, `PyYAML`, `python-dotenv`, `pytest` (Stage 1은 이 4개면 충분)
+- `common/config.py`
+  - `load_config()` → `sources.yaml` 파싱, `settings` 기본값 병합
+  - `resolve_date("today" | "YYYY-MM-DD")` → KST 기준 `date` 객체, `yyyymmdd`, `iso_date` 반환
+  - 환경변수 `TZ` 대신 `zoneinfo.ZoneInfo("Asia/Seoul")` 사용
+- `common/jsonl.py`
+  - `write_jsonl(path, rows)` / `read_jsonl(path)`: UTF-8, `ensure_ascii=False`, tmp 파일에 쓴 뒤 `os.replace`로 원자적 교체
+- `common/http_client.py`
+  - `class HttpClient`
+    - 기본 헤더: 브라우저 UA, `Referer` 인자로 받음
+    - timeout 10s, 최대 재시도 2회(0.5s → 1s 백오프), `429/5xx`만 재시도
+    - 호스트별 최소 요청 간격: `blog.naver.com` 1.0s, `m.blog.naver.com` 1.0s, `n.news.naver.com` 0.5s, `api-gw.entertain.naver.com` 0.2s (+ 지터 0~0.3s)
+    - `get_text(url, *, headers=None, params=None, cache_path=None, refresh=False)` → `FetchResult(ok, status, text, error)`
+    - `cache_path` 있으면 파일 읽기/쓰기
+  - 실패해도 예외를 밖으로 던지지 않고 `FetchResult(ok=False, error=...)` 반환 → 채널/블로그 단위로 격리
+
+### Step 2. 뉴스 랭킹·트렌드 키워드·상위 본문 수집 (`parsers.py`, `news.py`)
+- **파일**: `stages/stage01_collect/parsers.py`, `stages/stage01_collect/news.py`, `stages/stage01_collect/tests/test_news.py`, `stages/stage01_collect/tests/fixtures/`(실제 응답)
+- **검증**: `python -m pytest stages/stage01_collect/tests/test_news.py -q`
+- **완료 조건**: 랭킹 3종 정규화(`thumbnail` 미포함·URL·id 규칙) / 채널 병합(`channels` 합집합·최소 `rank`) / 트렌드 키워드 20개 정제 / 상위 `body_top_n` 본문 추출·2500자 컷 / 실패 채널 격리(`errors[]`) 테스트 통과
+- **커밋**: `feat(stage01): Step 2 뉴스 랭킹·트렌드·상위 본문 수집`
+- 엔드포인트 상수 (2026-12 응답 검증 완료)
+```python
+ENTERTAIN_API = "https://api-gw.entertain.naver.com"
+RANKING_ENDPOINTS = {
+    "most_viewed":  "/ranking/most-viewed",    # 30건, rank/officeId/officeName/articleId/title/subContent/count/date
+    "five_minutes": "/ranking/five-minutes",   # 30건
+    "sympathy":     "/ranking/sympathy",       # 30건 (+ basisTime)
+}
+TREND_KEYWORDS = "/ranking/trend-keyword"      # 20개, basisDate/rank/keyword/topicId/searchUrl
+REFERER = "https://m.entertain.naver.com/ranking"
+```
+- `fetch_rankings()`: 채널별 GET(JSON 파싱) → 실패 채널은 `errors[]`에 기록 후 계속
+- 정규화·병합:
+  - 키 `(officeId, articleId)`, `id = f"news_{officeId}_{articleId}"`
+  - `channels`: 노출된 채널 전부(중복 제거), `rank`: 가장 작은(좋은) 순위
+  - `url = f"https://n.news.naver.com/article/{officeId}/{articleId}"`
+  - `press = officeName`, `summary = subContent`, `count`(참고용 저장, 점수에는 미사용), `date` 원값 보관 + `published_at` ISO(+09:00)로 변환
+  - `thumbnail` 필드는 **버림** (수집 안 함)
+  - `date` 필드 실제 형식은 첫 실행 때 확인해 `parsers.py::parse_news_date()`에 고정 (형식 예: epoch/`YYYY-MM-DD HH:MM` 등 관대하게 처리)
+- `fetch_trend_keywords()` → `{"basis_date": ..., "keywords": [{"rank","keyword","topicId","searchUrl"}]}` (`thumbnail` 버림)
+- 상위 `body_top_n`(15) 기사 본문 수집:
+  - 병합 결과를 `rank` 오름차순 정렬 → 앞에서 `body_top_n`건만
+  - `GET https://n.news.naver.com/article/{officeId}/{articleId}` (모바일 `m.news.naver.com` 대체 가능) → 본문 영역 파싱(실제 DOM 확인 후 셀렉터 확정: `#dic_area` 등) → `script/style` 제거 → 공백 정리 → `body_excerpt_chars`(2500자)로 잘라 `body_text`에 저장
+  - 본문 실패는 치명적 아님 → `body_text=""`로 두고 진행
+
+### Step 3. 뉴스스탠드 ct6 (ego-browser, 선택 기능)
+- **파일**: `stages/stage01_collect/news.py`(병합), `stages/stage01_collect/newsstand_ct6.mjs`, `stages/stage01_collect/tests/test_news.py`
+- **검증**: `python -m pytest stages/stage01_collect/tests/test_news.py -q -k newsstand` + `newsstand_ct6.json` 없을 때 스킵 동작 확인
+- **완료 조건**: 파일 있으면 `channels: ["newsstand_ct6"]`, `rank: null`로 중복 없이 병합 / 파일 없으면 `collect_report.json`에 `newsstand_ct6: skipped` / `newsstand_ct6.mjs`는 ego-browser로 1회 실제 수집 성공
+- **커밋**: `feat(stage01): Step 3 뉴스스탠드 ct6 병합`
+- `python` 쪽: `out/{date}/news.jsonl` 만들 때 `data/cache/news/{date}/newsstand_ct6.json`이 있으면 읽어서 병합
+  - 각 항목: `{title, press, url}` → `channels: ["newsstand_ct6"]`, `rank: null`
+- `newsstand_ct6.mjs` (ego-browser 스크립트):
+  - `createTaskSpace("newsstand-ct6")` → `p1`에서 `https://newsstand.naver.com/?list=ct6` 열기
+  - 카드에서 제목/언론사/링크 추출 → `page.reload()` 또는 재이동으로 회전 → `newsstand_rounds`(2)회 반복, 중복 URL 제거
+  - 결과를 `data/cache/news/{date}/newsstand_ct6.json`으로 저장, 완료 시 `task.finish()`
+  - DOM 셀렉터는 실제 페이지 스냅샷을 보면서 확정 (JS 렌더 대기 필요)
+- 이 단계는 **나중에 붙여도 됨**: 파일 없으면 그냥 스킵 (`collect_report.json`에 `newsstand_ct6: skipped`)
+
+### Step 4. 블로그 목록·본문 수집 (`blogs.py`)
+- **파일**: `stages/stage01_collect/blogs.py`, `stages/stage01_collect/parsers.py`, `stages/stage01_collect/tests/test_blogs.py`, `stages/stage01_collect/tests/fixtures/`
+- **검증**: `python -m pytest stages/stage01_collect/tests/test_blogs.py -q`
+- **완료 조건**: `PostTitleListAsync` 비표준 JSON 정규화 파싱 / `unquote_plus` 제목 해제 / `addDate` 상대·절대 파싱 / 날짜·카테고리·제외어·비공개 필터 / RSS `pubDate` 시각 승격 / 본문 컨테이너 3종 폴백·태그 추출·8000자 컷 / 블로그 오류 격리 테스트 통과
+- **커밋**: `feat(stage01): Step 4 블로그 목록·본문 수집`
+
+> **2026-12-23 실제 응답으로 검증한 목록 API 동작 (7개 블로그 모두 정상 응답)**
+> - `GET https://blog.naver.com/PostTitleListAsync.naver?blogId={id}&currentPage=1&countPerPage=30&categoryNo=0&parentCategoryNo=0` + `Referer: https://blog.naver.com/{id}` → JSON, 30건씩
+> - **`viewdate`/`viewDate` 파라미터는 무시됨** (응답 `parameters.viewDate`가 빈 값, 날짜를 바꿔도 같은 최신 30건 반환). 목록은 **최신순으로만** 받아오고 **날짜 필터는 클라이언트에서 `addDate`를 보고** 한다
+> - `countPerPage=50`처럼 30 초과로 보내면 서버가 5로 잘라버림 → **30 고정**
+> - 응답은 **Java/JS 스타일 JSON**이라 `pagingHtml` 안에 `\'` 같은 JSON 비표준 이스케이프가 섞임 → `json.loads` 전에 정규화 필요(백슬래시+비허용 문자에서 백슬래시 제거, `parsers.py::parse_naver_json()`). `pagingHtml`은 쓰지 않으므로 제거해도 됨
+> - `title`은 **URL 퍼센트 인코딩(UTF-8, `+` = 공백)** 상태 → `urllib.parse.unquote_plus(title)`. (HTML 엔티티가 섞인 경우(`&#39;` 등)만 추가 `html.unescape`)
+> - `addDate` 형식: 최근 글은 상대표기 `N분 전` / `N시간 전` (예: `34분 전`, `2시간 전`, `11시간 전`), 오래된 글은 절대표기 `2026. 12. 11.` → `parsers.py::parse_blog_add_date(addDate, now_kst)`가 `(published_at_iso, precision)` 반환 (`minute` | `date`)
+> - 같은 글 메타: `logNo`(문자열), `categoryNo`(문자열), `commentCount`, `openType`, `isPostNotOpen`
+> - **RSS(`https://rss.blog.naver.com/{id}.xml`)가 더 정확한 시각을 줌**: 최근 50건에 대해 `<pubDate>Wed, 23 Dec 2026 20:11:06 +0900</pubDate>`(초 단위) + 카테고리/태그. 그래서 목록 API와 같이 받아 `logNo`로 매칭 → `published_at_precision: "minute"`로 승격. RSS 실패 시 `addDate` 파싱값 사용(`minute` 또는 `date`)
+
+- `fetch_blog_list(blog, date)`:
+  - `GET https://blog.naver.com/PostTitleListAsync.naver`
+    params: `blogId`, `currentPage=1..`, `countPerPage=30`, `categoryNo=0`, `parentCategoryNo=0`
+    headers: `Referer: https://blog.naver.com/{blogId}`
+  - `postList[]`를 `currentPage=1,2,…`로 넘기며 **대상 날짜 이전 `addDate`가 나오면 중단** (날짜 필터가 서버에 없으므로). `totalCount`는 블로그 전체 글 수라 페이지 상한으로만 사용
+  - `title`: `unquote_plus` → `html.unescape` → 태그 제거
+  - 필터: `addDate`가 대상 날짜(과거 날짜를 돌릴 땐 그 날짜)와 같은 글만, `categories` 지정 시 `categoryNo` 포함만, `exclude_title` 매칭 제외, `isPostNotOpen != 0` 제외
+  - 폴백 체인: 목록 API 실패 시 `https://blog.naver.com/PostList.naver?blogId=...&viewdate=...` HTML 파싱 → 그래도 실패하면 RSS(최근 50건, `pubDate`로 날짜 필터, `source="rss"` 표시)
+- `fetch_post_body(blogId, logNo)`:
+  - `GET https://m.blog.naver.com/{blogId}/{logNo}`
+  - 컨테이너 우선순위: `.se-main-container` → `#postViewArea` → `.post-view`
+  - `script/style` 제거 후 텍스트 정규화, 8000자 상한
+  - 태그(`#해시태그`) 있으면 추출, 없으면 `[]`
+  - `published_at`: RSS `pubDate`(우선) 또는 목록의 `addDate`(상대표기면 `fetched_at` 기준 역산, 절대표기면 날짜만). 날짜만 있을 때 `published_at_precision: "date"` (예: `2026-12-23T00:00:00+09:00`), 상대/절대 시각이 있으면 `"minute"`
+- 실행: 블로그 단위 비동기/스레드 3개 동시, `enabled: false` 스킵, 블로그별 오류 격리
+- `posts.jsonl` 레코드:
+```json
+{
+  "id": "bang_talk_224528345418",
+  "source_type": "blog",
+  "blog_id": "bang_talk",
+  "source_name": "연예 INSIDE",
+  "log_no": "224528345418",
+  "title": "박성광♥ 이솔이 20억 펜트하우스 매각.. 10년 이사 없다던 약속 뒤집고 떠나는 이유는?",
+  "url": "https://blog.naver.com/bang_talk/224528345418",
+  "published_at": "2026-12-23T20:11:06+09:00",
+  "published_at_precision": "minute",
+  "category_no": "1",
+  "tags": ["박성광", "이솔이"],
+  "body_text": "정제된 본문…",
+  "body_chars": 1234,
+  "fetched_at": "2026-12-23T22:40:05+09:00"
+}
+```
+- `news.jsonl` 레코드 (Stage 2 입력 겸용):
+```json
+{
+  "id": "news_076_0004312345",
+  "source_type": "news",
+  "channels": ["most_viewed", "five_minutes", "sympathy"],
+  "rank": 3,
+  "title": "‘에일리와 이혼’ 최시훈, 과거 교제 주장女 등판…",
+  "press": "스포츠조선",
+  "office_id": "076",
+  "article_id": "0004312345",
+  "url": "https://n.news.naver.com/article/076/0004312345",
+  "published_at": "2026-12-23T09:40:00+09:00",
+  "summary": "subContent(있으면)",
+  "count": 1234,
+  "body_text": "상위 기사만: 본문 앞부분…",
+  "fetched_at": "2026-12-23T10:00:03+09:00"
+}
+```
+
+### Step 5. `run.py` CLI + 리포트
+- **파일**: `stages/stage01_collect/run.py`, `stages/stage01_collect/tests/test_run.py`
+- **검증**: `python -m pytest stages/stage01_collect/tests/test_run.py -q`
+- **완료 조건**: `--date/--skip-news/--skip-blogs/--skip-newsstand/--skip-bodies/--refresh/--body-top-n/--sources` 동작 / 4개 출력 파일 + `run.log` 생성 / 채널·블로그 일부 실패 시 종료코드 0, 설정 파일 없음·형식 오류 시 2
+- **커밋**: `feat(stage01): Step 5 run CLI·collect_report`
+- 인자:
+  - `--date today|YYYY-MM-DD` (기본 `today`)
+  - `--skip-news` / `--skip-blogs` / `--skip-newsstand` / `--skip-bodies`
+  - `--refresh` (캐시 무시)
+  - `--body-top-n N` (기본 `settings.news.body_top_n` = 15)
+  - `--sources PATH` (기본 프로젝트 루트 `sources.yaml`)
+- 흐름: 설정 로드 → 뉴스(랭킹→트렌드 키워드→뉴스스탠드 병합→상위 본문) → 블로그(목록→본문) → 출력 원자적 저장 → `collect_report.json` 작성 → `run.log` append
+- `collect_report.json` 예:
+```json
+{
+  "date": "2026-12-23",
+  "started_at": "…", "finished_at": "…",
+  "news": {
+    "channels": {"most_viewed": 30, "five_minutes": 30, "sympathy": 30, "newsstand_ct6": 0},
+    "unique_articles": 58,
+    "bodies_fetched": 15,
+    "trend_keywords": 20,
+    "errors": []
+  },
+  "blogs": [
+    {"blog_id": "blogid1", "name": "블로그이름1", "posts_today": 7, "bodies_fetched": 7, "errors": []}
+  ]
+}
+```
+- 종료 코드: 0(정상, 일부 채널 오류 포함), 2(설정 파일 없음/형식 오류 등 치명적)
+
+### Step 6. 테스트·스모크 검증
+- **파일**: `stages/stage01_collect/tests/` 전체(`fixtures/`, `test_parsers.py`, `test_news.py`, `test_blogs.py`, `test_run.py`), `tests/test_common.py`
+- **검증**: `python -m pytest -q` + 아래 스모크 4개 실제 실행
+- **완료 조건**: 전체 pytest 통과 / `--skip-blogs`·`--skip-news` 스모크 성공 / 뉴스스탠드 파일 유무 두 경우 정상 / 재실행 시 캐시로 요청 최소화
+- **커밋**: `test(stage01): Step 6 fixtures·테스트·스모크 검증`
+- `tests/fixtures/`: 각 API/페이지 실제 응답 1개씩 저장 (ranking 3종, trend-keyword, 뉴스 본문 HTML, 블로그 목록 JSON, 블로그 본문 HTML)
+- 단위 테스트(`pytest stages/stage01_collect/tests`):
+  - 랭킹 응답 → 레코드 정규화(필드명, URL, id, thumbnail 미포함)
+  - 채널 병합: 같은 기사 2채널 노출 시 `channels` 합집합, `rank` 최소값
+  - `trend_keywords` 정제(20개, thumbnail 제거)
+  - `addDate`/뉴스 `date` 파서(형식 변형 케이스)
+  - 블로그 목록 필터(날짜/카테고리/제외어), 제목 엔티티 해제
+  - 본문 정제(스크립트/스타일 제거, 공백 정규화, 길이 컷)
+- 스모크:
+  - `python stages/stage01_collect/run.py --date 2026-12-23 --skip-blogs --skip-newsstand` → `news.jsonl` ≥ 30건, `trend_keywords.json` 20개
+  - `python stages/stage01_collect/run.py --date 2026-12-23 --skip-news` (테스트 블로그 1개) → `posts.jsonl`에 오늘 글
+  - `newsstand_ct6.json` 없이도 정상 종료, 있으면 `news.jsonl`에 `newsstand_ct6` 채널 추가
+  - 같은 날 재실행 시 캐시로 요청 수가 늘지 않음 (`--refresh` 시만 재요청)
+
+### Step 7. 완료 기준 (Definition of Done)
+- **파일**: `stages/stage01_collect/STEP.md`(진행표·체크 갱신), 필요 시 `docs/DESIGN.md`
+- **검증**: 아래 체크리스트 전부 + `python -m pytest -q`
+- **커밋**: `docs(stage01): Step 7 완료 기준 확인`
+- [ ] `news.jsonl`·`trend_keywords.json`·`posts.jsonl`·`collect_report.json` 스키마대로 생성
+- [ ] 채널/블로그 하나가 실패해도 나머지는 정상 저장 (격리 확인)
+- [ ] 캐시 재실행 시 네트워크 요청 최소화
+- [ ] `--skip-blogs`(뉴스 단독) / `--skip-news`(블로그 단독) 모드 동작
+- [ ] pytest 통과, 실제 날짜로 스모크 1회 성공
+
+---
+
+## 4. `sources.yaml` (Stage 1이 읽는 부분)
+```yaml
+blogs:
+  - id: blogid1
+    name: 블로그이름1
+    enabled: true
+    categories: []
+    exclude_title: ["공지", "이벤트"]
+settings:
+  timezone: Asia/Seoul
+  body_excerpt_chars: 2500
+  news:
+    enabled: true
+    ranking_sources: [most_viewed, five_minutes, sympathy]
+    trend_keywords: true
+    newsstand_ct6: false          # ego-browser 수집 파일이 있을 때만 반영
+    newsstand_rounds: 2
+    fetch_article_body: true
+    body_top_n: 15
+```
+- `blogs`가 비어 있거나 모두 `enabled: false`면 `--skip-blogs`와 동일하게 뉴스 단독으로 동작
+
+---
+
+## 5. 구현 시 확인할 것 (실제 응답 기준)
+1. 랭킹 API 응답의 `date` 필드 형식 (→ `parse_news_date` 확정)
+2. 랭킹 응답에 `officeName`이 항상 오는지 (없으면 `officeId` → 언론사명 매핑 필요)
+3. 뉴스 본문 컨테이너 셀렉터 (`n.news.naver.com/article/...` 실제 DOM 확인)
+4. ~~블로그 목록 응답 `addDate` 형식/페이지네이션 동작~~ → **검증 완료(2026-12-23)**: `viewdate` 무시됨·최신 30건 고정·`countPerPage` 30 고정·`addDate`는 `N분 전`/`N시간 전`(최근) 또는 `YYYY. M. D.`(과거)·`title`은 %인코딩 UTF-8·`\'` 비표준 이스케이프 존재·RSS가 초 단위 `pubDate` 제공 (Step 4 상단 참고)
+5. `m.blog.naver.com/{id}/{logNo}` 본문 컨테이너가 모든 블로그에서 동일한지 (구 에디터: `#postViewArea`, 스마트에디터ONE: `.se-main-container`)
+6. 뉴스스탠드 ct6 페이지의 카드 DOM (ego-browser 스냅샷으로 셀렉터 확정)
+
+---
+
+## 6. 실제 소스 블로그 (2026-12-23 등록)
+
+`sources.yaml`에 등록 완료. 7곳 모두 목록 API 응답 확인됨.
+
+| # | blog_id | 이름(RSS 기준) | 주소(제공된 것) | 비고 |
+|---|---|---|---|---|
+| 1 | `bang_talk` | 연예 INSIDE | https://blog.naver.com/bang_talk/224528345418 | 글번호 포함 주소 제공 → 아이디만 사용 |
+| 2 | `woaltaa` | ♡ 순이네 ♡ | https://blog.naver.com/woaltaa | |
+| 3 | `leechanhyun_` | 한 사람의 생애, 그 시대의 기록. | https://blog.naver.com/leechanhyun_ | 언더스코어로 끝남 |
+| 4 | `starsports_now` | 트렌드 리플레이 | https://blog.naver.com/starsports_now | |
+| 5 | `zzamong_meow` | 자몽꾸의 연예소식zip | https://blog.naver.com/zzamong_meow | |
+| 6 | `polianna825` | 폴리안나's drama | https://blog.naver.com/polianna825/224523990943 | 글번호 포함 주소 제공 → 아이디만 사용 |
+| 7 | `ysn211` | 정보컬렉션 | https://blog.naver.com/ysn211 | 연예 외(정치/사회) 글 섞임 — 필요 시 `exclude_title`/`categories`로 조정 |

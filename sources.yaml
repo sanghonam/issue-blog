@@ -1,0 +1,59 @@
+# 소스 블로그 목록 — Stage 01 collect(1-B)가 읽는 파일
+# - id: blog.naver.com/{id} 의 아이디 (주소에 /글번호가 있어도 무시하고 아이디만)
+# - categories: [] = 전체 카테고리, categoryNo 지정 시 그 카테고리 글만 수집
+# - exclude_title: 제목에 포함되면 제외
+blogs:
+  - id: bang_talk
+    name: 연예 INSIDE
+    enabled: true
+    categories: []
+    exclude_title: []
+  - id: woaltaa
+    name: "♡ 순이네 ♡"
+    enabled: true
+    categories: []
+    exclude_title: []
+  - id: leechanhyun_
+    name: "한 사람의 생애, 그 시대의 기록."
+    enabled: true
+    categories: []
+    exclude_title: []
+  - id: starsports_now
+    name: 트렌드 리플레이
+    enabled: true
+    categories: []
+    exclude_title: []
+  - id: zzamong_meow
+    name: 자몽꾸의 연예소식zip
+    enabled: true
+    categories: []
+    exclude_title: []
+  - id: polianna825
+    name: "폴리안나's drama"
+    enabled: true
+    categories: []
+    exclude_title: []
+  - id: ysn211
+    name: 정보컬렉션
+    enabled: true
+    categories: []
+    exclude_title: []
+settings:
+  timezone: Asia/Seoul
+  max_issues_in_post: 10
+  cluster_window_hours: 72
+  body_excerpt_chars: 2500
+  news:
+    enabled: true
+    ranking_sources: [most_viewed, five_minutes, sympathy]
+    trend_keywords: true
+    newsstand_ct6: false          # ego-browser로 수집한 파일이 있을 때만 true로 켜기
+    newsstand_rounds: 2
+    fetch_article_body: true
+    body_top_n: 15
+  scoring:
+    heat_weights: {reach: 40, spread: 25, velocity: 20, substance: 15}
+    pick_weights: {heat: 0.55, opportunity: 0.45}
+    blog_point: 5
+    press_point: 2.5
+    snapshot_interval_hours: 1

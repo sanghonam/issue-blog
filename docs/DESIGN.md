@@ -1,0 +1,716 @@
+# 연예 이슈 블로그 자동 정리·발행 시스템 설계도
+
+> 목표: 연예 이슈를 다루는 네이버 블로그 목록과 **네이버 엔터 랭킹(많이 본 뉴스·트렌드 키워드 등)·뉴스스탠드(스포츠/연예)**에서 **오늘 올라온 글/기사**를 모아, 중복/관련 항목을 **이슈 단위로 묶고**, 요약·대표 이미지를 갖춰 내 네이버 블로그에 **ego-browser로 자동 작성(초안→확인→발행)**한다.
+
+---
+
+## 1. 범위
+
+### 하는 것
+1. 소스 블로그 목록에서 오늘(KST) 올라온 글 목록 수집
+2. **네이버 엔터 랭킹(많이 본 뉴스·5분 많이 본·공감 많은·트렌드 키워드) + 뉴스스탠드 스포츠/연예(ct6)**에서 오늘의 이슈 신호(랭킹·화제 키워드·언론사 커버리지) 수집 → 이슈 발견·교차 검증
+3. 오늘 글/기사 본문 수집·정제 (공개 페이지만)
+4. 글·기사별 인물/그룹/이벤트유형/상태/요약 추출 (LLM)
+5. 같은 사건을 다룬 항목끼리 묶기 (규칙 1차 → LLM 2차 병합)
+6. 이슈 다이제스트(제목·요약·출처 링크) 렌더링
+7. **공식 SNS 이미지 반자동 수집**: Google 검색으로 후보를 찾고, 출처가 인스타그램/X/위버스 등 **공식 계정**이면 원본 이미지를 내려받아 이슈별 대표 이미지로 저장 (ego-browser, 사람 확인)
+8. ego-browser로 네이버 블로그 글쓰기 화면에 제목·본문·이미지 입력
+
+### 안 하는 것 (정책)
+- **원문 블로그 사진 재사용 금지**: 좌우반전, 워터마크/로고 크롭·제거, 인페인팅 등 일절 안 함
+- 이미지 자체 생성(카드뉴스) 안 함 — 사용자 결정으로 제외
+- 원문 본문 전체 복제 금지 → 제목·링크·짧은 요약만 저장/게시
+- 비공개(이웃공개/비밀글) 글 수집 안 함
+- 발행은 첫 운용 동안 **초안 저장 → 사람 확인 → 발행** (완전 자동 발행은 신뢰 확보 후)
+
+### 이미지 전략
+- **기본: 공식 SNS 이미지 반자동 수집** (Google 검색 → 출처가 Instagram/X/Weverse → 해당 게시물에서 원본 다운로드)
+- 조건:
+  - **공식 계정만**: 소속사·아티스트·그룹·방송사·제작사가 운영하는 계정(인증마크 또는 `official_accounts.yaml` 등록 계정)
+  - 팬 계정, 재업로드 계정, 뉴스 기사 사진은 제외
+  - **원본 무수정** (크롭/반전/로고 제거 없음), 출처 표기(`사진=@{계정} (인스타그램)`)
+  - 사람 확인 단계: 후보를 모아 보여주고 대표 1장 선택 (반자동)
+  - 요청 간격을 두고 소량만 접근 (SNS 자동화 제한/차단 회피용 스크래핑 안 함)
+
+---
+
+## 2. 전체 아키텍처
+
+```
+sources.yaml ──┐
+               ├─► [1-A discover] 네이버 엔터 랭킹 API + 트렌드 키워드 + 뉴스스탠드 ct6 ─► news.jsonl ─┐
+               │                                                                    │
+               └─► [1-B collect]  소스 블로그 오늘 글 목록·본문 ─► posts.jsonl ──────┤
+                                                                                    ▼
+                                                                       [2 extract(LLM 배치)]
+                                                                                    │
+                                                                                    ▼
+                                                                            extracted.jsonl
+                                                                                    │
+                                                                                    ▼
+                                                                           [3 cluster(규칙)]
+                                                                                    │
+                                                                                    ▼
+                                                                             clusters.json
+                                                                                    │
+                                                                                    ▼
+                                                                         [4 merge(LLM 1회)]
+                                                                                    │
+                                                                                    ▼
+                                                                              issues.json
+                                                                                    │
+                              ┌─────────────────────────────────────────────────────┴──────┐
+                              ▼                                                            ▼
+                      [5 render]  digest.md / post.json                  [6 images]  검색 쿼리 → ego-browser
+                              │                                                    │  Google → 공식 SNS 원본 다운로드
+                              │                                                    ▼
+                              │                                           images/issue-NN.jpg
+                              │                                           image_candidates.json
+                              └───────────────────────────────┬────────────────────────────┘
+                                                              ▼
+                                                 [7 publish] ego-browser 스크립트
+                                                 네이버 글쓰기 화면에 제목·본문·이미지 입력 → 초안/발행
+```
+
+**핵심 원칙**
+- 수집(블로그+뉴스)·필터·1차 묶기·렌더·검색 쿼리 생성은 **코드(결정론적)**.
+- 블로그 목록은 "필수 소스"가 아니라 **요약 재료 + 블로그판 이슈 탐지**, 뉴스(네이버 엔터 랭킹·트렌드 키워드·뉴스스탠드)는 **오늘 화제성 발견 신호 + 교차 검증 출처**로 역할 분담.
+- 블로그 소스는 **선택형 보조 소스**(권장 10개 이하): 목록이 비거나 `enabled: false`면 **뉴스 단독 모드**로 동작. 이때 `blog_count=0`, Opportunity의 `blog_edge` 항목은 0 처리. 수집량은 블로그 10개 × 하루 7~10글 = 70~100글 → 목록 10요청 + 본문 70~100요청(동시 3·간격 1초면 1~2분), LLM 추출은 배치 8개 기준 13회 호출 수준.
+- LLM은 **두 군데만**: ① 글별 구조화 추출(배치), ② 클러스터 최종 병합(단일 컨텍스트 1회).
+- 전체를 한 컨텍스트에 넣지 않음: 본문 원문은 LLM 추출 후 버리고, 병합 단계에는 축약된 클러스터 요약만 들어감.
+- 멀티에이전트 미사용. ego-browser는 **이미지 후보 수집**과 **발행** 두 단계의 브라우저 조작에만 사용.
+
+---
+
+## 3. 디렉터리 구조
+
+```
+issue_blog/
+├─ docs/DESIGN.md                ← 이 문서
+├─ sources.yaml                  ← 소스 블로그 목록/옵션
+├─ official_accounts.yaml        ← 공식 SNS 계정 화이트리스트 (아티스트/그룹 → 인스타/X/위버스 핸들)
+├─ .env.example                  ← 환경변수 예시
+├─ requirements.txt
+├─ issuebot/
+│  ├─ __init__.py
+│  ├─ config.py                  ← .env, sources.yaml, official_accounts.yaml 로드
+│  ├─ models.py                  ← Post / Extracted / Cluster / Issue / Draft 스키마
+│  ├─ news.py                    ← [1-A] 네이버 엔터 랭킹(많이 본 등)·트렌드 키워드·뉴스스탠드 ct6 수집
+│  ├─ collect.py                 ← [1-B] 네이버 블로그 목록·본문 수집
+│  ├─ llm.py                     ← OpenAI 호환 chat/completions 클라이언트
+│  ├─ extract.py                 ← [2] 글별 정보 추출 (배치 + 캐시)
+│  ├─ cluster.py                 ← [3] 규칙 기반 1차 클러스터링 (Union-Find)
+│  ├─ merge.py                   ← [4] LLM 최종 병합
+│  ├─ render.py                  ← [5] digest.md / post.json 렌더
+│  ├─ image_queries.py           ← [6-a] 이슈별 이미지 검색 쿼리/링크 생성, 후보 목록 관리
+│  └─ cli.py                     ← 단계별/일괄 실행 CLI
+├─ ego/
+│  ├─ collect_images.mjs         ← [6-b] Google 이미지 검색 → 공식 SNS 게시물 원본 다운로드
+│  └─ publish_naver.mjs          ← [7] 네이버 블로그 발행 스크립트
+├─ data/
+│  ├─ cache/raw/{date}/{blogId}/{logNo}.html
+│  ├─ cache/news/{date}/...
+│  └─ cache/extract/{sha1}.json
+└─ out/{YYYY-MM-DD}/
+   ├─ news.jsonl
+   ├─ trend_keywords.json
+   ├─ posts.jsonl
+   ├─ extracted.jsonl
+   ├─ clusters.json
+   ├─ issues.json
+   ├─ digest.md
+   ├─ post.json
+   ├─ image_queries.json         ← 이슈별 검색 쿼리/URL
+   ├─ image_candidates.json      ← 수집된 후보(경로·계정·원문 URL·검증 여부)
+   ├─ images/issue-01.jpg, ...   ← 최종 선택된 이슈 대표 이미지
+   ├─ publish.json               ← 발행 결과(URL, 상태)
+   └─ run.log
+```
+
+---
+
+## 4. 설정
+
+### 4.1 `sources.yaml`
+```yaml
+blogs:
+  - id: blogid1
+    name: 블로그이름1
+    enabled: true
+    categories: []              # 빈 배열 = 전체 카테고리. categoryNo 지정 시 해당만
+    exclude_title: ["공지", "이벤트"]   # 제목에 있으면 제외
+  - id: blogid2
+    name: 블로그이름2
+    enabled: true
+    categories: []
+    exclude_title: []
+settings:
+  timezone: Asia/Seoul
+  max_issues_in_post: 10        # 글에 담을 상위 이슈 수
+  cluster_window_hours: 72      # 같은 이슈로 묶을 최대 시간차
+  body_excerpt_chars: 2500      # LLM 추출에 넣을 본문 앞부분 길이
+  news:
+    enabled: true
+    ranking_sources: [most_viewed, five_minutes, sympathy]  # api-gw.entertain.naver.com/ranking/* (각 30건)
+    trend_keywords: true        # 엔터 트렌드 키워드 top 20 → trend_keywords.json
+    newsstand_ct6: true         # 뉴스스탠드 스포츠/연예(ct6) 언론사별 기사 보드 (선택)
+    newsstand_rounds: 2         # 뉴스스탠드 순회 수집 횟수 (노출 랜덤 → 여러 번 순회)
+    fetch_article_body: true    # 상위 N개 기사는 본문 앞부분도 수집 (추출 품질용)
+    body_top_n: 15
+  scoring:
+    heat_weights: {reach: 40, spread: 25, velocity: 20, substance: 15}
+    pick_weights: {heat: 0.55, opportunity: 0.45}
+    blog_point: 5               # 서로 다른 블로그 1곳당 (상한 15)
+    press_point: 2.5            # 서로 다른 언론사 1곳당 (상한 10)
+    snapshot_interval_hours: 1  # 랭킹 상승폭(velocity) 계산용 스냅샷 주기 (선택)
+```
+
+### 4.2 `official_accounts.yaml` (공식 계정 화이트리스트)
+```yaml
+accounts:
+  - name: 장원영
+    type: person
+    instagram: ["for_everyoung10"]
+    x: []
+    weverse: ["IVE"]
+  - name: IVE
+    type: group
+    instagram: ["ivestarship"]
+    x: ["IVEstarship"]
+    weverse: ["IVE"]
+```
+- 검색 결과 계정이 여기 등록돼 있거나, 인증마크가 있거나, 소속사 공식 계정이 태그/링크한 경우에만 "공식"으로 판정
+- 초기값은 비워두고, Google 검색 결과에서 찾은 계정을 사람이 확인해 추가
+
+### 4.3 `.env`
+```
+LLM_BASE_URL=https://api.openai.com/v1   # OpenAI 호환 엔드포인트
+LLM_API_KEY=...
+LLM_MODEL=...
+NAVER_BLOG_ID=내블로그아이디
+```
+- 키가 없으면 `extract`/`merge`는 건너뛰고 제목 기반 축소 모드로 동작(품질↓, 동작은 함).
+
+---
+
+## 5. 단계별 상세 설계
+
+### Stage 1. collect — 수집 (1-A 뉴스 / 1-B 블로그)
+
+**입력**: `sources.yaml`, 대상 날짜(기본 오늘 KST)
+**출력**: `out/{date}/news.jsonl`, `out/{date}/posts.jsonl`
+
+#### 1-A. 네이버 뉴스 (네이버 엔터 랭킹 + 트렌드 키워드 + 뉴스스탠드)
+
+**출력**: `out/{date}/news.jsonl`, `out/{date}/trend_keywords.json` — 오늘의 이슈 **발견 신호**(랭킹·화제 키워드·언론사 커버리지)와 교차 검증용 출처
+
+**확인된 소스 (2026-12 기준, 실제 응답으로 검증함)**
+- 화면(사람 확인용): `https://m.entertain.naver.com/ranking` — 탭: 많이 본 뉴스 / 5분 많이 본 / 공감 많은 / 트렌드 키워드
+- 참고: `https://news.naver.com/section/106`은 `https://m.entertain.naver.com/home`으로 리다이렉트(SPA, "네이버 엔터")
+
+| 소스 | 접근 | 내용 |
+|---|---|---|
+| 네이버 엔터 `많이 본 뉴스` | `GET https://api-gw.entertain.naver.com/ranking/most-viewed` (JSON, 30건) | 연예 기사 많이 본 순위. `rank`, `officeId`, `articleId`, `title`, `subContent`, `count`, `date` |
+| 네이버 엔터 `5분 많이 본` | `GET https://api-gw.entertain.naver.com/ranking/five-minutes` (JSON, 30건) | 실시간 급상승 연예 기사 |
+| 네이버 엔터 `공감 많은` | `GET https://api-gw.entertain.naver.com/ranking/sympathy` (JSON, 30건) | 공감(좋아요) 순위, `basisTime` |
+| 네이버 엔터 `트렌드 키워드` | `GET https://api-gw.entertain.naver.com/ranking/trend-keyword` (JSON, 20개) | 그 시각 화제 키워드. `rank`, `keyword`, `topicId`, `searchUrl` |
+| 뉴스스탠드 스포츠/연예 | `https://newsstand.naver.com/?list=ct6` (HTML, JS 렌더) | 언론사별 최신 연예 기사 보드. 방문/새로고침마다 언론사·기사가 랜덤 회전 → 여러 번 순회 수집하면 커버리지 확대. **랭킹 없음** |
+| (참고) 연예 홈 레거시 | `https://news.naver.com/main/list.naver?mode=LSD&mid=sec&sid1=106` | 서버 렌더 HTML(기사 100+건). `news.naver.com/section/106`은 `m.entertain.naver.com/home`(SPA)로 리다이렉트되므로 레거시 URL 사용 |
+| (참고) 랭킹뉴스 전체 | `https://news.naver.com/main/ranking/popularDay.naver` | 전체 카테고리 언론사별 많이 본 뉴스 5건 × 83곳(410건). 연예 전용 필터 없음 → 전체 화제성 보조 신호로만 |
+
+- **수집 규칙**
+  - 위 API/페이지는 `news.py`의 어댑터 상수로 분리. 실패한 채널은 스킵하고 `collect_report.json`에 기록
+  - 기사 식별자: `{officeId}_{articleId}`, 기사 URL `https://n.news.naver.com/article/{officeId}/{articleId}`
+  - 여러 랭킹 채널에 동시에 나온 기사는 URL 기준으로 합치고 `channels[]`에 모두 기록, `rank`는 가장 좋은(작은) 순위
+  - 뉴스스탠드 ct6는 ego-browser로 `newsstand_rounds`회 순회해 노출된 기사만 수집 (`channels: ["newsstand_ct6"]`, 순위 없음)
+  - 상위 `body_top_n`개 기사는 `n.news.naver.com` 기사 본문 앞 `body_excerpt_chars`만 추가 수집. **언론사 사진은 수집하지 않음**
+  - 캐시: `data/cache/news/{date}/`에 원본 JSON/HTML 저장 → 같은 날 재실행 시 스킵
+  - 블로그 글과 같은 `Item` 형태로 정규화되어 Stage 2로 넘어감 (`source_type: "news"`)
+
+**news.jsonl 레코드**
+```json
+{
+  "id": "news_076_0004312345",
+  "source_type": "news",
+  "channels": ["most_viewed", "five_minutes", "sympathy"],
+  "rank": 3,
+  "title": "‘에일리와 이혼’ 최시훈, 과거 교제 주장女 등판…",
+  "press": "스포츠조선",
+  "office_id": "076",
+  "article_id": "0004312345",
+  "url": "https://n.news.naver.com/article/076/0004312345",
+  "published_at": "2026-12-23T09:40:00+09:00",
+  "summary": "subContent(있으면)",
+  "count": 1234,
+  "body_text": "상위 기사만: 본문 앞부분…",
+  "fetched_at": "2026-12-23T10:00:03+09:00"
+}
+```
+
+**trend_keywords.json 예**
+```json
+{
+  "basis_date": "2026-12-23T22:00:00",
+  "keywords": [
+    {"rank": 1, "keyword": "내새끼의연애3 얽히고설킨 사각관계", "topicId": "47…", "searchUrl": "…"}
+  ]
+}
+```
+- 트렌드 키워드는 Stage 4(병합)에서 "오늘 화제성" 보조 신호로 전달, 이슈의 인물/키워드와 매칭되면 `signals`에 `trend_keyword` 추가
+
+#### 1-B. 소스 블로그 (네이버 블로그)
+
+**글 목록**
+- 주 엔드포인트:
+  `GET https://blog.naver.com/PostTitleListAsync.naver?blogId={id}&viewdate={YYYYMMDD}&currentPage={n}&countPerPage=30&categoryNo=0&parentCategoryNo=0`
+  헤더: 일반 브라우저 UA + `Referer: https://blog.naver.com/{id}`
+- 응답 JSON의 `postList[]`에서 `logNo`, `title`, `addDate`, `categoryNo` 추출. `totalCount`로 페이지네이션.
+- `title`은 HTML 엔티티/태그 정리.
+- `addDate`가 대상 날짜와 다르면 제외. (형식 변형 대비 파서는 관대하게)
+- `categoryNo`가 `categories`에 없으면 제외, `exclude_title` 매칭 시 제외.
+- **폴백 체인**: `PostTitleListAsync` 실패 → `https://blog.naver.com/PostList.naver?blogId=...&viewdate=...` HTML 파싱 → `https://rss.blog.naver.com/{id}.xml`(최근 글 제한, `source="rss"` 표시)
+
+**본문** (오늘 글만)
+- `GET https://m.blog.naver.com/{blogId}/{logNo}`
+- 본문 컨테이너: `.se-main-container` 우선, 없으면 `#postViewArea` / `.post-view`
+- `script/style` 제거 후 텍스트 정규화(공백 정리, 8000자 상한 저장)
+- 가능하면 태그(`#해시태그`)와 발행 시각 추출, 실패 시 날짜만 사용
+
+**매너/안정성**
+- 블로그당 요청 간격 1.0~1.5초 + 지터, 전체 동시성 3
+- 타임아웃 10초, 실패 시 2회 백오프 재시도
+- 429/403 등은 해당 블로그만 실패 처리하고 전체는 계속
+- 원본 HTML은 `data/cache/raw/`에 저장 → 같은 날 재실행 시 재다운로드 스킵(`--refresh`로 강제)
+- 실행 결과 요약: `out/{date}/collect_report.json` (블로그별 수집 수/오류)
+
+**posts.jsonl 레코드**
+```json
+{
+  "id": "blogid1_223456789012",
+  "blog_id": "blogid1",
+  "source_name": "블로그이름1",
+  "log_no": "223456789012",
+  "title": "장원영 열애설…",
+  "url": "https://blog.naver.com/blogid1/223456789012",
+  "published_at": "2026-12-23T09:12:00+09:00",
+  "category_no": "12",
+  "tags": ["장원영", "열애설"],
+  "body_text": "정제된 본문…",
+  "body_chars": 1234,
+  "fetched_at": "2026-12-23T10:00:05+09:00"
+}
+```
+
+---
+
+### Stage 2. extract — 글별 정보 추출 (LLM)
+
+**입력**: `posts.jsonl` + `news.jsonl` (블로그 글과 뉴스 기사를 같은 `Item`으로 취급) → **출력**: `extracted.jsonl`
+
+- 배치: 한 호출에 8개 항목. 각 항목은 `{id, source_type, title, text: body_text[:2500]}` (뉴스는 `source`=언론사명, 요약 문구가 있으면 text 앞에 붙임)
+- 추출 결과는 `id`로 원본과 조인 (`source_type`, `rank`, `channels`는 원본에서 가져옴)
+- 호출: `llm.py`의 OpenAI 호환 `POST {LLM_BASE_URL}/chat/completions`
+  - system: "너는 연예 이슈 분석가다. 반드시 JSON만 출력한다."
+  - JSON 강제: `response_format={"type":"json_object"}` 지원 시 사용, 아니면 프롬프트로 강제 + 코드펜스 제거 파서
+  - temperature 0.1
+- 출력 항목(글별):
+```json
+{
+  "id": "blogid1_223456789012",
+  "people": ["장원영"],
+  "groups": ["IVE"],
+  "works": [],
+  "event_type": "열애",
+  "status": "보도",
+  "summary": "장원영이 ○○와 열애설에 휩싸였다는 보도가 나왔다.",
+  "key_facts": ["…", "…"],
+  "importance": 3
+}
+```
+- **event_type enum** (하나만):
+  `열애, 결별, 결혼, 임신출산, 이혼, 컴백, 신곡, 앨범, 작품출연, 캐스팅, 작품공개, 수상, 예능, 방송발언, SNS, 사건사고, 법적분쟁, 논란, 건강, 사망, 광고화보, 행사, 기타`
+- **status enum**: `보도` | `공식입장` | `루머` | `의견/분석`
+- **정규화 규칙** (프롬프트에 명시):
+  - 인물은 실명/활동명만, 직함·수식어 제거, 띄어쓰기 제거
+  - 그룹은 공식 그룹명. 솔로 활동 글이라도 그룹이 확인되면 `groups`에 병기
+  - `people`에는 주인공 + 상대방(있으면). 사건 피해자/가해자도 포함하되 `summary`에 역할 명시
+  - `people`/`groups`가 비면 cluster 단계에서 제목 키워드로 보완
+- **검증/복구**: enum 밖 값 → `기타`/`보도`; 누락 필드 기본값; JSON 파싱 실패 → 1회 재시도 → 실패 글은 `extract_error: true`로 남기고 진행
+- **캐시**: `sha1(model + prompt_version + title + body_excerpt)` → `data/cache/extract/{hash}.json`. 프롬프트 바꾸면 `prompt_version` 올려 무효화.
+
+---
+
+### Stage 3. cluster — 규칙 기반 1차 묶기
+
+**입력**: `posts.jsonl` + `extracted.jsonl` → **출력**: `clusters.json`
+
+- 노드: 추출 성공한 항목 각각 (블로그 글 + 뉴스 기사. 뉴스에는 `rank`/`channels`가 붙어 있음)
+- 토큰 정규화: 공백 제거, 라틴 소문자화
+- **엣지 조건** (둘 다 만족):
+  1. 같은 `event_type` (또는 한쪽이 `기타`이고 공유 엔티티 2개 이상)
+  2. 엔티티 겹침:
+     - 공유 인물 1명 이상 (필수 기본)
+     - 또는 공유 그룹 + 그룹 단위 이벤트(`컴백, 신곡, 앨범, 작품출연, 예능, 행사, 수상, 광고화보`)
+  3. 시간차 ≤ `cluster_window_hours` (오늘 글만 모으므로 실질적으로는 같은 날)
+- Union-Find로 연결 요소 = 클러스터
+- 클러스터에 `id: c01…`, `members[]`, `subjects`(빈도 상위 인물/그룹), `evidence[]`(왜 묶였는지: pair + 공유 토큰) 저장
+- 엣지가 없으면 1글 = 1클러스터
+
+**clusters.json 요약**
+```json
+{
+  "date": "2026-12-23",
+  "clusters": [
+    {
+      "id": "c01",
+      "event_types": ["열애"],
+      "statuses": ["보도", "공식입장"],
+      "subjects": ["장원영"],
+      "people": ["장원영", "○○"],
+      "groups": ["IVE"],
+      "works": [],
+      "post_ids": ["blogid1_...", "blogid2_..."],
+      "sources": ["블로그이름1", "블로그이름2"],
+      "time_range": ["2026-12-23T09:12:00+09:00", "2026-12-23T11:40:00+09:00"],
+      "evidence": [{"pair": ["blogid1_...", "blogid2_..."], "shared": ["장원영"], "event_type": "열애"}]
+    }
+  ]
+}
+```
+
+---
+
+### Stage 4. merge — LLM 최종 병합 (단일 컨텍스트 1회)
+
+**입력**: `clusters.json` (축약본만) → **출력**: `issues.json`
+
+- 한 번의 호출에 **클러스터 요약만** 전달 (본문·원문 없음):
+```json
+[
+  {"cluster_id": "c01", "event_type": "열애", "statuses": ["보도","공식입장"],
+   "subjects": ["장원영"], "people": ["장원영","○○"], "groups": ["IVE"],
+   "blog_count": 3, "news_count": 2, "max_news_rank": 4,
+   "titles": ["…", "…"], "summaries": ["…", "…"]}
+]
+```
+- 요청: "같은 실제 사건을 다룬 클러스터를 하나의 이슈로 병합. 같은 인물이라도 다른 사건이면 합치지 말 것. 각 클러스터는 정확히 하나의 이슈에 포함."
+- 출력:
+```json
+{
+  "issues": [
+    {
+      "cluster_ids": ["c01", "c03"],
+      "title": "장원영 열애설, 소속사 입장은",
+      "summary": "두 문장 이내 정리. 확인된 사실과 공식 입장 구분.",
+      "status": "복합",
+      "key_points": ["…", "…"],
+      "headline_people": ["장원영"],
+      "importance": 4
+    }
+  ]
+}
+```
+- **후처리 검증(코드)**:
+  - 모르는 cluster_id 무시, 중복 배정은 첫 이슈만 인정
+  - 어느 이슈에도 없는 클러스터 → 단독 이슈로 자동 추가
+  - 이슈 `title` 60자 컷, `summary` 300자 컷
+  - LLM 호출 실패/키 없음 → 클러스터를 그대로 이슈로 승격 (규칙 결과 유지)
+- **이슈 조립(코드)**: 각 이슈에 `sources[]`(블로그/뉴스 출처, 제목, url, 시각, `type: blog|news`, `press`(뉴스), `rank`(많이 본 뉴스)) 합치고 `blog_count`(서로 다른 블로그 수), `news_count`(서로 다른 언론사 수), `max_news_rank` 계산
+- 랭킹·트렌드 키워드에 오른 이슈는 "오늘 화제성" 근거로 `signals`에 기록 (`entertain_most_viewed`, `entertain_five_minutes`, `entertain_sympathy`, `trend_keyword`, `newsstand_ct6`, `blog`)
+
+**이슈 점수 모델 — '화제성(Heat)'과 '진입 기회(Opportunity)' 두 점수로 계산**
+
+> 화제성만으로 줄 세우면 이미 언론·대형 블로그가 도배한 이슈가 상위를 차지해 신규/소형 블로그가 들어가도 묻힌다. 그래서 **얼마나 뜨거운가(Heat)** 와 **지금 내가 써서 들어갈 틈이 있는가(Opportunity)** 를 따로 계산해 섞는다.
+
+**① 화제성 Heat (0~100) — 4개 축의 합에서 감점**
+
+| 축 | 배점 | 계산 |
+|---|---|---|
+| ①-1 화제성 Reach | 40 | `min(40, 40*R_most + 15*R_five + 10*R_symp + 15*T_trend)` · `R(r)=(31-rank)/30` (most-viewed / five-minutes / sympathy), `T(r)=(21-rank)/20` (트렌드 키워드가 이슈 인물·키워드와 매칭) · 여러 기사가 매칭되면 가장 좋은(작은) 순위 사용 |
+| ①-2 확산도 Spread | 25 | `min(15, 5*blog_count) + min(10, 2.5*news_count)` · 블로그·언론사 모두 **중복 제거한 서로 다른 출처** 수 기준 |
+| ①-3 신선도/속도 Velocity | 20 | 최신 항목 경과시간: ≤2h 12점 / ≤6h 8점 / ≤12h 4점 / 그 외 0 + 최근 3시간 신규 항목 `min(5, 2*N3)` + 직전 스냅샷 대비 랭킹 상승폭 `clamp(rank_prev - rank_now, 0, 3)` |
+| ①-4 중요도/확실성 Substance | 15 | LLM `importance`: `(importance-1)*2` (0~8) + 상태: 공식입장 포함 5 / 보도 2 / 루머만 0 + `key_facts` 2개 이상 2 |
+
+**Heat 감점·보정**
+- 루머만 있고 보도/공식 없음: -10 (`rumor` 플래그)
+- 단일 출처(블로그 1 + 언론사 0, 또는 기사 1건만): -5
+- 24시간 이상 새 항목 없음(stale): -10
+- 사망·재난·사건사고 등 무거운 이슈: 점수와 별개로 `tone: "heavy"` 태그 → 제목/노출 정책은 편집자가 결정
+- `heat = clamp(0, 100, Reach + Spread + Velocity + Substance - penalty)` (소수 1자리), 동점이면 Reach 높은 순 → 최신순
+- `momentum`: `five_minutes` 매칭 또는 랭킹 5계단 이상 상승 시 `급상승`, 오늘 첫 등장 시 `신규`, 그 외 `지속`
+- 상위 `max_issues_in_post`개를 발행 대상으로, 나머지는 `issues.json`에만 보관
+
+**② 진입 기회 Opportunity (0~100) — 수요는 오르는데 경쟁 공급은 빈틈**
+
+| 요소 | 배점 | 계산 |
+|---|---|---|
+| 초기 급상승 | 30 | `five-minutes`·`trend-keyword`에 있으면서 `most-viewed`엔 아직 없음 → `20*R_five + 10*T_trend` (이미 most-viewed 상위면 "새로운 유입"이 아님) |
+| 블로그 우위(틈새) | 25 | `25 * blog_count / (blog_count + news_count)` — 블로그가 먼저/더 많이 다룰수록↑, 언론이 도배할수록↓ (`blog_count+news_count=0`이면 0) |
+| 싱싱함/신규 등장 | 20 | 오늘 첫 등장 10 + 최신 항목 ≤2h 10 (≤6h는 5) |
+| 랭킹 상승세 | 15 | 직전 스냅샷 대비 `min(15, 3*상승계단)`, `five-minutes` 신규 진입 시 +5 |
+| 포화 감점 | - | `most-viewed` 1~10위: -20, 11~30위: -10 · 서로 다른 언론사 5곳 이상: -10 |
+| 공통 감점 | - | 루머만 -10 · 단일 출처 -5 · 24h 이상 새 항목 없음 -10 |
+
+- `opportunity = clamp(0, 100, 합산 - 감점)`
+
+**③ 최종 줄세우기 — 점수 하나로 합치지 말고 슬롯으로 섞기**
+- `pick_score = 0.55*heat + 0.45*opportunity` (발행 순서, 제목 앞부분은 pick_score 순)
+- 이슈마다 `role` 라벨:
+  - `anchor` — Heat 상위 (오늘의 대표 이슈, 제목에 넣어 검색 유입)
+  - `rising` — Opportunity 상위 & 초기 급상승 (선점)
+  - `niche` — 블로그만 다룬 이슈 (`news_count=0`, `blog_count≥2`)
+- 운영: 발행 글 구성 = `anchor` 2~3 + `rising` 3~4 + `niche` 2~3, 나머지는 pick_score 순으로 채움
+- 포화 이슈(`anchor`)는 뉴스와 같은 각도로 쓰지 않고 "한 줄 정리/타임라인/반응"으로 묶고, 제목은 라운드업 키워드("오늘의 연예 이슈")로 잡는다
+- `issues.json`에 `heat`, `opportunity`, `pick_score`, breakdown, `role`을 남겨 점수 근거를 검증
+
+**운영 원칙**
+- 원시 `count`(조회수) 대신 **순위**를 쓴다 (언론사·시간대별 편차가 큼)
+- 랭킹 상승폭 계산을 위해 `discover`를 하루 2~3회(또는 1시간 간격) 실행하고 스냅샷을 `data/snapshots/{date}/{HHMM}/`에 저장 (선택, 스냅샷이 없으면 상승폭 0 처리)
+- 가중치는 `sources.yaml`의 `scoring`에서 조정 가능. 발행 후 네이버 블로그 유입 통계로 `anchor` vs `rising` 비중을 보정
+
+**issues.json 항목 예**
+```json
+{
+  "id": "i01",
+  "rank": 1,
+  "title": "장원영 열애설, 소속사 입장은",
+  "summary": "…",
+  "key_points": ["…"],
+  "status": "복합",
+  "headline_people": ["장원영"],
+  "importance": 4,
+  "blog_count": 3,
+  "news_count": 2,
+  "max_news_rank": 4,
+  "signals": ["entertain_most_viewed", "entertain_sympathy", "trend_keyword", "blog"],
+  "heat": 87.4,
+  "heat_breakdown": {"reach": 34.0, "spread": 22.5, "velocity": 18.0, "substance": 13.0, "penalty": 0},
+  "opportunity": 41.0,
+  "opportunity_breakdown": {"early": 0, "blog_edge": 15.0, "fresh": 15.0, "rise": 6.0, "saturation": -30, "common": 0},
+  "pick_score": 66.5,
+  "role": "anchor",
+  "momentum": "급상승",
+  "tone": "normal",
+  "flags": [],
+  "sources": [
+    {"type": "blog", "name": "블로그이름1", "title": "…", "url": "https://blog.naver.com/blogid1/223…", "published_at": "2026-12-23T09:12:00+09:00"},
+    {"type": "news", "press": "OSEN", "rank": 4, "title": "…", "url": "https://n.news.naver.com/article/…", "published_at": "2026-12-23T09:40:00+09:00"}
+  ]
+}
+```
+
+---
+
+### Stage 5. render — 다이제스트/본문 생성
+
+**입력**: `issues.json` → **출력**: `digest.md`(검토용), `post.json`(발행용 블록)
+
+- **글 제목 규칙**:
+  - `[12.23 연예 이슈] {1위 이슈 제목}, {2위 짧은 제목} 외 N건`
+  - 45자 초과 시 뒤쪽 생략, 이슈가 1개면 `[12.23 연예 이슈] {제목}`
+- **본문 블록 구성** (`post.json`의 `blocks[]`):
+  1. 도입 문단: "오늘(12/23) 연예 이슈 블로그 N곳에서 올라온 글을 주제별로 묶어 정리했습니다."
+  2. 이슈 섹션 반복:
+     - 대표 이미지 `images/issue-NN.jpg` + 출처 캡션 — Stage 6에서 확보한 경우에만 발행 시 삽입
+     - 소제목: `1. {이슈 제목}`
+     - 요약 문단
+     - 핵심 포인트 리스트 (2~3개, 없으면 생략)
+     - 출처(블로그): `- {블로그명} : {원문 제목}` + 링크 (블로그별 1줄, 최대 5개 + "외 N곳")
+     - 관련 기사(뉴스): `- {언론사}: {기사 제목}` + 링크 (언론사별 1줄, 최대 3개)
+  3. 마무리 문단: "각 이슈의 자세한 내용은 원문 링크를 확인해 주세요. 본문은 원문을 요약·정리한 것으로 사실과 다른 부분이 있을 수 있습니다." + 수집 시각
+
+- **post.json 스키마**
+```json
+{
+  "date": "2026-12-23",
+  "title": "[12.23 연예 이슈] 장원영 열애설, … 외 4건",
+  "blocks": [
+    {"type": "paragraph", "text": "…"},
+    {"type": "heading", "text": "1. 장원영 열애설, 소속사 입장은"},
+    {"type": "image", "issue_id": "i01", "path": "images/issue-01.jpg", "credit": "사진=@for_everyoung10 (인스타그램)", "optional": true},
+    {"type": "paragraph", "text": "…"},
+    {"type": "list", "items": ["…", "…"]},
+    {"type": "links", "items": [{"text": "블로그이름1 : 원문 제목", "url": "https://…"}]}
+  ]
+}
+```
+- `image` 블록은 `optional: true` — 해당 이미지 파일이 없으면 발행 시 건너뜀
+
+---
+
+### Stage 6. images — 공식 SNS 이미지 반자동 수집
+
+**(a) `image_queries.py` (코드)**
+- **입력**: `issues.json` → **출력**: `image_queries.json`
+- 이슈별 검색 쿼리 생성 (우선순위):
+  1. Google 웹: `site:instagram.com {대표 인물/그룹} {이벤트 키워드}`
+  2. Google 이미지: `https://www.google.com/search?tbm=isch&q=site%3Ainstagram.com+{이름}+{키워드}`
+  3. (있으면) `official_accounts.yaml`의 공식 계정 핸들 직접 검색 URL
+  4. X: `https://x.com/search?q={이름} filter:images`
+- `image_queries.json`:
+```json
+{
+  "date": "2026-12-23",
+  "queries": [
+    {
+      "issue_id": "i01",
+      "subject": "장원영",
+      "keywords": "장원영 열애설",
+      "google_instagram": "https://www.google.com/search?q=site%3Ainstagram.com+%EC%9E%A5%EC%9B%90%EC%98%81+%EC%97%B4%EC%95%A0%EC%84%A4",
+      "google_images": "https://www.google.com/search?tbm=isch&q=site%3Ainstagram.com+%EC%9E%A5%EC%9B%90%EC%98%81",
+      "x_search": "https://x.com/search?q=%EC%9E%A5%EC%9B%90%EC%98%81&f=media"
+    }
+  ]
+}
+```
+
+**(b) `ego/collect_images.mjs` (ego-browser, 사용자 로그인 세션 활용)**
+1. `image_queries.json`을 읽고 TaskSpace 하나로 시작
+2. 이슈별로 `google_images`(또는 `google_instagram`) URL 열기 → 결과에서 링크가 `instagram.com/p/…`인 항목 수집 (스크롤로 더 로드)
+3. 후보 게시물을 탭으로 열어 계정 확인:
+   - `official_accounts.yaml`에 등록된 핸들, 또는 인증마크 표시, 또는 소속사 공식 계정이 태그
+   - 아니면 후보에서 제외 (`reason: "not_official"`)
+4. 게시물 본문 이미지 URL 추출 (DOM의 `img` `srcset`에서 최고 해상도, 보통 `cdninstagram.com/...`) → 페이지 컨텍스트 안에서 받아 Node로 저장
+   - 저장 경로: `out/{date}/image_candidates/{issue_id}_{n}.jpg`
+   - 같은 세션/쿠키 사용, 게시물 간 2~3초 간격, 이슈당 후보 2~3개까지만
+5. 결과를 `image_candidates.json`에 기록:
+```json
+{
+  "issue_id": "i01",
+  "candidates": [
+    {
+      "path": "image_candidates/i01_1.jpg",
+      "platform": "instagram",
+      "handle": "for_everyoung10",
+      "official": true,
+      "post_url": "https://www.instagram.com/p/…",
+      "credit": "사진=@for_everyoung10 (인스타그램)",
+      "width": 1440,
+      "height": 1800
+    }
+  ]
+}
+```
+6. 실패 시(로그인 월, 게시물 비공개, 결과 없음) 해당 이슈는 후보 없음으로 기록 → 텍스트만 발행
+
+**(c) 최종 선택 (사람 확인)**
+- `image_candidates.json`에서 이슈별 후보를 보여주고 대표 1장을 `out/{date}/images/issue-NN.jpg`로 복사
+- 초기에는 에이전트/사용자가 확인 후 선택, 안정화되면 "official=true 첫 후보 자동 선택 + 이상하면 사람이 교체"
+
+**주의**
+- Google/Instagram DOM은 자주 바뀜 → 셀렉터는 스크립트 상단에 모으고, 실패 시 스냅샷 저장 후 사람에게 보고
+- 인스타그램 로그인 안 되어 있으면 중단하고 사용자에게 로그인 인계
+- 대량 크롤링/장시간 반복 접근 금지 (하루 수십 건 수준)
+
+---
+
+### Stage 7. publish — ego-browser로 네이버 블로그 작성
+
+**실행 방식**: 에이전트가 `ego-browser nodejs`로 `ego/publish_naver.mjs` 실행
+(스크립트가 `NAVER_BLOG_ID`, `DATE`, `MODE` 환경변수와 `out/{date}/post.json`을 읽음)
+
+**흐름**
+1. `createTaskSpace("issue-blog-publish-{date}")` → Page `p1`
+2. `https://blog.naver.com/{NAVER_BLOG_ID}/postwrite` (또는 `PostWriteForm.naver?blogId=…`) 이동
+3. 로그인 안 되어 있으면 **중단하고 사용자에게 로그인 인계** (자격증명 추측/입력 금지)
+4. 제목 입력란(placeholder `제목`)에 `post.title` 입력
+5. 본문 영역 클릭 후 `blocks[]`를 순서대로 처리:
+   - `paragraph`/`heading`: 텍스트 입력 + 줄바꿈 (heading은 굵게/크기 옵션은 에디터 사정에 맞게 후속 조정)
+   - `list`: 줄 단위 입력
+   - `links`: 텍스트 입력 후 URL 입력(에디터 링크 기능 또는 `url` 텍스트 병기)
+   - `image`: 파일 업로드(input file / FileChooser) 후 업로드 대기 → 이미지 아래 출처 캡션(`credit`) 입력. 파일이 없으면(`optional`) 건너뜀
+6. `MODE=preview`(기본): 최종 발행 버튼 누르지 않고 임시저장/화면 유지 + 스냅샷 출력 → 사용자 확인
+7. `MODE=publish`: 발행 클릭 → 결과 URL을 `out/{date}/publish.json`에 기록
+8. `task.finish()`는 목표 완료 시에만
+
+**특성**
+- 스마트에디터 DOM은 변경될 수 있어 **가장 취약한 단계**. 첫 구현 시 ego-browser로 편집 화면을 먼저 탐색(스냅샷)해서 셀렉터 확정 후 스크립트화
+- 발행 스크립트는 셀렉터를 한 곳(상단 상수)에 모아 수정 쉽게 유지
+- 실패 시 페이지를 닫지 않고 상태 스냅샷을 남겨 재시도 가능하게 함
+- **멱등성**: `publish.json`에 `status: published`가 있으면 같은 날짜 재발행 거부(`--force` 시에만)
+- 대체안(에디터 자동화가 막히면): `digest.md`/`post.json`을 그대로 두고 사용자가 복사-붙여넣기
+
+---
+
+## 5-1. LLM 역할 분담·토큰 예산·품질 관리
+
+> "단계별 에이전트"로 쪼개지 않는다. **자율 루프·도구 호출이 있는 에이전트는 ego-browser 단계(6-b 이미지, 7 발행)뿐**이고, LLM은 **역할이 고정된 단발 호출 3~4개**로만 쓴다. 단계 사이는 코드(JSON 파일)로 연결.
+
+| 역할 | 호출 수/일 | 입력 | 출력 | 모델 | 토큰 예상/일 |
+|---|---|---|---|---|---|
+| ① Extractor | 배치 8개 → 15~20회 | 제목 + 본문 앞 2500자 | 사람/그룹/이벤트/상태/요약/key_facts/importance | 저렴·빠른 모델 | 입력 ~80k / 출력 ~20k |
+| ② Merger | 1회 | 코드로 1차 묶은 클러스터 요약만 (본문 없음) | 이슈 병합·대표 제목/요약/key_points | 상위 모델 | ~8k / ~4k |
+| ③ Writer | 1회 (상위 N개만) | 상위 이슈 facts + 출처 요약 + 스타일 가이드 | 최종 제목 후보·도입/마무리·이슈별 다듬은 문단 | 상위 모델 | ~4k / ~3k |
+| ④ QA(팩트체크) | 1회 (상위 N개만) | 원문 추출 요약 vs 작성된 문단 | claim별 근거 ID / 불일치 플래그 JSON | 저렴한 모델 | ~4k / ~1k |
+
+**토큰 효율 원칙**
+- 본문 원문은 ①에만 들어가고 버린다. ②③④는 추출된 구조화 사실(글당 ~150토큰)만 본다
+- ① 앞단에서 제목 완전 중복 제거, ② 앞단에서 코드 Union-Find로 쌍 비교를 N² → 클러스터 수로 축소
+- ①은 해시 캐시(`data/cache/extract/`)로 같은 글 재호출 금지, ②③④ 결과도 `out/{date}/llm/`에 저장해 단계별 재실행 시 재호출 방지
+- 시스템 프롬프트는 날짜·데이터 없이 고정(프로바이더 프롬프트 캐싱 활용), 가변 데이터는 user 메시지에만
+- JSON 스키마 강제 + `max_tokens` 제한 + temperature(①0.1, ②0.2, ③0.5, ④0)
+- 모델 라우팅: 대량 단순 작업(①④)은 저렴한 모델, 품질이 중요한 ②③만 상위 모델
+- 점수·정렬·링크 조립·본문 템플릿 렌더는 LLM 없이 코드로
+
+**품질 관리**
+- ③ 스타일 가이드: 사실과 추측 분리("~라는 보도", "소속사는 ~라고 밝혔다"), 확정 전 단정 금지, 자극적 표현 금지, 사망·사건사고는 담담한 톤, 제목 25~40자
+- ②는 각 주장에 근거 `source_post_ids`를 붙이게 하고, ④가 작성 문단의 claim이 입력 요약에 실제로 있는지 검사 → 불일치 시 해당 이슈만 ③ 재호출(최대 1회), 계속 실패하면 템플릿 문장으로 폴백
+- 모든 LLM 출력은 코드로 스키마 검증(enum/길이/필수필드), 실패 시 1회 재시도
+- `out/{date}/llm/`에 프롬프트·응답 원문 저장 → 품질 문제 추적과 프롬프트 개선
+- 발행 후 사용자가 수정한 diff를 기록해 스타일 가이드 few-shot에 반영 (선택)
+
+---
+
+## 6. 오케스트레이션
+
+```
+python -m issuebot discover  --date today     # [1-A] 네이버 엔터 랭킹 + 트렌드 키워드 (+ 뉴스스탠드 ct6는 ego-browser로 별도 수집)
+python -m issuebot collect   --date today     # [1-B] 소스 블로그 오늘 글 수집
+python -m issuebot extract   --date today     # [2] 뉴스+블로그 항목별 추출
+python -m issuebot cluster   --date today
+python -m issuebot merge     --date today
+python -m issuebot render    --date today
+python -m issuebot queries   --date today     # [6-a] 이슈별 이미지 검색 쿼리 생성
+python -m issuebot run       --date today     # discover~queries 일괄
+```
+- 각 단계는 이전 단계 산출물만 읽고 자기 산출물을 `out/{date}/`에 저장 → 단계별 재실행/디버깅 용이
+- `run`은 스케줄러(작업 스케줄러/cron)로 매일 1회 실행 가능 (LLM API 키만 있으면 무인 동작)
+- [6-b] `ego/collect_images.mjs`(이미지 후보 수집)와 [7] `ego/publish_naver.mjs`(발행)는 사용자의 ego-browser 세션이 필요하므로 **에이전트가 실행** (또는 사용자가 확인 후 발행)
+- 로그: 각 단계 시작/종료/건수/오류를 `out/{date}/run.log`에 append
+
+---
+
+## 7. 오류 처리·정책 요약
+
+| 항목 | 처리 |
+|---|---|
+| 특정 블로그 목록 API 실패 | 폴백 체인 → 모두 실패 시 해당 블로그만 스킵하고 리포트 |
+| 네이버 엔터 랭킹 API/뉴스스탠드 구조 변경·실패 | `news.py` 어댑터에서 채널별로 격리 → 실패 채널 스킵 + 리포트, 나머지 파이프라인은 계속 |
+| 뉴스스탠드 ct6(JS 렌더, 랜덤 회전) | ego-browser 순회 수집 결과만 반영, 실패해도 랭킹 API 결과로 진행 |
+| 뉴스 랭킹은 있는데 매칭 블로그 글 없음 | 뉴스만으로 이슈 구성 (출처에 기사 링크만 표기) |
+| 본문 파싱 실패 | 제목만으로 추출 진행 (`body_text=""`) |
+| LLM JSON 깨짐 | 1회 재시도 → 실패 글 `extract_error` 표시 후 제외 |
+| LLM 키 없음 | 규칙 모드: 제목 토큰 유사도(Jaccard ≥ 0.4, 같은 날)로 묶고 요약 없이 제목/링크만 |
+| 이미지 후보 없음/비공식 계정뿐 | 해당 이슈는 이미지 없이 텍스트로 발행 |
+| Google/Instagram DOM 변경 | 셀렉터 상단 집중, 실패 시 스냅샷 저장 후 보고, 사람이 수정 |
+| 같은 날 재실행 | raw/extract 캐시로 비용 최소화, publish는 멱등성 체크 |
+| 저작권 | 원문 블로그 이미지 미사용, 제목·링크·요약만. 이미지는 공식 SNS 게시물 원본 무수정 + 출처 표기 |
+| 개인정보/명예 | 루머는 `status=루머` 표기, 요약은 "…라는 보도/주장" 표현 유지 |
+
+---
+
+## 8. 마일스톤
+
+| 단계 | 내용 | 완료 기준 |
+|---|---|---|
+| M1 | `news.py` + `collect.py` + `sources.yaml` | 블로그 2곳 오늘 글 수집(`posts.jsonl`) + 네이버 엔터 랭킹 API·트렌드 키워드 수집(`news.jsonl`, `trend_keywords.json`) 성공 |
+| M2 | `extract.py` + `cluster.py` + `merge.py` | 블로그 글+뉴스 기사 10건 이상에서 `issues.json` 생성, 같은 사건이 뉴스·블로그 교차로 묶임 확인 |
+| M3 | `render.py` + `image_queries.py` | `digest.md`, `post.json`, `image_queries.json` 생성 및 육안 확인 |
+| M4 | `ego/collect_images.mjs` | 이슈 1건에서 Google 검색 → 인스타그램 공식 계정 원본 이미지 저장 성공 |
+| M5 | `ego/publish_naver.mjs` | 초안 모드로 내 블로그에 제목·본문·이미지 입력 성공 → 확인 후 실제 발행 1회 |
+
+### 확정 필요한 입력
+1. 수집할 블로그 목록(아이디/URL)
+2. LLM API 키 + provider (OpenAI 호환)
+3. 내 네이버 블로그 아이디
+4. 공식 계정 화이트리스트 초기값(없으면 검색하면서 채움)
