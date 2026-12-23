@@ -88,7 +88,7 @@ common/                     ← 여러 단계가 공유하는 최소 유틸
 > - [x] Step 3. 뉴스스탠드 ct6 (선택) — `feat(stage01): Step 3 뉴스스탠드 ct6 병합`
 > - [x] Step 4. 블로그 목록·본문 수집 — `feat(stage01): Step 4 블로그 목록·본문 수집`
 > - [x] Step 5. `run.py` CLI + 리포트 — `feat(stage01): Step 5 run CLI·collect_report`
-> - [ ] Step 6. 테스트·스모크 검증 — `test(stage01): Step 6 fixtures·테스트·스모크 검증`
+> - [x] Step 6. 테스트·스모크 검증 — `test(stage01): Step 6 fixtures·테스트·스모크 검증`
 > - [ ] Step 7. 완료 기준(DoD) 확인 — `docs(stage01): Step 7 완료 기준 확인`
 
 ### Step 1. 공통 기반 만들기
@@ -312,9 +312,19 @@ REFERER = "https://m.entertain.naver.com/ranking"
 
 ### Step 6. 테스트·스모크 검증
 - **파일**: `stages/stage01_collect/tests/` 전체(`fixtures/`, `test_parsers.py`, `test_news.py`, `test_blogs.py`, `test_run.py`), `tests/test_common.py`
-- **검증**: `python -m pytest -q` + 아래 스모크 4개 실제 실행
-- **완료 조건**: 전체 pytest 통과 / `--skip-blogs`·`--skip-news` 스모크 성공 / 뉴스스탠드 파일 유무 두 경우 정상 / 재실행 시 캐시로 요청 최소화
+- **검증**: `python -m pytest -q` → **121 passed** (2026-12-23) + 아래 스모크 4개 실제 실행 통과
+- **완료 조건**:
+  - [x] 전체 pytest 통과 (121 passed)
+  - [x] `--skip-blogs --skip-newsstand` 스모크: `news.jsonl` 71건(≥30), `trend_keywords.json` 20개, 본문 15건, errors 0 (31.8s)
+  - [x] 전체 실행 스모크: 블로그 7/7 성공, `posts.jsonl` 75건(본문 75건, RSS `minute` precision), 88.2s
+  - [x] 뉴스스탠드 파일 있으면 병합(임시 settings `newsstand_ct6: true`): 85건 병합 → 156건, `merged` / 설정 false면 `skipped` (파일 없이도 정상 종료는 단위 테스트 `test_newsstand_file_missing_is_skipped`로 확인)
+  - [x] 재실행 시 캐시로 요청 최소화: 재실행 0.2s, 뉴스 캐시 파일 mtime 불변 (`--refresh` 시만 재요청)
 - **커밋**: `test(stage01): Step 6 fixtures·테스트·스모크 검증`
+- **실측 결과 (2026-12-23, `out/2026-12-23/`)**
+  - 뉴스: 랭킹 3채널 30+30+30 → 중복 제거 71건, 상위 15건 본문 수집, 오류 0
+  - 블로그: bang_talk 10 / woaltaa 19 / leechanhyun_ 7 / starsports_now 21 / zzamong_meow 5 / polianna825 7 / ysn211 6 = 75건, 전부 본문·태그 포함
+  - 뉴스스탠드 ct6 (설정 true 시): 스포티비뉴스 20 / KBS World 18 / 조이뉴스24 16 / 스포츠투데이 13 / 코리아타임스 11 / TV리포트 7 = 85건, 전부 언론사 원문 URL(`news_ns_*`)
+  - ysn211은 연예 외(정치/사회) 글 섞임 확인 → 필요 시 `categories`/`exclude_title`로 조정(사용자 결정 사항)
 - `tests/fixtures/`: 각 API/페이지 실제 응답 1개씩 저장 (ranking 3종, trend-keyword, 뉴스 본문 HTML, 블로그 목록 JSON, 블로그 본문 HTML)
 - 단위 테스트(`pytest stages/stage01_collect/tests`):
   - 랭킹 응답 → 레코드 정규화(필드명, URL, id, thumbnail 미포함)
