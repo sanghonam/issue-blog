@@ -85,7 +85,7 @@ common/                     ← 여러 단계가 공유하는 최소 유틸
 > 진행표 (끝난 STEP만 `[x]`, 체크 전에 검증 명령 실제 실행):
 > - [x] Step 1. 공통 기반 만들기 — `feat(stage01): Step 1 공통 기반 유틸 추가`
 > - [x] Step 2. 뉴스 랭킹·트렌드 키워드·상위 본문 수집 — `feat(stage01): Step 2 뉴스 랭킹·트렌드·상위 본문 수집`
-> - [ ] Step 3. 뉴스스탠드 ct6 (선택) — `feat(stage01): Step 3 뉴스스탠드 ct6 병합`
+> - [x] Step 3. 뉴스스탠드 ct6 (선택) — `feat(stage01): Step 3 뉴스스탠드 ct6 병합`
 > - [ ] Step 4. 블로그 목록·본문 수집 — `feat(stage01): Step 4 블로그 목록·본문 수집`
 > - [ ] Step 5. `run.py` CLI + 리포트 — `feat(stage01): Step 5 run CLI·collect_report`
 > - [ ] Step 6. 테스트·스모크 검증 — `test(stage01): Step 6 fixtures·테스트·스모크 검증`
@@ -161,9 +161,21 @@ REFERER = "https://m.entertain.naver.com/ranking"
 
 ### Step 3. 뉴스스탠드 ct6 (ego-browser, 선택 기능)
 - **파일**: `stages/stage01_collect/news.py`(병합), `stages/stage01_collect/newsstand_ct6.mjs`, `stages/stage01_collect/tests/test_news.py`
-- **검증**: `python -m pytest stages/stage01_collect/tests/test_news.py -q -k newsstand` + `newsstand_ct6.json` 없을 때 스킵 동작 확인
-- **완료 조건**: 파일 있으면 `channels: ["newsstand_ct6"]`, `rank: null`로 중복 없이 병합 / 파일 없으면 `collect_report.json`에 `newsstand_ct6: skipped` / `newsstand_ct6.mjs`는 ego-browser로 1회 실제 수집 성공
+- **검증**: `python -m pytest stages/stage01_collect/tests/test_news.py -q -k newsstand` → 7 passed (2026-12-23) + `newsstand_ct6.mjs` ego-browser 1회 실제 수집 성공(2회 순회, 85건 → `data/cache/news/2026-12-23/newsstand_ct6.json`)
+- **완료 조건**:
+  - [x] 파일 있으면 `channels: ["newsstand_ct6"]`, `rank: null`로 중복 없이 병합(같은 네이버 URL이면 기존 랭킹 행에 채널만 추가)
+  - [x] 파일 없으면 `collect_report.json`에 `newsstand_ct6: skipped`
+  - [x] `newsstand_ct6.mjs`는 ego-browser로 1회 실제 수집 성공
 - **커밋**: `feat(stage01): Step 3 뉴스스탠드 ct6 병합`
+- **실제 페이지에서 확인한 DOM (2026-12-23)**
+  - `https://newsstand.naver.com/?list=ct6` — 언론사 패널 `.panel` 3개가 한 화면에 있고, 각 패널 안 `iframe.ifr_arc`가 `include/page/{pressId}.html`을 로드
+  - 언론사명: 패널 `h3 a[onclick]`의 `onClickLogo(this, event, '언론사명')` 인자(또는 로고 `img[alt]`)
+  - 기사 링크: iframe `contentDocument`의 `a[href]` — 대부분 **언론사 원문 URL**(예: `sports.donga.com/NewsStand/...`, `osen.co.kr/article/...`). 기사 ID(숫자 4자리 이상) 없는 사이트 루트·섹션·언어 링크는 제외
+  - `page.reload()`마다 다른 언론사 3곳이 랜덤 로드됨(15초 자동 넘김도 있음) → 2회 순회로 6개 언론사 85건 수집
+- **설계 반영 (news.py)**
+  - 뉴스스탠드 항목 URL이 네이버 기사면 랭킹과 같은 `id`로 병합, **언론사 원문 URL이면 `office_id=""`, `article_id=""`, `id="news_ns_{sha1(url)[:12]}"`, `url` 원문 유지** → `merge_news_items` 키를 `id` 기준으로 변경
+  - `office_id`/`article_id`가 빈 뉴스스탠드 항목은 기사 HTML(본문·메타) 요청 대상에서 제외
+  - `newsstand_ct6.json` 형식: `{"collected_at","date","rounds","items":[{title,press,url}]}` (리스트 형식도 허용)
 - `python` 쪽: `out/{date}/news.jsonl` 만들 때 `data/cache/news/{date}/newsstand_ct6.json`이 있으면 읽어서 병합
   - 각 항목: `{title, press, url}` → `channels: ["newsstand_ct6"]`, `rank: null`
 - `newsstand_ct6.mjs` (ego-browser 스크립트):

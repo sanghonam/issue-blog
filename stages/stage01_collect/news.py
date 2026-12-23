@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from datetime import datetime
@@ -146,9 +147,10 @@ def normalize_ranking_article(raw: dict[str, Any], channel: str) -> dict[str, An
 
 
 def normalize_newsstand_items(raw_items: Any) -> tuple[list[dict[str, Any]], int]:
-    """뉴스스탠드 ct6 항목 `{title, press, url}` → news 레코드 목록 (+파싱 실패 수).
+    """뉴스스탠드 ct6 항목 `{title, press, url}` → news 레코드 목록 (+제외 수).
 
-    URL에서 officeId/articleId를 뽑지 못하면 제외한다.
+    - URL이 네이버 기사(`/article/{oid}/{aid}` 등)면 랭킹 기사와 같은 `id` → 채널만 합쳐짐
+    - 언론사 원문 URL(대부분)은 `office_id`/`article_id`가 없으므로 `news_ns_{해시}` id로 별도 항목
     """
     if not isinstance(raw_items, list):
         return ([], 0)
@@ -159,22 +161,31 @@ def normalize_newsstand_items(raw_items: Any) -> tuple[list[dict[str, Any]], int
             skipped += 1
             continue
         url = str(raw.get("url") or "").strip()
-        ids = parse_news_url(url)
-        if ids is None:
+        title = clean_text(raw.get("title"))
+        press = normalize_text(raw.get("press") or raw.get("officeName"))
+        if not url or not title:
             skipped += 1
             continue
-        office_id, article_id = ids
+        ids = parse_news_url(url)
+        if ids is not None:
+            office_id, article_id = ids
+            rec_id = f"news_{office_id}_{article_id}"
+            canonical_url = NEWS_ARTICLE_URL.format(office_id=office_id, article_id=article_id)
+        else:
+            office_id, article_id = "", ""
+            rec_id = "news_ns_" + hashlib.sha1(url.encode("utf-8")).hexdigest()[:12]
+            canonical_url = url
         items.append(
             {
-                "id": f"news_{office_id}_{article_id}",
+                "id": rec_id,
                 "source_type": "news",
                 "channels": [NEWSSTAND_CHANNEL],
                 "rank": None,
-                "title": clean_text(raw.get("title")),
-                "press": normalize_text(raw.get("press") or raw.get("officeName")),
+                "title": title,
+                "press": press,
                 "office_id": office_id,
                 "article_id": article_id,
-                "url": NEWS_ARTICLE_URL.format(office_id=office_id, article_id=article_id),
+                "url": canonical_url,
                 "published_at": None,
                 "summary": "",
                 "count": None,
@@ -199,18 +210,18 @@ def parse_news_url(url: str) -> tuple[str, str] | None:
 
 
 def merge_news_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """같은 기사(`office_id`,`article_id`)를 합친다.
+    """같은 기사(`id`, 없으면 `office_id`/`article_id`)를 합친다.
 
     - `channels`: 합집합(정규 순서)
     - `rank`: 가장 작은(좋은) 순위. 모두 없으면 None
     - 빈 `press`/`summary`/`published_at`/`title`은 다른 레코드 값으로 보강
     - 정렬: rank 오름차순(순위 없는 항목은 뒤, 입력 순서 유지)
     """
-    merged: dict[tuple[str, str], dict[str, Any]] = {}
+    merged: dict[Any, dict[str, Any]] = {}
     for it in items:
         if not isinstance(it, dict):
             continue
-        key = (it.get("office_id", ""), it.get("article_id", ""))
+        key = it.get("id") or (it.get("office_id", ""), it.get("article_id", ""))
         cur = merged.get(key)
         if cur is None:
             merged[key] = {
@@ -463,6 +474,8 @@ def collect_news(
 
     if fetch_articles:
         for row in rows:
+            if not row.get("office_id") or not row.get("article_id"):
+                continue  # 뉴스스탠드 언론사 원문 링크 등 네이버 기사가 아닌 항목
             need_body = row["id"] in top_ids
             need_meta = not row.get("press") or not row.get("published_at")
             if not (need_body or need_meta):

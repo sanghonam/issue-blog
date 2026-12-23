@@ -311,20 +311,75 @@ def test_parse_news_url_variants():
     assert news_mod.parse_news_url("") is None
 
 
-def test_normalize_newsstand_items_skips_unparseable():
+def test_normalize_newsstand_items_naver_and_external_urls():
     items, skipped = news_mod.normalize_newsstand_items(
         [
             {"title": "기사 &amp; 하나", "press": "스타뉴스", "url": "https://n.news.naver.com/article/108/0003497229"},
-            {"title": "링크 없음", "press": "X", "url": "https://example.test/foo"},
+            {"title": "언론사 원문", "press": "OSEN", "url": "http://www.osen.co.kr/article/G1112926413"},
+            {"title": "링크 없음", "press": "X"},
+            {"title": "", "press": "X", "url": "https://www.example.com/news/123456"},
             "not a dict",
         ]
     )
-    assert len(items) == 1
-    assert skipped == 2
+    assert len(items) == 2
+    assert skipped == 3
+    # 네이버 기사 링크 → 랭킹 기사와 같은 id/url 규칙
     assert items[0]["id"] == "news_108_0003497229"
     assert items[0]["title"] == "기사 & 하나"
-    assert items[0]["channels"] == ["newsstand_ct6"]
-    assert items[0]["rank"] is None
+    assert items[0]["office_id"] == "108"
+    assert items[0]["url"] == "https://n.news.naver.com/article/108/0003497229"
+    # 언론사 원문 링크 → 해시 id, 원 URL 유지
+    ext = items[1]
+    assert ext["id"].startswith("news_ns_") and len(ext["id"]) == len("news_ns_") + 12
+    assert ext["office_id"] == "" and ext["article_id"] == ""
+    assert ext["url"] == "http://www.osen.co.kr/article/G1112926413"
+    assert ext["press"] == "OSEN"
+    for it in items:
+        assert it["channels"] == ["newsstand_ct6"]
+        assert it["rank"] is None
+        assert it["title"]
+        assert set(it) == set(news_mod.NEWS_FIELDS)
+
+
+def test_load_newsstand_items_variants(tmp_path):
+    # 리스트 형식 + 네이버 기사 링크
+    p = tmp_path / "list.json"
+    p.write_text(
+        json.dumps([{"title": "기사 A", "press": "P", "url": "https://n.news.naver.com/article/108/0003497229"}], ensure_ascii=False),
+        encoding="utf-8",
+    )
+    items, errors = news_mod.load_newsstand_items(p)
+    assert len(items) == 1 and errors == []
+    assert items[0]["id"] == "news_108_0003497229"
+
+    # {"items": [...]} 형식 + 잘못된 항목 1개
+    p2 = tmp_path / "mixed.json"
+    p2.write_text(
+        json.dumps(
+            {
+                "collected_at": "2026-12-23T23:16:57+09:00",
+                "items": [
+                    {"title": "", "url": "https://www.example.com/news/123456"},
+                    {"title": "언론사 원문", "press": "p", "url": "https://www.example.com/news/123456"},
+                ],
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    items2, errors2 = news_mod.load_newsstand_items(p2)
+    assert len(items2) == 1
+    assert items2[0]["id"].startswith("news_ns_")
+    assert items2[0]["url"] == "https://www.example.com/news/123456"
+    assert errors2 == [{"channel": "newsstand_ct6", "error": "unparseable items: 1"}]
+
+    # 깨진 JSON
+    p3 = tmp_path / "bad.json"
+    p3.write_text("{broken", encoding="utf-8")
+    items3, errors3 = news_mod.load_newsstand_items(p3)
+    assert items3 == []
+    assert len(errors3) == 1 and errors3[0]["channel"] == "newsstand_ct6"
+    assert "read error" in errors3[0]["error"]
 
 
 # ---------------------------------------------------------------------------
@@ -703,3 +758,187 @@ def test_collect_news_fetch_article_body_false_makes_no_article_requests(tmp_pat
     assert len(rows) == 1 and rows[0]["body_text"] == ""
     assert report["bodies_fetched"] == 0
     assert requests == ["/ranking/most-viewed"]
+
+
+# ---------------------------------------------------------------------------
+# Step 3: 뉴스스탠드 ct6 병합
+# ---------------------------------------------------------------------------
+
+
+def _write_newsstand(cache_dir: Path, items) -> Path:
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    path = cache_dir / "newsstand_ct6.json"
+    payload = {"collected_at": "2026-12-23T23:16:57+09:00", "date": "2026-12-23", "rounds": 2, "items": items}
+    path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    return path
+
+
+def test_newsstand_merge_with_rankings_and_external_items(tmp_path):
+    article_requests: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path == "/ranking/most-viewed":
+            return httpx.Response(200, text=_ranking_json([ARTICLE_OK]))
+        if path.startswith("/article/"):
+            article_requests.append(path)
+            raise AssertionError("newsstand 항목은 네이버 기사가 아니면 본문 요청하면 안 됨")
+        raise AssertionError("unexpected " + path)
+
+    cache = tmp_path / "cache"
+    ext_url = "http://www.osen.co.kr/article/G1112926413"
+    _write_newsstand(
+        cache,
+        [
+            # 같은 네이버 기사(ARTICLE_OK = 312/0000000001) → 기존 행에 채널만 추가
+            {"title": "랭킹과 같은 기사", "press": "텐아시아", "url": "https://n.news.naver.com/article/312/0000000001"},
+            # 언론사 원문 → 별도 행
+            {"title": "정경호, 수영과 결별 6개월만에…", "press": "OSEN", "url": ext_url},
+        ],
+    )
+    settings = {
+        "body_excerpt_chars": 100,
+        "news": {
+            "ranking_sources": ["most_viewed"],
+            "trend_keywords": False,
+            "newsstand_ct6": True,
+            "fetch_article_body": True,
+            "body_top_n": 0,
+        },
+    }
+    with make_client(handler) as c:
+        rows, trend, report = news_mod.collect_news(
+            c, date_iso="2026-12-23", settings=settings, cache_dir=cache, now=news_mod.now_kst()
+        )
+
+    assert trend is None
+    assert len(rows) == 2
+    assert report["newsstand_ct6"] == "merged"
+    assert report["channels"]["newsstand_ct6"] == 2
+    assert report["unique_articles"] == 2
+
+    # 같은 기사: 채널 합집합 + rank 유지
+    merged = rows[0]
+    assert merged["id"] == "news_312_0000000001"
+    assert merged["channels"] == ["most_viewed", "newsstand_ct6"]
+    assert merged["rank"] == 1
+    assert merged["press"] == "텐아시아"
+
+    # 언론사 원문: rank None, 뒤로 정렬, 원 URL 유지
+    ext = rows[1]
+    assert ext["id"].startswith("news_ns_")
+    assert ext["channels"] == ["newsstand_ct6"]
+    assert ext["rank"] is None
+    assert ext["url"] == ext_url
+    assert ext["press"] == "OSEN"
+    assert ext["office_id"] == "" and ext["article_id"] == ""
+    assert all(list(r.keys()) == list(news_mod.NEWS_FIELDS) for r in rows)
+    # 외부 링크 항목은 메타 보강 대상에서 제외 → 기사 요청 없음
+    assert article_requests == []
+    assert report["errors"] == []
+
+
+def test_newsstand_file_missing_is_skipped(tmp_path):
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/ranking/most-viewed":
+            return httpx.Response(200, text=_ranking_json([ARTICLE_OK]))
+        raise AssertionError("unexpected " + request.url.path)
+
+    settings = {
+        "news": {
+            "ranking_sources": ["most_viewed"],
+            "trend_keywords": False,
+            "newsstand_ct6": True,
+            "fetch_article_body": False,
+        }
+    }
+    cache = tmp_path / "cache"
+    with make_client(handler) as c:
+        rows, _, report = news_mod.collect_news(
+            c, date_iso="2026-12-23", settings=settings, cache_dir=cache
+        )
+    assert len(rows) == 1
+    assert report["newsstand_ct6"] == "skipped"
+    assert report["channels"]["newsstand_ct6"] == 0
+    assert report["errors"] == []
+
+
+def test_newsstand_disabled_even_if_file_exists(tmp_path):
+    settings = {
+        "news": {
+            "ranking_sources": ["most_viewed"],
+            "trend_keywords": False,
+            "newsstand_ct6": False,
+            "fetch_article_body": False,
+        }
+    }
+    cache = tmp_path / "cache"
+    _write_newsstand(cache, [{"title": "뉴스스탠드 기사", "press": "OSEN", "url": "https://www.osen.co.kr/article/G1112926413"}])
+    with make_client(_fixture_route_handler) as c:
+        rows, _, report = news_mod.collect_news(
+            c, date_iso="2026-12-23", settings=settings, cache_dir=cache
+        )
+    assert len(rows) == 30  # most_viewed만
+    assert report["newsstand_ct6"] == "skipped"
+    assert report["channels"]["newsstand_ct6"] == 0
+
+
+def test_newsstand_invalid_json_and_empty_file_recorded(tmp_path):
+    settings = {
+        "news": {
+            "ranking_sources": ["most_viewed"],
+            "trend_keywords": False,
+            "newsstand_ct6": True,
+            "fetch_article_body": False,
+        }
+    }
+    cache = tmp_path / "cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    (cache / "newsstand_ct6.json").write_text("{broken", encoding="utf-8")
+    with make_client(_fixture_route_handler) as c:
+        rows, _, report = news_mod.collect_news(
+            c, date_iso="2026-12-23", settings=settings, cache_dir=cache
+        )
+    assert len(rows) == 30
+    assert report["newsstand_ct6"] == "skipped"
+    assert report["channels"]["newsstand_ct6"] == 0
+    assert any(e.get("channel") == "newsstand_ct6" and "read error" in e["error"] for e in report["errors"])
+
+    # 항목이 전부 잘못된 경우: unparseable error + skipped
+    (cache / "newsstand_ct6.json").write_text(
+        json.dumps({"items": [{"title": "", "url": ""}]}), encoding="utf-8"
+    )
+    with make_client(_fixture_route_handler) as c:
+        rows2, _, report2 = news_mod.collect_news(
+            c, date_iso="2026-12-23", settings=settings, cache_dir=cache
+        )
+    assert len(rows2) == 30
+    assert report2["newsstand_ct6"] == "skipped"
+    assert any(e.get("channel") == "newsstand_ct6" and "unparseable" in e["error"] for e in report2["errors"])
+
+
+def test_newsstand_real_cache_file_merges(tmp_path):
+    """실제 ego-browser가 저장한 캐시 파일이 있으면 오프라인(모의 랭킹)에서도 병합된다."""
+    real = ROOT / "data" / "cache" / "news" / "2026-12-23" / "newsstand_ct6.json"
+    if not real.is_file():
+        pytest.skip("실제 newsstand_ct6.json 캐시 없음 (ego-browser 미실행)")
+    raw = json.loads(real.read_text(encoding="utf-8"))
+    assert raw["items"] and all(it.get("title") and it.get("url") for it in raw["items"])
+    settings = {
+        "news": {
+            "ranking_sources": ["most_viewed"],
+            "trend_keywords": False,
+            "newsstand_ct6": True,
+            "fetch_article_body": False,
+        }
+    }
+    with make_client(_fixture_route_handler) as c:
+        rows, _, report = news_mod.collect_news(
+            c, date_iso="2026-12-23", settings=settings, cache_dir=real.parent
+        )
+    assert report["newsstand_ct6"] == "merged"
+    assert report["channels"]["newsstand_ct6"] == len(raw["items"])
+    assert report["unique_articles"] == 30 + len(raw["items"])
+    ns_rows = [r for r in rows if "newsstand_ct6" in r["channels"]]
+    assert ns_rows and all(r["press"] for r in ns_rows)
+    assert all(r["rank"] is None for r in ns_rows if "most_viewed" not in r["channels"])
