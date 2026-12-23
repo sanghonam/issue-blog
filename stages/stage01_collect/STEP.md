@@ -83,7 +83,7 @@ common/                     ← 여러 단계가 공유하는 최소 유틸
 
 > 형식·규칙: `docs/WORKFLOW.md` §1. **STEP 하나 = 검증 통과 → 이 문서 체크 → 코드와 함께 커밋 1개.**
 > 진행표 (끝난 STEP만 `[x]`, 체크 전에 검증 명령 실제 실행):
-> - [ ] Step 1. 공통 기반 만들기 — `feat(stage01): Step 1 공통 기반 유틸 추가`
+> - [x] Step 1. 공통 기반 만들기 — `feat(stage01): Step 1 공통 기반 유틸 추가`
 > - [ ] Step 2. 뉴스 랭킹·트렌드 키워드·상위 본문 수집 — `feat(stage01): Step 2 뉴스 랭킹·트렌드·상위 본문 수집`
 > - [ ] Step 3. 뉴스스탠드 ct6 (선택) — `feat(stage01): Step 3 뉴스스탠드 ct6 병합`
 > - [ ] Step 4. 블로그 목록·본문 수집 — `feat(stage01): Step 4 블로그 목록·본문 수집`
@@ -93,10 +93,14 @@ common/                     ← 여러 단계가 공유하는 최소 유틸
 
 ### Step 1. 공통 기반 만들기
 - **파일**: `requirements.txt`, `common/__init__.py`, `common/config.py`, `common/jsonl.py`, `common/http_client.py`, `tests/test_common.py`
-- **검증**: `python -m pytest tests/test_common.py -q`
-- **완료 조건**: `load_config()`가 `sources.yaml` 7개 블로그·`settings` 로드 / `resolve_date("today")` KST 반환·잘못된 날짜 `ValueError` / `write_jsonl`·`read_jsonl` 왕복 일치 / `HttpClient.get_text` 실패 시 예외 대신 `FetchResult(ok=False)` + `cache_path` 캐시 동작
+- **검증**: `python -m pytest tests/test_common.py -q` → 32 passed (2026-12-23)
+- **완료 조건**:
+  - [x] `load_config()`가 기본 `sources.yaml`의 7개 블로그·`settings` 기본값 병합 로드, 누락/중복 id·잘못된 형식은 예외
+  - [x] `resolve_date("today")`가 KST 기준 날짜 반환(UTC 경계 변환 포함), 잘못된 날짜는 `ValueError`
+  - [x] `write_jsonl`·`read_jsonl` 왕복 일치, UTF-8/`ensure_ascii=False`, 원자적 교체(임시 파일 잔여물 없음)
+  - [x] `HttpClient.get_text`가 실패 시 예외 대신 `FetchResult(ok=False, error=...)` 반환, `cache_path` 캐시 읽기·쓰기·`refresh` 동작, 호스트별 스로틀·재시도(429/5xx) 테스트 통과
 - **커밋**: `feat(stage01): Step 1 공통 기반 유틸 추가`
-- `requirements.txt`: `httpx`, `PyYAML`, `python-dotenv`, `pytest` (Stage 1은 이 4개면 충분)
+- `requirements.txt`: `httpx`, `PyYAML`, `python-dotenv`, `tzdata`, `pytest` — **Windows는 `zoneinfo("Asia/Seoul")`에 `tzdata` 패키지가 필요** (없으면 `ZoneInfoNotFoundError`)
 - `common/config.py`
   - `load_config()` → `sources.yaml` 파싱, `settings` 기본값 병합
   - `resolve_date("today" | "YYYY-MM-DD")` → KST 기준 `date` 객체, `yyyymmdd`, `iso_date` 반환
