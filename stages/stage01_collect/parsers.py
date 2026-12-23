@@ -13,7 +13,7 @@ import json
 import re
 import string
 import urllib.parse
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from typing import Any, Callable
@@ -136,6 +136,45 @@ def parse_news_date(value: str | None) -> str | None:
         return _kst_iso(d.year, d.month, d.day)
     iso, _precision = parse_datetime_text(s)
     return iso
+
+
+_REL_AGO_RE = re.compile(r"(\d+)\s*(초|분|시간|일)\s*전")
+
+
+def parse_blog_add_date(
+    value: str | None, now: datetime | None = None
+) -> tuple[str | None, str | None]:
+    """블로그 목록의 addDate → (ISO 시각, precision).
+
+    - 상대표기: `N분 전` / `N시간 전` / `N일 전` / `방금 전` → now 기준 역산 (precision 'minute')
+    - 절대표기: `2026. 12. 11.` → 날짜만이면 'date', 시각이 있으면 'minute'
+    - 실패 시 (None, None). now가 naive면 KST로 간주.
+    """
+    if value is None:
+        return (None, None)
+    s = str(value).strip()
+    if not s:
+        return (None, None)
+    if now is None:
+        now = datetime.now(KST)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=KST)
+    now = now.astimezone(KST)
+
+    if "방금" in s:
+        return (now.replace(microsecond=0).isoformat(timespec="seconds"), "minute")
+    m = _REL_AGO_RE.search(s)
+    if m:
+        amount = int(m.group(1))
+        unit = m.group(2)
+        delta = {
+            "초": timedelta(seconds=amount),
+            "분": timedelta(minutes=amount),
+            "시간": timedelta(hours=amount),
+            "일": timedelta(days=amount),
+        }[unit]
+        return ((now - delta).replace(microsecond=0).isoformat(timespec="seconds"), "minute")
+    return parse_datetime_text(s)
 
 
 def parse_rss_pubdate(text: str | None) -> str | None:
@@ -363,3 +402,65 @@ def extract_news_article(html_text: str, *, body_limit: int | None = None) -> di
         "published_at_precision": precision,
         "body_text": body,
     }
+
+
+# ---------------------------------------------------------------------------
+# 블로그 본문 HTML
+# ---------------------------------------------------------------------------
+
+_SE_HASH_TAG_RE = re.compile(
+    r'<span\b[^>]*class=["\'][^"\']*(?:__se-hash-tag|se-hash-tag)[^"\']*["\'][^>]*>(.*?)</span>',
+    re.I | re.S,
+)
+_INLINE_HASHTAG_RE = re.compile(r"(?:^|\s)#([^\s#<>]{1,30})")
+_BLOG_BODY_SKIP_CLASSES = ("__se-hash-tag", "se-hash-tag")
+
+
+def _is_se_main_container(tag: str, a: dict[str, str]) -> bool:
+    return "se-main-container" in set(a.get("class", "").split())
+
+
+def _is_post_view_area(tag: str, a: dict[str, str]) -> bool:
+    return a.get("id") == "postViewArea"
+
+
+def _is_post_view_class(tag: str, a: dict[str, str]) -> bool:
+    return "post-view" in set(a.get("class", "").split())
+
+
+def _clean_tag(token: str) -> str:
+    return clean_text(token).strip().lstrip("#").strip()
+
+
+def extract_blog_post(html_text: str, *, body_limit: int | None = 8000) -> dict[str, Any]:
+    """네이버 블로그 본문 HTML → {"body_text", "tags"}.
+
+    - 컨테이너 우선순위: `.se-main-container` → `#postViewArea` → `.post-view`
+    - 해시태그 span(`__se-hash-tag`)은 본문에서 빼고 tags로 추출.
+      span이 없으면 본문의 `#태그` 토큰에서 추출(없으면 []).
+    - script/style/noscript 제외, 공백 정리, body_limit 글자 컷.
+    """
+    s = html_text or ""
+    tags: list[str] = []
+    for m in _SE_HASH_TAG_RE.finditer(s):
+        t = _clean_tag(m.group(1))
+        if t and t not in tags:
+            tags.append(t)
+
+    body = ""
+    for matcher in (_is_se_main_container, _is_post_view_area, _is_post_view_class):
+        body = extract_container_text(s, matcher, skip_classes=_BLOG_BODY_SKIP_CLASSES)
+        if body:
+            break
+
+    if not tags and body:
+        for m in _INLINE_HASHTAG_RE.finditer(body):
+            t = m.group(1).strip().rstrip(".,!?~…")
+            if len(t) < 2 or not re.search(r"[가-힣A-Za-z]", t):
+                continue
+            if t not in tags:
+                tags.append(t)
+
+    if body_limit:
+        body = truncate_text(body, body_limit)
+    return {"body_text": body, "tags": tags}

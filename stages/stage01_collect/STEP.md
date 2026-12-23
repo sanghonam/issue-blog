@@ -86,7 +86,7 @@ common/                     ← 여러 단계가 공유하는 최소 유틸
 > - [x] Step 1. 공통 기반 만들기 — `feat(stage01): Step 1 공통 기반 유틸 추가`
 > - [x] Step 2. 뉴스 랭킹·트렌드 키워드·상위 본문 수집 — `feat(stage01): Step 2 뉴스 랭킹·트렌드·상위 본문 수집`
 > - [x] Step 3. 뉴스스탠드 ct6 (선택) — `feat(stage01): Step 3 뉴스스탠드 ct6 병합`
-> - [ ] Step 4. 블로그 목록·본문 수집 — `feat(stage01): Step 4 블로그 목록·본문 수집`
+> - [x] Step 4. 블로그 목록·본문 수집 — `feat(stage01): Step 4 블로그 목록·본문 수집`
 > - [ ] Step 5. `run.py` CLI + 리포트 — `feat(stage01): Step 5 run CLI·collect_report`
 > - [ ] Step 6. 테스트·스모크 검증 — `test(stage01): Step 6 fixtures·테스트·스모크 검증`
 > - [ ] Step 7. 완료 기준(DoD) 확인 — `docs(stage01): Step 7 완료 기준 확인`
@@ -187,9 +187,22 @@ REFERER = "https://m.entertain.naver.com/ranking"
 
 ### Step 4. 블로그 목록·본문 수집 (`blogs.py`)
 - **파일**: `stages/stage01_collect/blogs.py`, `stages/stage01_collect/parsers.py`, `stages/stage01_collect/tests/test_blogs.py`, `stages/stage01_collect/tests/fixtures/`
-- **검증**: `python -m pytest stages/stage01_collect/tests/test_blogs.py -q`
-- **완료 조건**: `PostTitleListAsync` 비표준 JSON 정규화 파싱 / `unquote_plus` 제목 해제 / `addDate` 상대·절대 파싱 / 날짜·카테고리·제외어·비공개 필터 / RSS `pubDate` 시각 승격 / 본문 컨테이너 3종 폴백·태그 추출·8000자 컷 / 블로그 오류 격리 테스트 통과
+- **검증**: `python -m pytest stages/stage01_collect/tests/test_blogs.py -q` → 28 passed (2026-12-23) + `python -m pytest -q` → 108 passed
+- **완료 조건**:
+  - [x] `PostTitleListAsync` 비표준 JSON(`\'`) 정규화 파싱 (`parse_naver_json`)
+  - [x] `unquote_plus` 제목 해제 (`decode_title`)
+  - [x] `addDate` 상대(`방금 전`/`N분 전`/`N시간 전`/`N일 전`)·절대(`2026. 12. 11.`) 파싱 → `parse_blog_add_date` (now 기준 역산, precision minute/date)
+  - [x] 날짜·카테고리·제외어·비공개 필터 (`select_blog_posts`, 최근 글부터 내림차순)
+  - [x] RSS `pubDate` 초 단위 시각 승격 (logNo 매칭 → `published_at_precision: "minute"`, 태그 보강)
+  - [x] 본문 컨테이너 3종 폴백(`.se-main-container` → `#postViewArea` → `.post-view`)·해시태그 추출·8000자 컷 (`extract_blog_post`)
+  - [x] 블로그 오류 격리 (`collect_blogs`: 블로그 1개 실패해도 나머지 저장, `enabled: false` 스킵, 예상 못한 예외도 격리)
 - **커밋**: `feat(stage01): Step 4 블로그 목록·본문 수집`
+- **구현 노트 (2026-12-23)**
+  - `fetch_blog_list`: 목록 API를 `currentPage=1..`로 넘기며 **페이지 전체가 대상 날짜 이전이면 중단**, `countPerPage` 30 고정 → 폴백 체인 `PostList.naver` HTML(앵커별 구간에서 날짜 탐색, 실패 항목 제외) → RSS(최근 50건을 목록 대체, `source="rss"`)
+  - 폴백 HTML의 날짜 매칭은 **앵커 뒤 구간(다음 앵커 직전까지) 우선, 없으면 앞 200자** — 앞뒤 넓게 보던 초안은 다음 글의 날짜를 잘못 가져오는 버그가 있어 수정
+  - 캐시: `data/cache/raw/{date}/{blogId}/` 아래 `list_p{n}.json`·`list_fallback.html`·`rss.xml`·`{logNo}.html`. **성공 응답만 캐시** → 재실행 시 실패(404 등)했던 요청만 재시도
+  - 본문 HTML에 발행 시각 메타가 없어 `published_at`은 목록 `addDate`(역산) 또는 RSS `pubDate`(우선)로 결정
+  - fixtures: `blog_list_bang_talk.json`(실제 목록 응답)·`blog_post_bang_talk_224528345418.html`·`blog_rss_bang_talk.xml`
 
 > **2026-12-23 실제 응답으로 검증한 목록 API 동작 (7개 블로그 모두 정상 응답)**
 > - `GET https://blog.naver.com/PostTitleListAsync.naver?blogId={id}&currentPage=1&countPerPage=30&categoryNo=0&parentCategoryNo=0` + `Referer: https://blog.naver.com/{id}` → JSON, 30건씩
