@@ -61,8 +61,7 @@ def build_queries(draft: dict[str, Any], issue: dict[str, Any]) -> list[dict[str
     program_label = (m.group(1).strip() if m else program) or ""
     base = " ".join(x for x in [person, program_label] if x)
     queries = [{"slot": 0, "q": base}]
-    if program_label:  # 프로그램 대표 이미지(포스터·로고) — 인물을 붙이면 프로그램 자체 사진이 안 나온다
-        queries.append({"slot": "program", "q": f"{program_label} 포스터"})
+    # 프로그램 포스터 검색어는 두지 않는다 (사용자 결정 2026-12-29: 포스터는 불필요, 프로그램 속 주인공 장면만)
     slots = [b for b in draft.get("blocks") or [] if b.get("type") == "image_slot"]
     for k, b in enumerate(slots[1:], start=1):
         words = clean_note(b.get("note", ""))

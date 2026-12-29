@@ -25,9 +25,9 @@ DRAFT = {"title": "반려견 싸움에 손톱 잃은 이효리, 저스트 메이
 
 def test_build_queries_from_draft_keywords():
     qs = se.build_queries(DRAFT, ISSUE)
-    assert [q["q"] for q in qs] == ["이효리 저스트 메이크업 시즌2", "저스트 메이크업 시즌2 포스터",
-                                    "이효리 저스트 메이크업 시즌2 임윤아 티슈", "이효리 저스트 메이크업 시즌2 진행자"]
-    assert [q["slot"] for q in qs] == [0, "program", 1, 2]
+    assert [q["q"] for q in qs] == ["이효리 저스트 메이크업 시즌2", "이효리 저스트 메이크업 시즌2 임윤아 티슈",
+                                    "이효리 저스트 메이크업 시즌2 진행자"]  # 포스터 검색어 없음
+    assert [q["slot"] for q in qs] == [0, 1, 2]
     assert se.clean_note("결승 진출자 최민석·그레이스 안과 모델 (공식 스틸)") == ["결승", "진출자", "최민석", "그레이스", "모델"]
 
 

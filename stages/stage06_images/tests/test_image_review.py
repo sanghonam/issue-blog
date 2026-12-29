@@ -47,6 +47,8 @@ def test_review_rules():
     assert [c["review"]["grade"] for c in out] == ["F", "P", "P"]
     assert out[0]["review"]["kind"] is None and cost == 0.002
     assert out[1]["review"]["note"] == "소감 중 눈물을 보이는 이효리"
+    poster, _ = rv.review_candidates([cands[1]], DRAFT, ISSUE, ACC, scene(kind="포스터"), "m")
+    assert poster[0]["review"]["grade"] == "F"  # 포스터는 쓰지 않음
     card, _ = rv.review_candidates([cands[1]], DRAFT, ISSUE, ACC, scene(kind="카드뉴스"), "m")
     assert not card[0]["review"]["pass"] and "카드뉴스는 쓰지 않음" in card[0]["review"]["reasons"]
     miss, _ = rv.review_candidates([cands[1]], DRAFT, ISSUE, ACC, scene(match="아님"), "m")
