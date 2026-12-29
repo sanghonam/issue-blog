@@ -15,4 +15,20 @@
 #     instagram: ["핸들"]
 #     site: ["https://..."]
 
-accounts: []
+accounts:
+  # 2026-12-29 Stage 6 Step 3 시험에서 찾음 (Google 검색 → 프로필 확인)
+  - name: 이효리
+    type: person
+    instagram: ["lee_hyolee"]        # 인증 배지 있음
+  - name: 저스트 메이크업
+    type: program
+    aliases: ["저스트메이크업", "저스트 메이크업2", "Just Makeup"]
+    instagram: ["coupangplay"]       # 쿠팡플레이 공식(인증). 프로그램 전용 계정 없음
+  - name: 그레이스안
+    type: person
+    aliases: ["그레이스 안", "팔레트 몬스터"]
+    instagram: ["gracegraceahn"]     # 배지 없음, 본인 계정(결승 게시물 직접 올림)
+  - name: 최민석
+    type: person
+    aliases: ["컬러샤먼"]
+    instagram: ["_choiminseok"]      # 배지 없음, 본인 계정(결승 게시물 직접 올림)

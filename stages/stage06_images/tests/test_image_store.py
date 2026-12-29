@@ -41,7 +41,8 @@ def test_accounts_lookup(tmp_path):
 
 
 def test_repo_accounts_file_loads():
-    assert load_accounts().items == []  # 초기값은 빈 목록
+    acc = load_accounts()  # 저장소의 실제 파일이 문법 오류 없이 읽힌다
+    assert all(a["name"] and a["type"] in ("person", "group", "program", "agency") for a in acc.items)
 
 
 def _img(tmp_path, name, data):
