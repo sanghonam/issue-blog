@@ -59,15 +59,15 @@ settings:
     effort: low                     # low | medium | high | xhigh | max
     timeout_sec: 300
     batch_size: 8
-  publish:                          # Stage 7 예약 발행 (2026-12-29 사용자 결정: 바로 발행하지 않고 예약)
-    mode: schedule                  # schedule(예약) | preview(임시저장까지). 바로 발행은 쓰지 않음
-    lead_minutes: 20                # 지금부터 이 시간 뒤부터 예약
+  publish:                          # Stage 7 발행 (2026-12-29 사용자 결정: 이슈 글이라 하루 여러 번, 계정마다 다른 주제)
+    mode: schedule                  # now(즉시 발행) | schedule(예약 발행) | save(임시저장만, 시험용) — 이 한 줄로 바꿈
+    posts_per_run: 2                # 한 번 돌 때 글 수. 계정마다 1편, 서로 다른 주제
+    lead_minutes: 20                # schedule일 때: 입력을 마친 뒤 이 시간 뒤로 예약
     minute_step: 10                 # 네이버 예약 분 단위
-    min_gap_minutes: 30             # 같은 구간 안 글 사이 최소 간격
-    windows:                        # 구간마다 편수만큼 무작위 시각. 순서대로 채움
+    runs:                           # 하루 실행 시각. 구간마다 count번 무작위, 같은 구간 안에서 시(hour)는 겹치지 않음
       - {name: 새벽, start: "01:00", end: "06:00", count: 3}
-      - {name: 오전, start: "09:00", end: "12:00", count: 1}
-      - {name: 오후, start: "13:00", end: "18:00", count: 1}
+      - {name: 오전, start: "09:00", end: "12:00", count: 2}
+      - {name: 오후, start: "13:00", end: "18:00", count: 2}
   scoring:
     heat_weights: {reach: 40, spread: 25, velocity: 20, substance: 15}
     pick_weights: {heat: 0.6, opportunity: 0.4}

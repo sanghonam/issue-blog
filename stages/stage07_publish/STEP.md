@@ -37,6 +37,11 @@
 - **완료 조건**:
   - [x] 제목 칸, 본문 칸, 사진 추가 버튼, 인용구, 임시저장, 발행 창의 예약 설정 위치를 기록 (`ego/naver_editor_notes.md`)
   - 예약: 시·분은 select(분 10분 단위), 날짜 칸은 readonly라 달력으로 고름 → Step 4에서 확인
+> 2026-12-29 운영 방식 변경(사용자 결정, DESIGN.md): 하루 7번(새벽 3·오전 2·오후 2, 구간 안 시 안 겹침) 돌고, 한 번에 2편을 계정마다 다른 주제로.
+> 발행 방식은 `settings.publish.mode`(now/schedule/save) 한 줄로 바꿈.
+- [x] 4a 설정·실행 시각 계획: `schedule.plan_runs`(시 안 겹침), `publish_at`(예약 시각), mode 확인. 검증: `pytest stages/stage07_publish`, `python stages/stage07_publish/schedule.py --date 2026-12-30`
+- [ ] 4b 발행 스크립트 즉시/예약: 입력 뒤 발행 창 → 태그 → 현재/예약(날짜·시·분) → 확정, publish.json에 status·발행 시각·글 주소
+- [ ] 4c 한 번 돌기: `run.py --pick`이 아직 안 쓴 좋은 이슈를 계정마다 1편씩 서로 다르게 배정해 차례로 입력·발행
 > 진행 기록 2026-12-29: 시험 스크립트로 1편 예약 성공 — 임시저장 최종본 불러오기 → 예약 12/30 05:00(plan_times 새벽 무작위) → 태그 4개 → 확정.
 > 셀렉터는 `ego/naver_editor_notes.md`. 남은 일: publish_naver.mjs에 예약 모드 넣기, publish.json 기록, 예약 목록 확인 주소 찾기, 계정별 카테고리.
   - 발행 창의 카테고리 기본값이 계정마다 다름 → 계정 목록에 카테고리 칸 추가 필요(Step 3)

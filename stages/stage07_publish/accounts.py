@@ -1,8 +1,8 @@
 """Stage 7 발행 계정 목록 읽기 + 글을 계정에 배정.
 
 계정 목록: `publish_accounts.yaml`(커밋 안 함). 계정 하나 = ego lite 브라우저 프로필 하나.
-2026-12-29 사용자 결정: 지금은 모든 계정이 같은 주제(연예 이슈)를 나눠 쓴다. 계정마다 주제를 다르게 하는 건 나중에.
-→ 배정은 목록 순서대로 돌려가며, 계정별 하루 편수 안에서, 같은 이슈는 한 계정에만.
+2026-12-29 사용자 결정: 모든 계정이 연예 이슈를 쓰되, 한 번 돌 때 계정마다 서로 다른 이슈 1편씩.
+(계정마다 분야를 다르게 하는 건 나중에) → 같은 이슈는 한 계정에만, 계정별 하루 편수 안에서.
 """
 from __future__ import annotations
 
@@ -20,13 +20,14 @@ class AccountError(ValueError):
 
 
 def load_accounts(path: Path | str | None = None, publish_cfg: dict[str, Any] | None = None) -> list[dict[str, Any]]:
-    """계정 목록. 계정에 windows가 없으면 settings.publish 값을 쓴다."""
+    """계정 목록. posts_per_day가 없으면 하루 실행 횟수(settings.publish.runs의 count 합)."""
     p = Path(path) if path else DEFAULT_PATH
     if not p.is_file():
         raise AccountError(f"계정 목록 없음: {p} (publish_accounts.example.yaml을 복사해 채우기)")
     raw = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
     accounts = raw.get("accounts") or []
     cfg = publish_cfg or {}
+    per_day = sum(int(r.get("count") or 1) for r in cfg.get("runs") or []) or 7
     out, seen = [], set()
     for a in accounts:
         name = str(a.get("name") or "").strip()
@@ -39,8 +40,7 @@ def load_accounts(path: Path | str | None = None, publish_cfg: dict[str, Any] | 
         if not str(a.get("blog_id") or "").strip():
             raise AccountError(f"{name}: blog_id가 비어 있음")
         seen.add(name)
-        out.append({**a, "name": name, "posts_per_day": int(a.get("posts_per_day") or 5),
-                    "windows": a.get("windows") or cfg.get("windows")})
+        out.append({**a, "name": name, "posts_per_day": int(a.get("posts_per_day") or per_day)})
     if not out:
         raise AccountError("계정이 하나도 없음")
     return out

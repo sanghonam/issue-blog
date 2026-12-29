@@ -18,8 +18,8 @@ def write(tmp_path, body):
 def test_load_and_defaults(tmp_path):
     p = write(tmp_path, "accounts:\n  - {name: a, blog_id: x, ego_profile: 'Profile 1', posts_per_day: 2}\n"
                         "  - {name: b, blog_id: y, ego_profile: 'Profile 2'}\n")
-    accs = ac.load_accounts(p, {"windows": [{"name": "새벽"}]})
-    assert [a["posts_per_day"] for a in accs] == [2, 5] and accs[0]["windows"] == [{"name": "새벽"}]
+    accs = ac.load_accounts(p, {"runs": [{"count": 3}, {"count": 2}, {"count": 2}]})
+    assert [a["posts_per_day"] for a in accs] == [2, 7]  # 없으면 하루 실행 횟수
 
 
 def test_load_rejects_bad(tmp_path):
