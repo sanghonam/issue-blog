@@ -40,6 +40,10 @@ const SEL = {
   stickerItem: (i) => `css:.se-sidebar-container-sticker .se-sidebar-element-sticker[data-index="${i}"]`,
   stickerClose: "css:.se-sidebar-container-sticker .se-sidebar-close-button",
   compAlignCenter: "css:button[data-name=align][data-value=center]",
+  linkBtn: "css:.se-toolbar button[data-name=oglink]",
+  linkInput: "css:.se-popup-oglink-input",
+  linkSearch: "css:.se-popup-oglink-button",
+  linkOk: 'css:.se-popup-oglink button:has-text("확인")',
   publishBtn: "css:button[class^=publish_btn]",
   tagInput: "css:input[class^=tag_input]",
   timeNow: "css:label[for=radio_time1]",
@@ -157,26 +161,59 @@ async function cleanupHighlights(expected) {
     result.cleaned.push(pos.text);
   }
 }
-// 링크 카드로 바뀐 뒤 남는 주소 글자 줄: 그 줄을 눌러 줄 전체를 고르고 지운다(빈 줄이 남으면 한 번 더 지움)
-const urlTextCount = (urls) => inFrame((us) => [...document.querySelector("iframe#mainFrame").contentDocument
-  .querySelectorAll(".se-component.se-text .se-text-paragraph")].filter((p) => us.includes(p.innerText.trim())).length, urls);
-async function removeUrlText(url) {
-  for (let round = 0; round < 3; round++) {
-    const pos = await inFrame((u) => {
-      const f = document.querySelector("iframe#mainFrame");
-      const p = [...f.contentDocument.querySelectorAll(".se-component.se-text .se-text-paragraph")].find((x) => x.innerText.trim() === u);
-      if (!p) return null;
-      p.scrollIntoView({ block: "center" });
-      const fr = f.getBoundingClientRect(), r = p.getBoundingClientRect();
-      return { x: fr.left + r.left + r.width / 2, y: fr.top + r.top + r.height / 2 };
-    }, url);
-    if (!pos) return;
-    await page.mouse.click(pos.x, pos.y, { label: "남은 주소 글자 누르기" });
-    await page.keyboard.press("End");
-    await page.keyboard.press("Shift+Home");
+// 링크 버튼 → 주소 입력 → 검색 → 미리보기가 '이번 글'로 바뀐 뒤 확인 (앞 글 미리보기가 남아 같은 글이 두 번 들어간 일, 2026-12-29)
+const cardTitles = () => inFrame(() => [...document.querySelector("iframe#mainFrame").contentDocument
+  .querySelectorAll(".se-component.se-oglink .se-oglink-title")].map((e) => e.innerText.trim()));
+const sameTitle = (a, b) => !!a && !!b && a.replace(/\s+/g, "") === b.replace(/\s+/g, "");
+async function addLinkCard(url, want) {
+  const n = await countOglink();
+  await page.click(SEL.linkBtn, { label: "링크 버튼 열기" });
+  await page.waitForSelector(SEL.linkInput, { timeout: 10000 });
+  await sleep(500);
+  const prev = await inFrame(() => document.querySelector("iframe#mainFrame").contentDocument
+    .querySelector(".se-popup-oglink-preview .se-oglink-title")?.innerText.trim() || "");
+  await page.click(SEL.linkInput, { label: "링크 주소 칸 누르기" });
+  await page.keyboard.press("Control+A");
+  await page.keyboard.press("Delete");  // 복사해 둔 주소가 자동으로 들어가 있을 수 있음
+  await typeHuman(url);
+  await page.click(SEL.linkSearch, { label: "링크 검색" });
+  await page.waitForFunction((arg) => {
+    const t = document.querySelector("iframe#mainFrame").contentDocument.querySelector(".se-popup-oglink-preview .se-oglink-title")?.innerText.trim();
+    if (!t) return false;
+    return arg.want ? t.replace(/\s+/g, "") === arg.want.replace(/\s+/g, "") : t !== arg.prev;
+  }, { prev, want }, { timeout: 15000 });
+  await sleep(500);
+  await page.click(SEL.linkOk, { label: "링크 카드 넣기" });
+  await page.waitForFunction((k) => document.querySelector("iframe#mainFrame").contentDocument
+    .querySelectorAll(".se-component.se-oglink").length > k, n, { timeout: 10000 });
+  await sleep(800);
+  await goEnd();
+  await ensureCenter();
+}
+// 다 넣은 뒤: 같은 글 카드가 두 번 있으면 뒤의 것을 지우고, 넣으려던 글과 실제 카드를 대조
+async function checkLinkCards(urls, wants) {
+  let removed = 0;
+  for (let round = 0; round < 5; round++) {
+    const titles = await cardTitles();
+    const dup = titles.findIndex((t, k) => titles.indexOf(t) !== k);
+    if (dup < 0) break;
+    const pos = await inFrame((idx) => {
+      const f = document.querySelector("iframe#mainFrame"); const fr = f.getBoundingClientRect();
+      const c = f.contentDocument.querySelectorAll(".se-component.se-oglink")[idx]; c.scrollIntoView({ block: "center" });
+      const r = c.querySelector(".se-module-oglink").getBoundingClientRect();
+      return { x: fr.left + r.left + 40, y: fr.top + r.top + 20 };
+    }, dup);
+    await page.mouse.click(pos.x, pos.y, { label: "중복 링크 카드 누르기" });
+    await sleep(400);
     await page.keyboard.press("Delete");
-    await sleep(300);
+    await sleep(800);
+    removed++;
   }
+  const titles = await cardTitles();
+  const missing = wants.filter((w) => w && !titles.some((t) => sameTitle(t, w)));
+  await goEnd();
+  return { cards: titles.length, titles, urls, duplicatesRemoved: removed, missing,
+           ok: titles.length === new Set(titles).size && missing.length === 0 && titles.length >= urls.length };
 }
 const countOglink = () => inFrame(() => document.querySelector("iframe#mainFrame").contentDocument.querySelectorAll(".se-component.se-oglink").length);
 const lastKind = () => inFrame(() => {
@@ -376,32 +413,17 @@ try {
           }
         }
       } else if (a.op === "related") {
-        // 글 끝 "같이 보면 좋은 글 👀"(가운데·굵게) + 링크 카드 (2026-12-29 사용자 확정). 카드가 생기면 남는 주소 글자는 지운다
+        // 글 끝 "같이 보면 좋은 글 👀": 본문 소제목과 같은 서식(소제목·굵게·가운데) + 에디터 링크 버튼으로 카드 (2026-12-29 사용자)
         if ((await lastKind()) !== "text") await goEnd();
+        await page.click(SEL.formatBtn, { label: "글 서식 열기" });
+        await page.click(SEL.formatTitle, { label: "소제목 고르기" });
         await ensureCenter();
-        await enter();
         await page.click(SEL.boldBtn, { label: "굵게 켜기" });
         await typeHuman(a.title);
         await page.click(SEL.boldBtn, { label: "굵게 끄기" });
         await enter();
-        const before = await countOglink();
-        for (const url of a.urls) {
-          const n = await countOglink();
-          await typeHuman(url);
-          await enter();
-          await page.waitForFunction((k) => document.querySelector("iframe#mainFrame").contentDocument
-            .querySelectorAll(".se-component.se-oglink").length > k, n, { timeout: 15000 }).catch(() => {});
-          await sleep(1200);
-          await removeUrlText(url);
-          await goEnd();
-          await ensureCenter();
-        }
-        result.related = { cards: (await countOglink()) - before, urls: a.urls, leftover: await urlTextCount(a.urls),
-          tail: await inFrame(() => [...document.querySelector("iframe#mainFrame").contentDocument.querySelectorAll(".se-component")].slice(-6)
-            .map((c) => (c.className.match(/se-(text|image|oglink|sticker|horizontalLine)\b/) || [])[1] + ":" +
-              (c.innerText || "").trim().replace(/\s+/g, " ").slice(0, 40) + (c.querySelector("b,strong,.se-bold, [style*=bold]") ? " [굵게]" : ""))) };
-        await inFrame(() => [...document.querySelector("iframe#mainFrame").contentDocument.querySelectorAll(".se-component")].slice(-3)[0].scrollIntoView({ block: "start" }));
-        await page.screenshot({ path: JOB.shotDir + "/related.png" }).catch(() => {});
+        for (let k = 0; k < a.urls.length; k++) await addLinkCard(a.urls[k], (a.titles || [])[k]);
+        result.related = await checkLinkCards(a.urls, a.titles || []);
       } else if (a.op === "quote") {
         await page.click(SEL.quoteBtn, { label: "인용구 넣기" });
         await sleep(800);

@@ -236,6 +236,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--force", action="store_true")
     p.add_argument("--no-related", action="store_true", help="글 끝 '같이 보면 좋은 글'을 넣지 않음")
+    p.add_argument("--related-url", action="append", default=None, help="시험용: 같이 보면 좋은 글 주소를 직접 지정 (여러 번)")
     args = p.parse_args(argv)
 
     config = load_config()
@@ -297,14 +298,18 @@ def main(argv: list[str] | None = None) -> int:
             return 2
 
         related: list[dict[str, Any]] = []
-        if not args.no_related and acc.get("blog_id"):  # 글 끝 "같이 보면 좋은 글" 2개 (Step 5, 2026-12-29)
+        if args.related_url:
+            related = [{"url": u, "title": u} for u in args.related_url]
+            actions.append({"op": "related", "title": RELATED_TITLE, "urls": args.related_url})
+        elif not args.no_related and acc.get("blog_id"):  # 글 끝 "같이 보면 좋은 글" 2개 (Step 5, 2026-12-29)
             try:
                 related = pick_related(fetch_rss(acc["blog_id"]), log_posts(pub_dir.parent.parent, acc["name"]),
                                        title=draft.get("title") or "", tags=draft.get("tags") or [], mood=draft.get("mood"))
             except Exception as e:  # noqa: BLE001 — RSS를 못 읽으면 넣지 않고 발행은 계속
                 print(f"[stage07] 같이 보면 좋은 글 건너뜀: {e}", file=sys.stderr)
             if related:
-                actions.append({"op": "related", "title": RELATED_TITLE, "urls": [r["url"] for r in related]})
+                actions.append({"op": "related", "title": RELATED_TITLE, "urls": [r["url"] for r in related],
+                                "titles": [r["title"] for r in related]})
                 print(f"[stage07] 같이 보면 좋은 글: {' / '.join(r['title'] for r in related)}")
             else:
                 print("[stage07] 같이 보면 좋은 글: 넣을 글 2개가 없어 건너뜀")
@@ -350,10 +355,14 @@ def main(argv: list[str] | None = None) -> int:
                                    "tags": draft.get("tags") or [], "label": draft.get("label"),
                                    "publish_at": res.get("publishAt"), "post_url": res.get("postUrl"),
                                    "mood": draft.get("mood"), "related": [r["url"] for r in related],
-                                   "related_cards": (res.get("related") or {}).get("cards")}
+                                   "related_cards": (res.get("related") or {}).get("cards"),
+                                   "related_ok": (res.get("related") or {}).get("ok")}
         log_path.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
         when = f", 발행 {res['publishAt']}" if res.get("publishAt") else ""
         print(f"[stage07] 결과: {res.get('status')}{when} (글자 {res.get('chars')}, 사진 {res.get('images')}) → {log_path}")
+        rel = res.get("related") or {}
+        if related and not rel.get("ok"):
+            print(f"[stage07] 같이 보면 좋은 글 확인 실패: 카드 {rel.get('cards')}개, 중복 지움 {rel.get('duplicatesRemoved')}, 빠짐 {rel.get('missing')}", file=sys.stderr)
         if res.get("status") == "login_required":
             print("[stage07] 이 프로필은 네이버 로그인이 필요합니다. ego lite에서 직접 로그인한 뒤 다시 실행하세요.")
             return 1

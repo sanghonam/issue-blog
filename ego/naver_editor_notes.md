@@ -16,7 +16,7 @@
 | 사진 | 도구 버튼 `button[data-name=image]` → 파일 선택 창 (`waitForFileChooser`) |
 | 인용구 | `button[data-name=quotation]` (2개: 넣기 / 모양 고르기) |
 | 구분선 | `button[data-name=horizontal-line]` |
-| 링크 미리보기 | `button[data-name=oglink]`, 글자 링크 `button[data-name=text-link]` |
+| 링크 미리보기 | `button[data-name=oglink]` → 창 `.se-popup-oglink`: 주소 `.se-popup-oglink-input`(복사한 주소가 자동으로 들어갈 수 있어 비우고 입력), 검색 `.se-popup-oglink-button`, 미리보기 제목 `.se-popup-oglink-preview .se-oglink-title`(앞 글이 남아 있을 수 있음 → 바뀐 뒤 확인), 확인 `button:has-text("확인")`, 닫기 `.se-popup-close-button`. 카드 지우기: 카드 누르고 Delete. 글자 링크 `button[data-name=text-link]` |
 | 임시저장 | 머리 `button[class^=save_btn]` (옆 숫자 = 임시저장 글 수 `save_count_btn`) |
 | 발행 창 열기 | 머리 `button[class^=publish_btn]` — **창만 열림**, 다시 누르면 닫힘 |
 
