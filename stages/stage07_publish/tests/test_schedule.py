@@ -11,13 +11,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from stages.stage07_publish import schedule as sc  # noqa: E402
 
 
-def test_runs_three_dawn_two_morning_two_afternoon_distinct_hours():
+def test_runs_four_dawn_two_morning_two_afternoon_distinct_hours():
     for seed in range(30):
         got = sc.plan_runs(date(2026, 12, 30), rng=random.Random(seed))
-        assert [x["window"] for x in got] == ["새벽"] * 3 + ["오전"] * 2 + ["오후"] * 2
+        assert [x["window"] for x in got] == ["새벽"] * 4 + ["오전"] * 2 + ["오후"] * 2
         hours = [x["at"].hour for x in got]
-        assert len(set(hours)) == 7
-        assert all(1 <= h < 6 for h in hours[:3]) and all(9 <= h < 12 for h in hours[3:5]) and all(13 <= h < 18 for h in hours[5:])
+        assert len(set(hours)) == 8
+        assert all(1 <= h < 6 for h in hours[:4]) and all(9 <= h < 12 for h in hours[4:6]) and all(13 <= h < 18 for h in hours[6:])
         assert all(x["at"].minute % 10 == 0 for x in got)
 
 

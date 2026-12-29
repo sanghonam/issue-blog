@@ -67,7 +67,7 @@ settings:
     lead_minutes: 20                # schedule일 때: 입력을 마친 뒤 이 시간 뒤로 예약
     minute_step: 10                 # 네이버 예약 분 단위
     runs:                           # 하루 실행 시각. 구간마다 count번 무작위, 같은 구간 안에서 시(hour)는 겹치지 않음
-      - {name: 새벽, start: "01:00", end: "06:00", count: 3}
+      - {name: 새벽, start: "01:00", end: "06:00", count: 4}
       - {name: 오전, start: "09:00", end: "12:00", count: 2}
       - {name: 오후, start: "13:00", end: "18:00", count: 2}
   scoring:
