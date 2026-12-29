@@ -180,10 +180,12 @@ def same_issue(a: dict[str, Any], b: dict[str, Any]) -> bool:
 
 
 def pick_pairs(drafts: list[dict[str, Any]], accounts: list[dict[str, Any]], logs: dict[str, dict[str, Any]],
-               n: int) -> list[tuple[str, str]]:
+               n: int, extra: bool = False, rng: Any = None) -> list[tuple[str, str]]:
     """한 번 돌기: 계정마다 1편씩, 서로 다른 이슈, 최대 n편. 반환 [(계정, 이슈 id)].
     drafts: [{id, tags, label}] 좋은 순서(초안 파일 번호 순). 오늘 어느 계정이든 이미 쓴 이슈(내용이 같은 것 포함)는 건너뛰고,
-    하루 편수를 채운 계정도 건너뛴다 (2026-12-29 사용자 결정: 계정마다 다른 주제)."""
+    하루 편수를 채운 계정도 건너뛴다 (2026-12-29 사용자 결정: 계정마다 다른 주제).
+    extra: 계정마다 1편씩 배정하고도 쓸 만한 글이 남으면, 남은 글을 무작위 계정에 더 배정
+    (2026-12-29 사용자 결정: "이미 작성했으면 임의로 한 군데 배정해서 두 개 발행")."""
     posted = [e for lg in logs.values() for e in lg.get("posts", {}).values() if e.get("status") in DONE]
     todo = [d for d in drafts if not any(same_issue(d, e) for e in posted)]
     pairs: list[tuple[str, str]] = []
@@ -196,6 +198,20 @@ def pick_pairs(drafts: list[dict[str, Any]], accounts: list[dict[str, Any]], log
         d = todo.pop(0)
         pairs.append((acc["name"], d["id"]))
         todo = [x for x in todo if not same_issue(x, d)]  # 이번 실행 안에서도 같은 이슈 두 번 안 씀
+    if extra:
+        import random
+        rng = rng or random.Random()
+        count = {a["name"]: sum(1 for e in logs.get(a["name"], {}).get("posts", {}).values() if e.get("status") in DONE)
+                 + sum(1 for x, _ in pairs if x == a["name"]) for a in accounts}
+        while todo:
+            room = [a for a in accounts if count[a["name"]] < a["posts_per_day"]]
+            if not room:
+                break
+            a = rng.choice(room)
+            d = todo.pop(0)
+            pairs.append((a["name"], d["id"]))
+            count[a["name"]] += 1
+            todo = [x for x in todo if not same_issue(x, d)]
     return pairs
 
 
@@ -298,7 +314,7 @@ def main(argv: list[str] | None = None) -> int:
         result_path = shot_dir / "result.json"
         job = {"space": f"issue-blog-{acc['name']}-{date_iso}-{issue_id}-{stamp}", "profileId": acc["ego_profile"],
                "mode": mode, "actions": actions, "tags": draft.get("tags") or [],
-               "leadMinutes": int(pub["lead_minutes"]), "minuteStep": int(pub["minute_step"]), "loadDraft": args.load_draft, "noConfirm": args.no_confirm,
+               "leadMinutes": int(pub["lead_minutes"]), "minuteStep": int(pub["minute_step"]), "topic": pub.get("topic"), "category": acc.get("category"), "loadDraft": args.load_draft, "noConfirm": args.no_confirm,
                "resultPath": result_path.as_posix(), "shotDir": shot_dir.as_posix()}
         runner = shot_dir / "runner.mjs"
         write_runner(job, runner)

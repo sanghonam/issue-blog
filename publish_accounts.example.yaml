@@ -5,4 +5,5 @@ accounts:
   - name: main            # 기록·로그에 쓰는 별명
     blog_id: ""           # 네이버 블로그 아이디 (blog.naver.com/<아이디>)
     ego_profile: ""       # ego lite 프로필 id (예: "Profile 1")
+    category: ""          # 블로그 카테고리 이름 (예: "스타·연예"). 비우면 그 블로그 기본 카테고리
     posts_per_day: 7               # 없으면 하루 실행 횟수(sources.yaml settings.publish.runs)

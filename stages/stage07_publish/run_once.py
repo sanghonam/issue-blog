@@ -1,0 +1,183 @@
+# -*- coding: utf-8 -*-
+"""한 번 돌기 — 스케줄러가 부르는 명령 하나: 이슈를 가져온다 → 작성한다 → 발행한다.
+
+    python stages/stage07_publish/run_once.py                 # 지금 시각 이슈로 계정마다 1편씩, settings.publish.mode대로
+    python stages/stage07_publish/run_once.py --mode save     # 이번만 임시저장(시험)
+    python stages/stage07_publish/run_once.py --until pick    # 발행 전까지만(이슈 고르기까지)
+
+2026-12-29 사용자 결정 (docs/DESIGN.md "Stage 7 운영 방식"):
+- 실행할 때마다 이슈를 새로 조사한다(Stage 1 --refresh). 글은 그 시각에 떠 있는 이슈여야 한다
+- 한 번에 posts_per_run편, 계정마다 서로 다른 이슈. 오늘 이미 쓴 이슈는 고르는 단계에서 뺀다
+- 발행 방식은 settings.publish.mode (now 즉시 / schedule 예약 / save 임시저장)
+
+순서:
+  1 가져오기  stage01 --refresh → stage02 → stage03 → stage04(--posts posts_per_run) → 오늘 이미 쓴 이슈 빼고 다음 이슈로 채움
+  2 작성      stage06 extract(사진 부족 이슈는 예비 이슈로) → pick_main(대표 사진) → stage05(글)
+  3 발행      계정마다 다른 이슈 배정(run.py --pick 규칙) → 계정별 프로필이 달라 동시에 입력·발행
+기록: out/{date}/runs/{HHMMSS}.json (단계별 시간·결과)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from common.config import KST, load_config, resolve_date  # noqa: E402
+from stages.stage07_publish.accounts import AccountError, load_accounts  # noqa: E402
+from stages.stage07_publish.run import DONE, load_log, pick_pairs, same_issue  # noqa: E402
+from stages.stage07_publish.schedule import MODES, ScheduleError, settings as publish_settings  # noqa: E402
+
+PY = [sys.executable, "-X", "utf8"]
+STEPS = ["collect", "extract", "cluster", "merge", "pick", "images", "main_photo", "write", "publish"]
+
+
+def issue_as_post(issue: dict[str, Any]) -> dict[str, Any]:
+    """이슈를 발행 기록과 비교할 모양으로: 태그 자리에 주요 인물·작품."""
+    tags = list(issue.get("headline_people") or issue.get("people") or []) + list(issue.get("works") or [])
+    return {"tags": tags, "label": issue.get("label")}
+
+
+def drop_posted(issues: list[dict[str, Any]], posted: list[dict[str, Any]], need: int) -> dict[str, Any]:
+    """오늘 이미 쓴 이슈를 선별에서 빼고, 후보 풀(in_pool)에서 화제성 순으로 채운다. issues를 고쳐 쓴다.
+    같은 이슈 판단은 run.same_issue (태그 2개 이상 겹침)."""
+    dup = lambda i: any(same_issue(issue_as_post(i), p) for p in posted)  # noqa: E731
+    dropped = [i["id"] for i in issues if i.get("selected") and dup(i)]
+    keep = sorted((i for i in issues if i.get("selected") and not dup(i)), key=lambda i: i.get("post_order") or 0)
+    spare = sorted((i for i in issues if not i.get("selected") and i.get("in_pool") and not dup(i)),
+                   key=lambda i: i.get("rank") or 999)
+    chosen = (keep + spare)[:need]
+    ids = {i["id"] for i in chosen}
+    for i in issues:
+        i["selected"] = i["id"] in ids
+        i["post_order"] = None
+    for k, i in enumerate(chosen, 1):
+        i["post_order"] = k
+    return {"dropped": dropped, "chosen": [i["id"] for i in chosen]}
+
+
+def stage(cmd: list[str], log: list[dict[str, Any]], name: str) -> int:
+    t = time.perf_counter()
+    proc = subprocess.run(PY + cmd, cwd=ROOT, capture_output=True)
+    out = (proc.stdout + proc.stderr).decode("utf-8", "replace")
+    tail = "\n".join(out.strip().splitlines()[-8:])
+    log.append({"step": name, "rc": proc.returncode, "seconds": round(time.perf_counter() - t, 1), "tail": tail})
+    print(f"[run_once] {name}: rc={proc.returncode} {log[-1]['seconds']}s\n{tail}\n", flush=True)
+    return proc.returncode
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="run_once", description="한 번 돌기: 이슈 가져오기 → 작성 → 발행")
+    p.add_argument("--date", default="today")
+    p.add_argument("--mode", default=None, choices=list(MODES), help="이번만 발행 방식 바꾸기")
+    p.add_argument("--out-dir", default=None, help="Stage 1~6·5 결과 폴더 (기본: out/). 발행 기록은 항상 out/{date}/publish")
+    p.add_argument("--until", default=None, choices=STEPS, help="이 단계까지만")
+    p.add_argument("--from", dest="start", default=None, choices=["images", "publish"], help="이 단계부터 (앞 단계 결과가 있을 때)")
+    args = p.parse_args(argv)
+
+    config = load_config()
+    try:
+        pub = publish_settings(config.settings.get("publish"))
+        accounts = load_accounts(None, pub)
+    except (ScheduleError, AccountError) as e:
+        print(f"[run_once] {e}", file=sys.stderr)
+        return 2
+    mode = args.mode or pub["mode"]
+    date_iso = resolve_date(args.date).iso_date
+    out_root = Path(args.out_dir) if args.out_dir else config.root / "out"
+    day_dir = out_root / date_iso
+    pub_dir = config.root / "out" / date_iso / "publish"
+    n = min(int(pub["posts_per_run"]), len(accounts))
+    od = ["--out-dir", str(out_root)]
+    run = {"started": datetime.now(KST).isoformat(timespec="seconds"), "mode": mode, "posts": n, "steps": []}
+    log = run["steps"]
+
+    def finish(code: int) -> int:
+        run["ended"] = datetime.now(KST).isoformat(timespec="seconds")
+        run["total_seconds"] = round(sum(s.get("seconds") or 0 for s in log), 1)
+        (day_dir / "runs").mkdir(parents=True, exist_ok=True)
+        path = day_dir / "runs" / f"{datetime.now(KST):%H%M%S}.json"
+        path.write_text(json.dumps(run, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"[run_once] 끝 rc={code}, {run['total_seconds']}초 → {path}")
+        return code
+
+    plan = [
+        ("collect", ["stages/stage01_collect/run.py", "--date", date_iso, "--refresh"]),  # 매번 새로 (사용자 결정)
+        ("extract", ["stages/stage02_extract/run.py", "--date", date_iso]),
+        ("cluster", ["stages/stage03_cluster/run.py", "--date", date_iso]),
+        ("merge", ["stages/stage04_merge/run.py", "--date", date_iso, "--posts", str(n)]),
+    ]
+    for name, cmd in ([] if args.start else plan):
+        if stage(cmd + od, log, name) != 0:
+            return finish(2)
+        if args.until == name:
+            return finish(0)
+
+    # 오늘 이미 쓴 이슈 빼기 (모든 계정 기록)
+    posted = [] if args.start else [e for f in sorted(pub_dir.glob("*.json")) for e in load_log(f).get("posts", {}).values() if e.get("status") in DONE]
+    issues_path = day_dir / "issues.json"
+    doc = json.loads(issues_path.read_text(encoding="utf-8"))
+    res = drop_posted(doc["issues"], posted, n)
+    issues_path.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
+    log.append({"step": "pick", "rc": 0, "seconds": 0, **res})
+    print(f"[run_once] pick: 이미 쓴 이슈 뺌 {res['dropped'] or '없음'} → 고른 이슈 {res['chosen']}")
+    if not res["chosen"] and not args.start:
+        return finish(0)
+    if args.until == "pick":
+        return finish(0)
+
+    for name, cmd in [
+        ("images", ["stages/stage06_images/extract.py", "--date", date_iso]),       # 사진 부족 이슈는 예비 이슈로
+        ("main_photo", ["stages/stage06_images/pick_main.py", "--date", date_iso]),
+        ("write", ["stages/stage05_render/run.py", "--date", date_iso]),
+    ] if args.start != "publish" else []:
+        if stage(cmd + od, log, name) != 0:
+            return finish(2)
+        if args.until == name:
+            return finish(0)
+
+    # 발행: 계정마다 다른 이슈, 동시에
+    drafts_dir = day_dir / "drafts"
+    import re
+    drafts = []
+    for f in sorted(drafts_dir.glob("*_*.json")):
+        if m := re.fullmatch(r"\d+_(\w+)", f.stem):
+            d = json.loads(f.read_text(encoding="utf-8"))
+            drafts.append({"id": m.group(1), "tags": d.get("tags") or [], "label": d.get("label")})
+    logs = {a["name"]: load_log(pub_dir / f"{a['name']}.json") for a in accounts}
+    pairs = pick_pairs(drafts, accounts, logs, n, extra=True)  # 이미 쓴 글이 남으면 무작위 계정에 더
+    run["pairs"] = pairs
+    print(f"[run_once] 발행 배정({mode}): {', '.join(f'{a}←{i}' for a, i in pairs) or '없음'}")
+    t = time.perf_counter()
+    by_acc: dict[str, list[str]] = {}
+    for a, i in pairs:
+        by_acc.setdefault(a, []).append(i)
+
+    def publish_account(a: str, ids: list[str]) -> list[int]:
+        out_codes = []
+        for i in ids:  # 같은 계정(같은 브라우저 프로필)은 차례로
+            pr = subprocess.run(PY + ["stages/stage07_publish/run.py", "--date", date_iso, "--only", i, "--account", a,
+                                      "--mode", mode, "--drafts-dir", str(drafts_dir)], cwd=ROOT, capture_output=True, timeout=1800)
+            tail = "\n".join((pr.stdout + pr.stderr).decode("utf-8", "replace").strip().splitlines()[-3:])
+            print(f"[run_once] 발행 {a}←{i}: rc={pr.returncode}\n{tail}", flush=True)
+            log.append({"step": f"publish {a}<-{i}", "rc": pr.returncode, "seconds": None, "tail": tail})
+            out_codes.append(pr.returncode)
+        return out_codes
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=max(1, len(by_acc))) as ex:  # 계정끼리는 동시에
+        codes = [c for cs in ex.map(lambda kv: publish_account(*kv), by_acc.items()) for c in cs]
+    log.append({"step": "publish", "rc": max(codes or [0]), "seconds": round(time.perf_counter() - t, 1)})
+    return finish(1 if 1 in codes else max(codes or [0]))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

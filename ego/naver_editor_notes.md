@@ -41,3 +41,8 @@
 - 태그: `input[class^=tag_input]`에 한 글자씩 + Enter
 - 확정: `button[class^=confirm_btn]` → 블로그 첫 화면으로 이동. 예약 글은 임시저장 목록에서 빠지고 공개 목록에는 안 보임
 - 예약 목록 화면 주소는 아직 못 찾음(admin `config/postlist` 등은 404)
+
+## 카테고리·주제 (2026-12-29)
+
+- 카테고리: `button[class^=selectbox_button]`(지금 값이 글자로 보임) → 목록에서 `text="이름"`. 계정별 `publish_accounts.yaml category`
+- 주제: `span[class^=theme]`("주제 선택 안 함") → `label[for^="스타·연예인_"]` → `button[class^=ok_btn]`. 지금은 쓰지 않음(settings.publish.topic: null)

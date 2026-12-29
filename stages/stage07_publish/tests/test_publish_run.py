@@ -73,3 +73,13 @@ def test_pick_pairs_one_per_account_different_issues():
     assert run.pick_pairs(drafts, accs, logs, 2) == [("a", "i02"), ("b", "i04")]
     assert run.pick_pairs(drafts, accs, logs, 5) == [("a", "i02"), ("b", "i04")]  # c는 하루 한도
     assert run.pick_pairs(drafts[:1], accs, logs, 2) == []
+
+
+def test_pick_pairs_extra_goes_to_random_account():
+    import random
+    accs = [{"name": "a", "posts_per_day": 7}, {"name": "b", "posts_per_day": 7}]
+    D = lambda i, t: {"id": i, "tags": t, "label": None}
+    drafts = [D("i01", ["최준희"]), D("i02", ["임옥서"]), D("i03", ["유재석"])]
+    got = run.pick_pairs(drafts, accs, {}, 2, extra=True, rng=random.Random(0))
+    assert got[:2] == [("a", "i01"), ("b", "i02")] and got[2][1] == "i03" and got[2][0] in ("a", "b")
+    assert run.pick_pairs(drafts[:2], accs, {}, 2, extra=True) == [("a", "i01"), ("b", "i02")]  # 2편뿐이면 1편씩

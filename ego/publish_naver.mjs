@@ -3,7 +3,8 @@
 // 실행: stages/stage07_publish/run.py가 작업 내용을 globalThis.JOB에 넣은 작은 스크립트를 만들어
 //       `ego-browser nodejs < 그 스크립트`로 이 파일을 불러온다. (ego 스크립트는 환경변수를 못 읽음)
 // JOB = { space, profileId, mode: "now" | "schedule" | "save", actions: [...], tags: [...],
-//         leadMinutes, minuteStep, loadDraft?, resultPath, shotDir }
+//         leadMinutes, minuteStep, topic?, category?, loadDraft?, resultPath, shotDir }
+//   topic: 네이버 주제(예: "스타·연예인", settings.publish.topic) / category: 블로그 카테고리 이름(계정별, 없으면 기본값)
 //   mode는 sources.yaml settings.publish.mode (2026-12-29 사용자 결정: 설정 한 줄로 즉시·예약 전환)
 //   loadDraft: 입력 대신 이 제목 조각의 임시저장 글을 불러와 발행 (시험용)
 //   noConfirm: 발행 창을 다 채우고 확정 버튼은 누르지 않음 (시험용, status=layer_ok)
@@ -47,6 +48,10 @@ const SEL = {
   calNext: "css:.ui-datepicker .ui-datepicker-next",
   calDay: (d) => `css:.ui-datepicker td:not(.ui-state-disabled) button:text-is("${d}")`,
   confirmBtn: "css:button[class^=confirm_btn]",
+  topicOpen: "css:span[class^=theme]",
+  topicItem: (t) => `css:label[for^="${t}_"]`,
+  topicOk: "css:button[class^=ok_btn]",
+  categoryBtn: "css:button[class^=selectbox_button]",
   draftItem: (t) => `css:div[class^=popup_content] button[class^=article_button]:has-text(${JSON.stringify(t)}) >> nth=0`,
 };
 // 분위기 → 기본 스티커 묶음 motion2d_01의 번호(data-index, 0부터). 같은 분위기 안에서는 무작위로 번갈아 씀 (2026-12-29 화면 보고 고름)
@@ -171,7 +176,8 @@ const layerState = () => inFrame(() => {
   const d = document.querySelector("iframe#mainFrame").contentDocument;
   return { now: !!d.querySelector("#radio_time1")?.checked, reserve: !!d.querySelector("#radio_time2")?.checked,
     date: d.querySelector("input[class^=input_date]")?.value || "", hour: d.querySelector("select[class^=hour_option]")?.value,
-    minute: d.querySelector("select[class^=minute_option]")?.value, open: !!d.querySelector("#open_public")?.checked };
+    minute: d.querySelector("select[class^=minute_option]")?.value, open: !!d.querySelector("#open_public")?.checked,
+    category: d.querySelector("button[class^=selectbox_button]")?.innerText.trim(), topic: d.querySelector("span[class^=theme]")?.innerText.trim() };
 });
 async function setSelect(prefix, val) {
   return inFrame(({ prefix, val }) => {
@@ -187,6 +193,23 @@ async function setSelect(prefix, val) {
 async function publish() {
   await page.click(SEL.publishBtn, { label: "발행 창 열기" });
   await sleep(1200);
+  if (JOB.category) {
+    const cur = await inFrame(() => document.querySelector("iframe#mainFrame").contentDocument.querySelector("button[class^=selectbox_button]")?.innerText.trim());
+    if (cur !== JOB.category) {
+      await page.click(SEL.categoryBtn, { label: "카테고리 목록 열기" });
+      await sleep(600);
+      await page.click(`text="${JOB.category}"`, { label: `카테고리 ${JOB.category}` });
+      await sleep(500);
+    }
+  }
+  if (JOB.topic) {
+    await page.click(SEL.topicOpen, { label: "주제 고르기 열기" });
+    await sleep(900);
+    await page.click(SEL.topicItem(JOB.topic), { label: `주제 ${JOB.topic}` });
+    await sleep(300);
+    await page.click(SEL.topicOk, { label: "주제 확인" });
+    await sleep(600);
+  }
   if (JOB.tags?.length) {
     await page.click(SEL.tagInput, { label: "태그 칸 누르기" });
     for (const t of JOB.tags) { await typeHuman(String(t).replace(/^#/, "")); await page.keyboard.press("Enter"); await sleep(rnd(LINE_PAUSE)); }
@@ -213,6 +236,8 @@ async function publish() {
   const st = await layerState();
   result.layer = st;
   const want = at && `${at.getFullYear()}. ${pad(at.getMonth() + 1)}. ${pad(at.getDate())}`;
+  if (JOB.topic && st.topic !== JOB.topic) throw new Error(`주제가 ${JOB.topic}로 안 바뀜: ${st.topic}`);
+  if (JOB.category && st.category !== JOB.category) throw new Error(`카테고리가 ${JOB.category}로 안 바뀜: ${st.category}`);
   const ok = at ? st.reserve && st.date === want && Number(st.hour) === at.getHours() && Number(st.minute) === at.getMinutes() : st.now;
   if (!ok) throw new Error("발행 창 값이 맞지 않아 발행하지 않음: " + JSON.stringify(st));
   await page.screenshot({ path: `${JOB.shotDir}/publish_layer.png` });
