@@ -82,7 +82,7 @@ stages/stage02_extract/
 
 > 진행표 (끝난 STEP만 `[x]`, 체크 전에 검증 명령 실제 실행):
 > - [x] Step 0. 설계 변경 기록·STEP 작성 — `docs(stage02): Claude Code 호출로 설계 변경·STEP 작성`
-> - [ ] Step 1. `claude -p` 호출 모듈 — `feat(stage02): Step 1 claude -p 호출 모듈·llm 설정`
+> - [x] Step 1. `claude -p` 호출 모듈 — `feat(stage02): Step 1 claude -p 호출 모듈·llm 설정`
 > - [ ] Step 2. 항목 추출 로직 — `feat(stage02): Step 2 배치 추출·검증·캐시`
 > - [ ] Step 3. `run.py` CLI + 리포트 — `feat(stage02): Step 3 run CLI·extract_report`
 > - [ ] Step 4. 모델 비교 스모크 (Haiku 5.5 vs Opus 5.5) — `test(stage02): Step 4 모델 비교 스모크`
@@ -107,8 +107,8 @@ stages/stage02_extract/
   - `structured_output` 없으면 `result` 텍스트에서 코드펜스 제거 후 JSON 파싱
 - **검증**: `python -m pytest tests/test_llm.py -q` (subprocess 가짜 응답, 네트워크 없음)
 - **완료 조건**:
-  - [ ] 성공/`is_error`/타임아웃/비정상 종료/코드펜스 응답 테스트 통과
-  - [ ] `settings.llm` 기본값·`sources.yaml` 반영
+  - [x] 성공/`is_error`/타임아웃/비정상 종료/코드펜스 응답 테스트 통과
+  - [x] `settings.llm` 기본값·`sources.yaml` 반영
 - **커밋**: `feat(stage02): Step 1 claude -p 호출 모듈·llm 설정`
 
 ### Step 2. 항목 추출 로직
@@ -157,6 +157,8 @@ stages/stage02_extract/
 ---
 
 ## 4. 실측 기록
+
+- (2026-12-29 Step 1) `call_claude()`로 실제 호출 성공: 자동 탐색 경로 `%APPDATA%\npm\node_modules\@anthropic-ai\claude-code\bin\claude.exe`, Haiku 5.5 단건 1.4초.
 
 - (2026-12-29) `claude -p --model claude-haiku-5-5 --tools "" --json-schema …` 단건 호출 1.5초, `structured_output`에 스키마 결과가 옴. 도구를 꺼도 Claude Code 기본 컨텍스트로 호출당 약 1만 토큰이 캐시 생성/읽기로 잡힘 → 배치를 키울수록 유리.
 - (2026-12-29) Windows PowerShell에서 `claude`(= `claude.ps1`)는 실행 정책으로 막힐 수 있음 → 코드는 `claude.exe` 직접 실행.

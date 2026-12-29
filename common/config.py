@@ -35,6 +35,16 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "fetch_article_body": True,
         "body_top_n": 15,
     },
+    # LLM 호출 — Claude Code CLI `claude -p` (DESIGN §4.4, 2026-12-29)
+    "llm": {
+        "extract_model": "claude-haiku-5-5",
+        "merge_model": "claude-opus-5-5",
+        "writer_model": "claude-opus-5-5",
+        "qa_model": "claude-haiku-5-5",
+        "effort": "low",
+        "timeout_sec": 300,
+        "batch_size": 8,
+    },
     "scoring": {
         "heat_weights": {"reach": 40, "spread": 25, "velocity": 20, "substance": 15},
         "pick_weights": {"heat": 0.55, "opportunity": 0.45},
