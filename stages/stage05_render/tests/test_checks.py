@@ -151,3 +151,21 @@ def test_pick_title_best_score_and_fallback():
     d["title_candidates"] = [cand("짧은 제목", "T3")]
     r = ck.pick_title(d, TMAT)
     assert r["fallback"] and d["title"].startswith("이효리, 저스트 메이크업서")
+
+
+def test_pronoun_and_line_period():
+    d = draft_of(["방송에서 그녀는", "눈물을 보였습니다."], ["말줄임은 괜찮네요.."])
+    r = ck.body_check(d, MATERIAL)
+    assert "B-7b" in ids(r, "W") and "B-3b" in ids(r, "W")
+    assert ck.strip_line_periods(d) == 1
+    assert d["blocks"][2]["lines"] == ["방송에서 그녀는", "눈물을 보였습니다"] and d["blocks"][3]["lines"] == ["말줄임은 괜찮네요.."]
+    assert "B-3b" not in ids(ck.body_check(d, MATERIAL))
+    # 따옴표 안 '그는'은 발언이라 괜찮다
+    assert "B-7b" not in ids(ck.body_check(draft_of(["이효리는", "\"그는 좋은 사람\"이라 했습니다"]), MATERIAL))
+
+
+def test_formal_style_ratio():
+    d = draft_of(["이효리가 모델이었어요"], ["결승은 최민석이 이겼어요"], ["그레이스 안은 2위였습니다"])
+    r = ck.body_check(d, MATERIAL)
+    reasons = [i["reason"] for i in r["items"] if i["id"] == "B-7c"]
+    assert any("기준 60%" in x for x in reasons) and sum("어요체" in x for x in reasons) == 2

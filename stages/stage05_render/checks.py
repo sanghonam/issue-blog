@@ -22,7 +22,8 @@ LEN_SHORT_OK = 600       # 재료가 원문 2건 이하면 짧은 글 허용 (RE
 LINE_OK, LINE_WARN = 20, 22
 # B-6c 가독성 (코드로 볼 수 있는 부분)
 SENT_MAX_LINES = 5
-CONNECT_MAX = 2          # 한 문장 안에서 ~고/~며/~는데로 끝나는 줄이 3개 이상이면 경고
+CONNECT_MAX = 2
+FORMAL_MIN = 0.6         # B-7c: ~습니다 문장 비율 하한 (목표 80%, 한마디·공감 문단 몫을 빼고 60%)          # 한 문장 안에서 ~고/~며/~는데로 끝나는 줄이 3개 이상이면 경고
 
 _Q_OPEN_CLOSE = '"“”'
 _QUOTE_SPAN = re.compile(r'"([^"]+)"|“([^”]+)”')
@@ -30,6 +31,8 @@ _TAIL = re.compile(r"[\s.!~…🥲😂😭🤣😅🙂😊😢💄✨]+$")
 _SENT_END = re.compile(r"(다|요|죠|까|ㅋ)$")
 _FIRST_PERSON = re.compile(r"(네요|더랬죠|군요|텐데요|나 봅니다|나봅니다|겠죠|ㅋㅋ|🥲|😂|😭|🤣)[\s.!~]*$")
 _PLAIN_END = re.compile(r"(?<!니)다$|(함|임|음)$")  # ~다(~니다 제외)·음슴체로 끝나는 문장
+_PRONOUN = re.compile(r"(?:^|\s)(그녀[는가의를도]?|그는|그가|그의|그를|그에게)(?=\s|$)")
+_LINE_PERIOD = re.compile(r"(?<!\.)\.$")  # 줄 끝 마침표 한 개 (말줄임 '..'은 허용)
 _CONNECT = re.compile(r"(고|며|는데|지만|면서)$")
 _BANNED = re.compile(r"안녕하세요|여러분|이웃\s*추가|서로이웃|구독|좋아요|공감\s*(꾹|부탁|눌러)|댓글\s*(남겨|부탁|달아)|"
                      r"오늘은\s.*(소개|알아보)|블로그\s*(주인|운영)")
@@ -137,6 +140,31 @@ def body_check(draft: dict[str, Any], material: dict[str, Any]) -> dict[str, Any
             tail = _TAIL.sub("", _outside_quotes(" ".join(s)).strip())
             if tail and _PLAIN_END.search(tail):
                 items.append(_item("B-7", "F", f"음슴체·반말 끝맺음: {' '.join(s)[-30:]}", k))
+
+    # B-7c 기본 말투: 따옴표 밖 문장의 약 80%가 ~습니다. ~어요·~예요는 한마디에만 (BODY_RULES §3)
+    ends = []
+    for k, b in paras:
+        for s in sentences(b.get("lines") or []):
+            tail = _TAIL.sub("", _outside_quotes(" ".join(s)).strip())
+            if tail:
+                ends.append((k, tail))
+    formal = sum(1 for _, t in ends if re.search(r"니다$", t))
+    if ends and formal / len(ends) < FORMAL_MIN:
+        items.append(_item("B-7c", "W", f"~습니다 문장 {formal}/{len(ends)} ({formal * 100 // len(ends)}%, 기준 {int(FORMAL_MIN * 100)}% 이상)"))
+    for k, t in ends:
+        if re.search(r"(어요|아요|예요|이에요|였어요|했어요|해요)$", t):
+            items.append(_item("B-7c", "W", f"~어요체 문장(~습니다로): …{t[-15:]}", k))
+
+    # B-7b 대명사 대신 이름 (BODY_RULES §3 인물명 반복)
+    for k, b in paras:
+        m = _PRONOUN.search(_outside_quotes(" ".join(b.get("lines") or [])))
+        if m:
+            items.append(_item("B-7b", "W", f"대명사 '{m.group(1)}' 대신 이름을 쓴다", k))
+
+    # B-3b 줄 끝 마침표 (review_post가 코드로 먼저 지우므로, 남아 있으면 검수 없이 만든 초안)
+    for k, b in paras:
+        if any(_LINE_PERIOD.search(ln.rstrip()) for ln in b.get("lines") or []):
+            items.append(_item("B-3b", "W", "줄 끝 마침표", k))
 
     # B-8 금지 문구
     for k, b in paras:
@@ -317,3 +345,16 @@ def pick_title(draft: dict[str, Any], material: dict[str, Any]) -> dict[str, Any
     draft["title"] = fb[:40].rstrip()
     draft["title_status"] = "fallback"
     return {"grade": "W", "title": draft["title"], "fallback": True}
+
+
+def strip_line_periods(draft: dict[str, Any]) -> int:
+    """코드로 고칠 수 있는 형식 문제: 줄 끝 마침표 한 개를 지운다 (REVIEW_RULES §6-2). → 고친 줄 수"""
+    n = 0
+    for _, b in paragraphs(draft):
+        new = []
+        for ln in b.get("lines") or []:
+            fixed = _LINE_PERIOD.sub("", ln.rstrip())
+            n += fixed != ln.rstrip()
+            new.append(fixed)
+        b["lines"] = new
+    return n

@@ -22,12 +22,13 @@ from stages.stage05_render.writer import WRITER_SCHEMA, body_stats
 PROMPT_VERSION = "fix-v1"
 BODY_ROUNDS = 2
 TITLE_ROUNDS = 2
-SOFT_FIX = {"B-3", "B-6c", "B-6b"}   # 1회차에만 고치는 경고 (가독성은 항상 챙긴다, 2026-12-29)
+SOFT_FIX = {"B-3", "B-6c", "B-6b", "B-7b", "B-7c"}   # 1회차에만 고치는 경고 (가독성은 항상 챙긴다, 2026-12-29)
 
 FIX_SYSTEM = """너는 연예 블로그 글을 다듬는 편집자다. 검수에서 걸린 문단을 사유에 맞게 고친다.
 - 사유에 적힌 문제만 고친다. 나머지 내용·순서·말투(~습니다, 가끔 ~네요)는 유지한다
 - 큰따옴표 발언은 원문 발췌에 있는 문장 그대로만 쓴다. 원문에 없는 발언은 따옴표 없는 서술로 바꾼다
 - 원문 발췌에 없는 사실은 지운다. 인물의 속마음을 짐작하거나 판단하는 문장은 글쓴이의 가벼운 반응("뭉클하네요")으로 바꾸거나 지운다
+- 대명사(그, 그녀) 대신 이름을 쓰고, 줄 끝에 마침표를 찍지 않는다
 - 읽기 쉽게: 한 문장 2~3줄, 한 줄 12~20자, ~고/~며로 세 번 이상 잇지 않기, 같은 끝맺음 연달아 쓰지 않기
 - block 번호는 받은 그대로 돌려준다"""
 FIX_SCHEMA: dict[str, Any] = {
@@ -101,6 +102,9 @@ def review_post(draft: dict[str, Any], material: dict[str, Any], call_fn: Callab
     log: list[dict[str, Any]] = []
     cost = 0.0
 
+    periods = ck.strip_line_periods(draft)  # 형식 문제는 코드가 먼저 고친다
+    if periods:
+        log.append({"step": "줄 끝 마침표 지움", "lines": periods})
     draft, dist = rewrite_flagged(draft, material, call_fn, model=writer_model, effort=effort)
     cost += dist["cost_usd"]
     draft.setdefault("checks", {})["source_distance"] = {k: dist[k] for k in ("before", "after", "rewritten", "kept", "error")}
