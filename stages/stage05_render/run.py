@@ -121,9 +121,7 @@ def run_render(config: Any, args: argparse.Namespace, call_fn: Callable[..., Any
     def bound(**kw: Any) -> Any:
         return call_fn(timeout=timeout, **kw)
 
-    results = []
-    total_cost = 0.0
-    for issue in selected:
+    def one(issue: dict[str, Any]) -> dict[str, Any]:
         material = build_material(issue, raws, extracted)
         photos_path = out_dir / "images" / f"{issue['id']}_photos.json"  # Stage 6 이미지 먼저(2026-12-29)
         if not args.no_photos and photos_path.is_file():
@@ -134,7 +132,6 @@ def run_render(config: Any, args: argparse.Namespace, call_fn: Callable[..., Any
             draft, rv = review_post(draft, material, bound, writer_model=model, qa_model=qa_model, effort=effort)
             info["cost_usd"] += rv["cost_usd"]
             review_log = rv["log"]
-        total_cost += info["cost_usd"]
         write_json(raw_dir / f"{issue['id']}.json", {"material": material, **info})
         name = f"{int(issue.get('post_order') or 0):02d}_{issue['id']}"
         row = {"issue_id": issue["id"], "post_order": issue.get("post_order"), "ok": draft is not None,
@@ -147,7 +144,13 @@ def run_render(config: Any, args: argparse.Namespace, call_fn: Callable[..., Any
             print(f"  {name}: {draft['title']} ({draft['stats']['chars_no_space']}자, {row['sec']}s)")
         else:
             print(f"  {name}: 실패 — {info['error']}", file=sys.stderr)
-        results.append(row)
+        return row
+
+    # 편마다 동시에 쓴다 (2026-12-29 사용자: 동시에 처리 가능한 건 동시에). 결과 순서는 post_order 순
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=max(1, min(len(selected), int(llm.get("concurrency") or 4)))) as ex:
+        results = list(ex.map(one, selected))
+    total_cost = sum(r.get("cost_usd") or 0 for r in results)
 
     ok = sum(r["ok"] for r in results)
     write_json(out_dir / (f"render_report.{safe_name(model)}.json" if args.model else "render_report.json"), {

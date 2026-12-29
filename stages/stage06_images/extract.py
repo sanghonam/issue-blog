@@ -20,6 +20,7 @@ import json
 import shutil
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable
 
@@ -36,6 +37,7 @@ from stages.stage06_images.review import review_candidates  # noqa: E402
 from stages.stage06_images.store import ImageStore, load_accounts, norm_name  # noqa: E402
 
 TABS = 3     # 구글 검색 동시 탭 수 (2026-12-29 속도 개선)
+WORKERS = 3  # 이슈 몇 개의 사진을 동시에 모을지 (2026-12-29 사용자: 동시에 처리 가능한 건 동시에)
 TARGET = 10  # 사용자 결정 2026-12-29: 기본 10장, 안 되면 있는 만큼
 MIN_OK = 2   # 통과 사진이 이보다 적으면 그 이슈는 쓰지 않고 다음 이슈로 (2026-12-29 사용자: "그정도면 그냥 다른 주제 쓰자")
 MAX_SPARE = 5
@@ -185,23 +187,29 @@ def post_order_candidates(issues: list[dict[str, Any]]) -> tuple[list[dict[str, 
 
 
 def fill_posts(issues: list[dict[str, Any]], photos_fn: Callable[[dict[str, Any]], int],
-               max_spare: int = MAX_SPARE, min_ok: int = MIN_OK) -> dict[str, Any]:
+               max_spare: int = MAX_SPARE, min_ok: int = MIN_OK, workers: int = 1) -> dict[str, Any]:
     """선별 이슈마다 사진을 모으고, 통과 사진이 min_ok보다 적은 이슈는 빼고 예비 이슈로 자리를 채운다.
     photos_fn(issue) → 통과 사진 수. 반환: {posts: [id 순서], skipped: [{id, passed}], tried_spare}."""
     chosen, spare = post_order_candidates(issues)
     need = len(chosen)
     posts: list[str] = []
     skipped: list[dict[str, Any]] = []
-    queue = chosen + spare[:max_spare]
-    for k, issue in enumerate(queue):
-        if len(posts) >= need:
-            break
-        n = photos_fn(issue)
+
+    def judge(issue: dict[str, Any], n: int) -> None:
         if n >= min_ok:
             posts.append(issue["id"])
         else:
             skipped.append({"id": issue["id"], "title": issue.get("title"), "passed": n,
                             "reason": f"사진 부족: 통과 {n}장 (최소 {min_ok})"})
+
+    # 고른 이슈는 동시에 (2026-12-29 사용자: 동시에 처리 가능한 건 동시에), 예비 이슈는 모자랄 때만 하나씩
+    with ThreadPoolExecutor(max_workers=max(1, min(workers, len(chosen) or 1))) as ex:
+        for issue, n in zip(chosen, ex.map(photos_fn, chosen)):
+            judge(issue, n)
+    for issue in spare[:max_spare]:
+        if len(posts) >= need:
+            break
+        judge(issue, photos_fn(issue))
     return {"need": need, "posts": posts, "skipped": skipped,
             "tried_spare": max(0, len(posts) + len(skipped) - len(chosen))}
 
@@ -303,7 +311,7 @@ def main(argv: list[str] | None = None, *, script_fn: ScriptFn | None = None, ar
                 doc = extract_issue(issue["id"], issue, out_dir, store, accounts, call_fn or call_claude, model,
                                     script_fn or se.run_script, article_fn, target=args.target)
             return int(doc.get("passed") or 0)
-        sel = fill_posts(list(issues.values()), photos_fn)
+        sel = fill_posts(list(issues.values()), photos_fn, workers=WORKERS)
         write_json(out_dir / "images" / "selection.json", {"date": date_iso, "min_ok": MIN_OK, **sel})
         for x in sel["skipped"]:
             print(f"{x['id']}: 빠짐 — {x['reason']}")

@@ -12,6 +12,9 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
@@ -333,23 +336,25 @@ def _call_batch(
     stats: ExtractStats,
     batch_no: int,
     on_batch: BatchHook | None,
+    lock: Any = None,
 ) -> tuple[dict[str, dict[str, Any]], str | None, bool]:
     """배치 1회 호출 → ({id: 정규화 결과}, 오류 메시지, 재시도 불가 여부)."""
     user = build_user_message(batch)
     res = call_fn(system=SYSTEM_PROMPT, user=user, schema=BATCH_SCHEMA, model=model, effort=effort)
-    stats.calls += 1
-    stats.add_usage(res)
-    if on_batch:
-        on_batch(batch_no, batch, user, res)
-    if not res.ok:
-        stats.failed_calls += 1
-        stats.call_errors.append(f"batch {batch_no}: {res.error}")
-        return {}, res.error or "호출 실패", not getattr(res, "retryable", True)
-    rows = res.data.get("items") if isinstance(res.data, dict) else None
-    if not isinstance(rows, list):
-        stats.failed_calls += 1
-        stats.call_errors.append(f"batch {batch_no}: items 배열 없음")
-        return {}, "응답에 items 배열이 없습니다", False
+    with lock or nullcontext():  # 동시 호출 시 통계·기록은 하나씩
+        stats.calls += 1
+        stats.add_usage(res)
+        if on_batch:
+            on_batch(batch_no, batch, user, res)
+        if not res.ok:
+            stats.failed_calls += 1
+            stats.call_errors.append(f"batch {batch_no}: {res.error}")
+            return {}, res.error or "호출 실패", not getattr(res, "retryable", True)
+        rows = res.data.get("items") if isinstance(res.data, dict) else None
+        if not isinstance(rows, list):
+            stats.failed_calls += 1
+            stats.call_errors.append(f"batch {batch_no}: items 배열 없음")
+            return {}, "응답에 items 배열이 없습니다", False
     wanted = {it["id"] for it in batch}
     got: dict[str, dict[str, Any]] = {}
     for row in rows:
@@ -368,6 +373,7 @@ def extract_items(
     cache_dir: Path | None = None,
     refresh: bool = False,
     on_batch: BatchHook | None = None,
+    workers: int = 1,
 ) -> tuple[list[dict[str, Any]], ExtractStats]:
     """항목 리스트를 추출 레코드로 변환 (입력 순서 유지).
 
@@ -375,6 +381,7 @@ def extract_items(
     - 배치 응답에서 빠진 항목·실패한 배치는 빠진 항목만 모아 1회 재시도
     - 재시도 후에도 없으면 extract_error=True 레코드
     - 재시도 불가 실패(인증·CLI 버전 등 4xx)가 나면 남은 호출을 하지 않고 중단 (stats.aborted)
+    - workers > 1이면 배치를 동시에 호출 (2026-12-29 사용자 요청: 동시에 처리 가능한 건 동시에). 결과 순서는 입력 순서
     """
     stats = ExtractStats(items=len(items))
     results: dict[str, dict[str, Any]] = {}
@@ -396,15 +403,26 @@ def extract_items(
         if not pending or stats.aborted:
             break
         missing: list[dict[str, Any]] = []
-        for start in range(0, len(pending), batch_size):
-            batch = pending[start : start + batch_size]
+        batches = [pending[start : start + batch_size] for start in range(0, len(pending), batch_size)]
+        lock = threading.Lock()
+
+        def call(no: int, batch: list[dict[str, Any]]) -> tuple[dict[str, Any], str | None, bool]:
             if stats.aborted:
-                missing.extend(batch)
-                for it in batch:
-                    last_error.setdefault(it["id"], stats.aborted)
-                continue
+                return {}, stats.aborted, False
+            got, err, fatal = _call_batch(batch, call_fn=call_fn, model=model, effort=effort, stats=stats, batch_no=no,
+                                          on_batch=on_batch, lock=lock)
+            if fatal:
+                with lock:
+                    stats.aborted = stats.aborted or err or "재시도 불가 오류"
+            return got, err, fatal
+
+        numbered = []
+        for batch in batches:
             batch_no += 1
-            got, err, fatal = _call_batch(batch, call_fn=call_fn, model=model, effort=effort, stats=stats, batch_no=batch_no, on_batch=on_batch)
+            numbered.append((batch_no, batch))
+        with ThreadPoolExecutor(max_workers=max(1, int(workers))) as ex:
+            outs = list(ex.map(lambda nb: call(*nb), numbered))
+        for (_, batch), (got, err, fatal) in zip(numbered, outs):
             if fatal:
                 stats.aborted = err or "재시도 불가 오류"
             for it in batch:

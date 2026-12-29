@@ -125,6 +125,7 @@ def run_extract(config: Config, args: argparse.Namespace, call_fn: Callable[...,
         cache_dir=cache_dir,
         refresh=args.refresh,
         on_batch=on_batch,
+        workers=int(llm_cfg.get("concurrency") or 4),  # 동시에 부를 배치 수 (settings.llm.concurrency)
     )
     write_jsonl(extracted_path, records)
 

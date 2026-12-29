@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import threading
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterable
@@ -113,6 +114,7 @@ class ImageStore:
         self.uses_path = self.dir / "uses.jsonl"
         self.images: dict[str, dict[str, Any]] = {r["sha256"]: r for r in _read(self.index_path) if r.get("sha256")}
         self.uses: list[dict[str, Any]] = _read(self.uses_path)
+        self.lock = threading.RLock()  # 이슈별 동시 사진 모으기(2026-12-29)에서 목록 파일을 하나씩 쓰게
 
     # --- 저장 ---
     def _save_index(self) -> None:
@@ -123,6 +125,10 @@ class ImageStore:
 
     def add_candidate(self, record: dict[str, Any], *, now: datetime | None = None) -> tuple[dict[str, Any], bool]:
         """후보 추가. (기록, 새로 추가됐는지). 같은 sha256이면 기존 기록을 돌려주고 추가하지 않는다."""
+        with self.lock:
+            return self._add_candidate(record, now=now)
+
+    def _add_candidate(self, record: dict[str, Any], *, now: datetime | None = None) -> tuple[dict[str, Any], bool]:
         sha = record.get("sha256") or (file_sha256(record["file"]) if record.get("file") else None)
         if not sha:
             raise ValueError("sha256 또는 file이 필요합니다")
@@ -143,24 +149,26 @@ class ImageStore:
     def set_status(self, sha: str, status: str) -> dict[str, Any]:
         if status not in STATUSES:
             raise ValueError(f"알 수 없는 상태: {status}")
-        row = self.images[sha]
-        row["status"] = status
-        self._save_index()
-        return row
+        with self.lock:
+            row = self.images[sha]
+            row["status"] = status
+            self._save_index()
+            return row
 
     def record_use(self, sha: str, *, date: str, issue_id: str, slot: int, crop: str | None = None,
                    file: str | None = None) -> bool:
         """사용 기록. 같은 글(date, issue_id)에 이미 쓴 사진이면 False(기록 안 함)."""
-        if sha not in self.images:
-            raise KeyError(sha)
-        if sha in self.used_in(date, issue_id):
-            return False
-        row = {"sha256": sha, "date": date, "issue_id": issue_id, "slot": slot, "crop": crop, "file": file}
-        self.dir.mkdir(parents=True, exist_ok=True)
-        with self.uses_path.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(row, ensure_ascii=False) + "\n")
-        self.uses.append(row)
-        return True
+        with self.lock:
+            if sha not in self.images:
+                raise KeyError(sha)
+            if sha in self.used_in(date, issue_id):
+                return False
+            row = {"sha256": sha, "date": date, "issue_id": issue_id, "slot": slot, "crop": crop, "file": file}
+            self.dir.mkdir(parents=True, exist_ok=True)
+            with self.uses_path.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
+            self.uses.append(row)
+            return True
 
     # --- 조회 ---
     def used_in(self, date: str, issue_id: str) -> set[str]:
