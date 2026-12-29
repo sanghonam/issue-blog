@@ -1,0 +1,2 @@
+)]}',
+{"result": {"totalCount": 1000, "postList": [{"domainIdOrBlogId": "starblog", "blogNo": 1, "nickname": "닉네임", "logNo": 224535751927, "title": "가짜 방송인 수상 소감 논란", "sympathyCnt": 159, "commentCnt": 4, "addDate": 1798543170067, "thumbnails": [{"url": "a"}, {"url": "b"}]}, {"domainIdOrBlogId": "other", "blogNo": 2, "nickname": "닉2", "logNo": 224535410352, "title": "가짜 PD 근황", "sympathyCnt": 34, "commentCnt": 1, "addDate": 1798535410352, "thumbnails": []}]}}

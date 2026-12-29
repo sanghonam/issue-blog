@@ -1,0 +1,84 @@
+# Stage 08 homefeed — STEP 진행표
+
+> 목적: 네이버 **홈판**에 노출되는 연예 블로그 글을 대량으로 모아 제목·본문·시간·블로그 신호를 분석하고, 우리 파이프라인(제목 규칙·Stage 5 작성 프롬프트·발행 시간대)에 반영할 것을 제안한다.
+> 보고서: `docs/HOMEFEED_ANALYSIS.md`. 원자료: `data/homefeed/`(커밋 안 함).
+> 경계: 공개 페이지만 읽는다. 이미지 파일은 받지 않는다(HTML 속 가로·세로·캡션만). 로그인 정보는 입력·저장하지 않는다.
+
+## 확인한 사실 (2026-12-30, 다음 작업자용)
+
+- **홈판 = 모바일 네이버(m.naver.com) 메인 '추천' 탭의 홈피드.** 내부 API `m.naver.com/nvhaproxy_craft/v1/homefeed/mainHomefeed/1/feeds`(응답 `prid: feedserver-homefeed`, `feedInfo.params.st: homefeed`).
+  - 한 세션 = `page=1`부터 `sessionId`·`nextCursor`를 넘기며 `hasNext=false`까지. 보통 **10쪽·카드 150개**쯤.
+  - 카드마다 `byPass.retriever`(추천 경로: `demo_pop`, `category_best_global`, `promotion_boost(_tier1)`, `shortents`, `rising_content`, `alpharec`, `following`, `after_search`, `my_place` …), `searched_keyword`, `item.created`(작성 시각, 초)가 온다.
+  - 블로그 글 카드는 `reaction.likeServiceId=BLOG`, `categoryId=post`, `contentId={blogId}_{logNo}`. 인플루언서 글(in.naver.com)도 같은 식이다. 클립은 `categoryId=moment`.
+  - **로그인 없이도 200으로 받아진다**(비개인화: `demo_pop`·`category_best_global`·`promotion_boost` 위주). 로그인하면 관심사 개인화(`alpharec`·`following`·`after_search`·`my_place`)가 크게 늘어 그 계정 관심사로 치우친다.
+  - `searchShortentsNow` 카드: 그날의 '숏텐츠' 토픽(카테고리 `엔터` 포함)과 기사 시각 → 이슈 신선도 기준으로 쓸 수 있다.
+- '엔터' 판(`m.naver.com/panels/ENT.shtml`)은 뉴스·클립 위주라 블로그 글이 거의 없다(한 화면 블로그 링크 5개 안팎).
+- **블로그 홈 주제별 보기**(section.blog.naver.com): `ajax/DirectoryPostList.naver?directorySeq={N}&pageNo={P}`(쪽당 10개, 최대 1000개), `ajax/DirectoryTopPostList.naver?directorySeq={N}`(주제별 TOP). 응답 앞에 `)]}',` 접두어. 로그인 불필요. 연예 주제 번호: 스타·연예인 12, 방송 10, 드라마 9, 영화 6, 음악 11.
+- 글 HTML(`m.blog.naver.com/{blogId}/{logNo}`)의 `#_post_property`에 `addDate`(ms), `commentCount`, `directoryName`(**글 주제**, URL 인코딩), `categoryNo`. `og:image` = 대표 사진. 이미지 모듈 데이터에 `"ai": "false"` 표시가 있다.
+- 블로그 정보 `m.blog.naver.com/api/blogs/{blogId}`: `subscriberCount`(이웃 수), `dayVisitorCount`, `totalVisitorCount`, `blogDirectoryName`, `powerBlog`, `officialBlog`.
+- 글목록 `m.blog.naver.com/api/blogs/{blogId}/post-list?categoryNo=0&itemCount=30&page=1`: `sympathyCnt`(공감), `commentCnt`, `addDate`, `categoryName`.
+- 조회수는 어디에도 공개되지 않는다.
+
+---
+
+### Step 1. 홈피드·주제별 보기 응답 파서
+- **목표**: 홈피드 한 세션·주제별 보기 응답을 카드/글 레코드로 바꾼다.
+- **파일**: `stages/stage08_homefeed/feed.py`, `tests/test_feed.py`, `tests/fixtures/homefeed_session.json`, `section_list.txt`, `section_top.txt`
+- **구현 내용**:
+  - 카드 레코드: 세션 안 순번(pos), 추천 경로, 노출 키워드, 종류(blog_post/influencer_post/clip/cafe), blogId·logNo, 작성 시각(KST), 이미지 수, 피드 자르기 비율(1x1·3x4)
+  - 모듈 카드(광고·숏텐츠)는 코드만, 숏텐츠는 토픽·시각을 남긴다
+  - 다음 쪽 파라미터, 주제별 보기 `)]}',` 접두어 처리
+  - fixtures는 실제 응답 구조를 줄이고 제목·ID를 가짜 값으로 바꿨다
+- **검증**: `python -m pytest stages/stage08_homefeed -q`
+- **완료 조건**:
+  - [x] 블로그 글·인플루언서 글·클립·광고·숏텐츠 카드를 구분하고 순번이 쪽을 넘어 이어진다
+  - [x] 마지막 쪽에서 다음 파라미터가 None, 주제별 보기·TOP 응답 둘 다 파싱
+- **커밋**: `feat(stage08): Step 1 홈피드·주제별 보기 응답 파서`
+
+### Step 2. 글 본문 파서 (SE ONE)
+- **목표**: 글 HTML 하나에서 분석 지표를 뽑는다(텍스트만, 이미지 파일은 받지 않음).
+- **파일**: `stages/stage08_homefeed/post.py`, `tests/test_post.py`, `tests/fixtures/post_*.html`
+- **구현 내용**:
+  - 컴포넌트 순서(text·image·sticker·quotation·sectionTitle·horizontalLine·oglink·oembed·video·placesMap…)
+  - 글자 수(공백 제외), 줄 수·줄 길이, 정렬 비율, 말투(습니다/요/음슴체), ㅋㅋ·ㅠㅠ·이모지·1인칭
+  - **꾸밈 위치**: 굵게·글자색·형광펜(배경색)·글자 크기가 붙은 구절마다 무엇을 꾸몄는지(인물 이름 / 숫자 / 따옴표 발언 / 감정어 / 소제목 줄)와 글 안 위치(도입·중간·마무리, 사진 바로 앞뒤)
+  - **소제목**: 어떤 요소로 만들었는지(인용구 스타일 / 소제목 컴포넌트 / 큰 글씨 / 굵은 한 줄)와 문구 구성(번호·이모지·질문형·길이)
+  - **사진**: 수, 첫 사진 위치, 사진 사이 글 길이, 대표 사진(og:image) 비율과 순서, 사진마다 캡션·출처 표기 여부, AI 표시
+  - 스티커·구분선 수와 위치, 마무리 방식(마지막 글 블록), 내부 링크(같은 블로그 글 링크카드) / 외부 링크, 태그, 작성 시각·주제(directoryName)
+- **검증**: `python -m pytest stages/stage08_homefeed -q`
+- **완료 조건**:
+  - [ ] fixture 글에서 컴포넌트·사진·스티커·구분선·소제목·꾸밈 위치가 기대값과 같다
+  - [ ] 대표 사진 비율·캡션·출처 표기·내부 링크 판정이 맞다
+- **커밋**: `feat(stage08): Step 2 글 본문 파서`
+
+### Step 3. 반복 수집기
+- **목표**: 한 번 실행에 홈피드(비로그인 N세션 + 로그인 1세션) + 주제별 보기 + 새 글 본문·블로그 정보를 모아 `data/homefeed/`에 쌓는다.
+- **파일**: `stages/stage08_homefeed/collect.py`, `stages/stage08_homefeed/ego_feed.mjs`, `tests/test_collect.py`
+- **구현 내용**:
+  - 비로그인 홈피드는 HTTP로, 로그인 홈피드는 ego-browser(`ego_feed.mjs`, 사용자의 ego lite 프로필)로. 로그인이 안 돼 있으면 비로그인만 기록하고 넘어간다
+  - 요청 간격: 같은 호스트 1.5초 이상 + 무작위. 실패는 소스 단위로 격리해 `round_report`에 남긴다
+  - 글 본문·블로그 정보는 캐시(이미 받은 건 다시 받지 않음, 블로그 정보는 하루 1번)
+  - `--loop N --interval 60`: N번 반복(분 간격)
+- **검증**: `python -m pytest stages/stage08_homefeed -q` + 스모크 `python stages/stage08_homefeed/collect.py --sessions 1 --section-pages 2 --no-login` → `data/homefeed/rounds.jsonl`에 1줄
+- **완료 조건**:
+  - [ ] 가짜 HTTP로 한 회차를 돌려 스냅샷·주제별 보기·본문 저장, 실패 격리 확인
+  - [ ] 실제 스모크 1회 통과
+- **커밋**: `feat(stage08): Step 3 홈판 반복 수집기`
+
+### Step 4. 분석 집계
+- **목표**: 쌓인 원자료로 보고서 표를 만든다.
+- **파일**: `stages/stage08_homefeed/analyze.py`, `tests/test_analyze.py`
+- **구현 내용**: 제목(후킹 타입·인물 이름 위치·길이·기호·숫자), 본문 지표 분포, 발행 시각·노출까지 걸린 시간·이슈 신선도, 반복 노출 빈도, 블로그 규모, 공감·댓글·태그, 홈피드 연예 글 vs 주제별 보기 연예 글 vs 내 블로그 비교
+- **검증**: `python -m pytest stages/stage08_homefeed -q` + `python stages/stage08_homefeed/analyze.py` → `data/homefeed/stats.json`, `data/homefeed/tables.md`
+- **완료 조건**:
+  - [ ] 작은 가짜 데이터로 집계값 확인
+  - [ ] 실데이터로 stats.json·tables.md 생성
+- **커밋**: `feat(stage08): Step 4 홈판 분석 집계`
+
+### Step 5. 분석 보고서
+- **목표**: `docs/HOMEFEED_ANALYSIS.md`(쉬운 한국어, 표·수치) + 끝에 "우리 파이프라인에 반영할 것"(제안만).
+- **파일**: `docs/HOMEFEED_ANALYSIS.md`, `docs/research/README.md`(목록 한 줄)
+- **검증**: `python -m pytest -q`(전체) + 보고서 수치가 `tables.md`와 같은지 확인
+- **완료 조건**:
+  - [ ] 홈판 위치 근거, 수집 방식·한계, 항목별 표, 반영 제안 목록
+- **커밋**: `docs: Step 5 홈판 노출 글 분석 보고서`

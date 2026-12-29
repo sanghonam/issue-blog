@@ -1,0 +1,202 @@
+[
+ {
+  "layoutInfo": {},
+  "feedInfo": {
+   "sessionId": "SESS1"
+  },
+  "cards": [
+   {
+    "id": "a1",
+    "code": "searchFeed",
+    "contents": {
+     "id": "x",
+     "item": {
+      "gdid": "90000003_x",
+      "title": "가짜 배우, 가짜 사건 공개한 이유?",
+      "url": "https://blog.naver.com/starblog/224535444146",
+      "thumbnail": "http://blogfiles.naver.net/a/cover.png",
+      "images": [
+       "http://blogfiles.naver.net/a/cover.png",
+       "http://blogfiles.naver.net/a/2.jpg"
+      ],
+      "created": 1798527000,
+      "clip": null,
+      "video": null,
+      "extra": null,
+      "reaction": {
+       "contentId": "starblog_224535444146",
+       "objectId": "1_201_224535444146",
+       "likeServiceId": "BLOG",
+       "categoryId": "post"
+      },
+      "mediaItems": [
+       {
+        "type": "IMAGE",
+        "orderIdx": "0",
+        "imageUrl": "http://blogfiles.naver.net/a/cover.png",
+        "bestCropUrl": {
+         "1x1": "https://s.pstatic.net/a_1x1.png",
+         "3x4": "https://s.pstatic.net/a_3x4.png"
+        }
+       }
+      ]
+     },
+     "channel": {
+      "channelId": "1",
+      "name": "테스트블로그",
+      "url": "https://blog.naver.com/starblog",
+      "extra": {
+       "blog": {
+        "blogId": "starblog"
+       }
+      }
+     },
+     "byPass": {
+      "templateId": "single_normal",
+      "service": "BLOG",
+      "retriever": "rising_content",
+      "searched_keyword": "가짜배우사건",
+      "seed_keyword": "",
+      "is_curated": false
+     }
+    }
+   },
+   {
+    "id": null,
+    "code": "ad",
+    "contents": {
+     "adSeq": 0
+    }
+   },
+   {
+    "id": "s1",
+    "code": "searchShortentsNow",
+    "contents": {
+     "items": [
+      {
+       "category": "엔터",
+       "airsKeyword": "가짜 배우 결혼",
+       "createdTime": "1798546992",
+       "title": "기사 제목"
+      }
+     ]
+    }
+   },
+   {
+    "id": "c1",
+    "code": "searchFeed",
+    "contents": {
+     "id": "y",
+     "item": {
+      "gdid": "CLIP1",
+      "title": "클립 설명 #태그",
+      "url": "https://m.blog.naver.com/clipper/clip/17467716",
+      "summary": {
+       "text": "클립 설명\n#태그",
+       "truncated": false
+      },
+      "images": [
+       "https://s.pstatic.net/t.jpg"
+      ],
+      "created": 1798501513,
+      "clip": {
+       "playtimeSec": 45,
+       "isShortform": true
+      },
+      "reaction": {
+       "contentId": "m:clipper:17467716",
+       "likeServiceId": "BLOG",
+       "categoryId": "moment"
+      },
+      "mediaItems": []
+     },
+     "channel": {
+      "name": "클립채널"
+     },
+     "byPass": {
+      "service": "CLIP",
+      "retriever": "shortform",
+      "templateId": "shortform"
+     }
+    }
+   }
+  ],
+  "pageInfo": {
+   "hasNext": true,
+   "page": 1,
+   "nextCursor": 13,
+   "adAfterCardsCount": 0,
+   "adNextSeq": 0
+  }
+ },
+ {
+  "feedInfo": {
+   "sessionId": "SESS1"
+  },
+  "cards": [
+   {
+    "id": "b1",
+    "code": "searchFeed",
+    "contents": {
+     "id": "x",
+     "item": {
+      "gdid": "90000003_x",
+      "title": "인플루언서 글 제목",
+      "url": "https://in.naver.com/influ/contents/internal/1032",
+      "thumbnail": "http://blogfiles.naver.net/a/cover.png",
+      "images": [
+       "http://blogfiles.naver.net/a/cover.png",
+       "http://blogfiles.naver.net/a/2.jpg"
+      ],
+      "created": 1798527000,
+      "clip": null,
+      "video": null,
+      "extra": null,
+      "reaction": {
+       "contentId": "influ_224533650672",
+       "objectId": "1_201_224533650672",
+       "likeServiceId": "BLOG",
+       "categoryId": "post"
+      },
+      "mediaItems": [
+       {
+        "type": "IMAGE",
+        "orderIdx": "0",
+        "imageUrl": "http://blogfiles.naver.net/a/cover.png",
+        "bestCropUrl": {
+         "1x1": "https://s.pstatic.net/a_1x1.png",
+         "3x4": "https://s.pstatic.net/a_3x4.png"
+        }
+       }
+      ]
+     },
+     "channel": {
+      "channelId": "1",
+      "name": "테스트블로그",
+      "url": "https://blog.naver.com/influ",
+      "extra": {
+       "blog": {
+        "blogId": "influ"
+       }
+      }
+     },
+     "byPass": {
+      "templateId": "single_normal",
+      "service": "BLOG",
+      "retriever": "demo_pop",
+      "searched_keyword": "",
+      "seed_keyword": "",
+      "is_curated": false
+     }
+    }
+   }
+  ],
+  "pageInfo": {
+   "hasNext": false,
+   "page": 2,
+   "nextCursor": null,
+   "adAfterCardsCount": 0,
+   "adNextSeq": 0
+  }
+ }
+]
