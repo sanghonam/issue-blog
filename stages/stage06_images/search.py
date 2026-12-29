@@ -29,9 +29,10 @@ from common.jsonl import write_json  # noqa: E402
 from stages.stage06_images.store import ImageStore, norm_name  # noqa: E402
 
 SCRIPT = ROOT / "ego" / "google_images.mjs"
-MAX_QUERIES = 6
+MAX_QUERIES = 7
 PER_QUERY = 4  # 쿼리당 출처 페이지 수
-PER_PAGE = 2   # 페이지당 사진 수
+PAGE_CANDIDATES = 8  # 페이지에서 받아 올 사진 수 (이 중 구글 썸네일과 닮은 1장만 남김)
+MATCH_MAX = 12  # dHash 64비트 거리 — 이보다 멀면 구글이 보여 준 사진이 아님
 # 이미지 메모에서 검색어로 쓸모없는 말
 STOP = {"장면", "모습", "클로즈업", "이미지", "사진", "공식", "스틸", "대표", "정사각형", "포스터", "출처", "표기", "공개분", "내",
         "함께", "선", "한", "채", "속", "이야기하는", "전하다", "보이는", "비춘", "마주한", "준비한"}
@@ -60,6 +61,8 @@ def build_queries(draft: dict[str, Any], issue: dict[str, Any]) -> list[dict[str
     program_label = (m.group(1).strip() if m else program) or ""
     base = " ".join(x for x in [person, program_label] if x)
     queries = [{"slot": 0, "q": base}]
+    if program_label:  # 프로그램 대표 이미지(포스터·로고) — 인물을 붙이면 프로그램 자체 사진이 안 나온다
+        queries.append({"slot": "program", "q": f"{program_label} 포스터"})
     slots = [b for b in draft.get("blocks") or [] if b.get("type") == "image_slot"]
     for k, b in enumerate(slots[1:], start=1):
         words = clean_note(b.get("note", ""))
@@ -76,19 +79,59 @@ def build_queries(draft: dict[str, Any], issue: dict[str, Any]) -> list[dict[str
     return out[:MAX_QUERIES]
 
 
+def dhash(path: str, size: int = 8) -> int | None:
+    """차이 해시(64비트). 크기·압축이 달라도 같은 사진이면 거리가 가깝다."""
+    try:
+        from PIL import Image
+
+        with Image.open(path) as im:
+            g = im.convert("L").resize((size + 1, size), Image.LANCZOS)
+            px = list(g.get_flattened_data() if hasattr(g, "get_flattened_data") else g.getdata())
+    except Exception:  # noqa: BLE001
+        return None
+    bits = 0
+    for r in range(size):
+        for c in range(size):
+            bits = (bits << 1) | (px[r * (size + 1) + c] > px[r * (size + 1) + c + 1])
+    return bits
+
+
+def best_match(thumb: str | None, images: list[dict[str, Any]]) -> tuple[dict[str, Any] | None, int | None]:
+    """구글 썸네일과 가장 닮은 사진. 썸네일이 없으면 첫 사진(og:image), 너무 다르면 None."""
+    if not images:
+        return None, None
+    th = dhash(thumb) if thumb else None
+    if th is None:
+        return images[0], None
+    scored = [(bin(th ^ h).count("1"), im) for im in images if (h := dhash(im["file"])) is not None]
+    if not scored:
+        return None, None
+    dist, im = min(scored, key=lambda x: x[0])
+    return (im, dist) if dist <= MATCH_MAX else (None, dist)
+
+
 def run_script(plan_path: Path) -> tuple[int, str]:
     script = f"const PLAN = {json.dumps(str(plan_path).replace(chr(92), '/'))};\n" + SCRIPT.read_text(encoding="utf-8")
     proc = subprocess.run(["ego-browser", "nodejs"], input=script.encode("utf-8"), capture_output=True, timeout=1800)
     return proc.returncode, (proc.stdout or b"").decode("utf-8", "replace") + (proc.stderr or b"").decode("utf-8", "replace")
 
 
-def register(results: dict[str, Any], issue: dict[str, Any], store: ImageStore) -> list[dict[str, Any]]:
+def register(results: dict[str, Any], issue: dict[str, Any], store: ImageStore, keep_dir: Path) -> list[dict[str, Any]]:
+    import shutil
+
     from stages.stage06_images.run import image_size
 
     cands = []
+    keep_dir.mkdir(parents=True, exist_ok=True)
     for q in results.get("queries") or []:
         for p in q.get("pages") or []:
-            for im in p.get("images") or []:
+            im, dist = best_match(p.get("thumb"), p.get("images") or [])
+            if im is None:
+                continue
+            kept = keep_dir / Path(im["file"]).name
+            shutil.copyfile(im["file"], kept)
+            im = dict(im, file=str(kept).replace("\\", "/"), match_dist=dist)
+            for im in [im]:
                 w, h = image_size(im["file"])
                 if not w or w < 400:
                     continue
@@ -100,6 +143,7 @@ def register(results: dict[str, Any], issue: dict[str, Any], store: ImageStore) 
                 if any(c["sha256"] == row["sha256"] for c in cands):
                     continue
                 cands.append({"n": len(cands) + 1, "sha256": row["sha256"], "file": row["file"], "slot": q["slot"],
+                              "match_dist": im.get("match_dist"),
                               "query": q["q"], "site": p["site"], "page_url": p["page_url"], "page_title": p.get("title"),
                               "width": w, "height": h})
     return cands
@@ -157,9 +201,14 @@ def main(argv: list[str] | None = None, *, script_fn: Callable[[Path], tuple[int
         draft = json.loads(drafts[0].read_text(encoding="utf-8"))
         queries = build_queries(draft, issues[iid])
         work = out_dir / "images"
-        plan = {"space": f"issue-blog 이미지 검색 {date_iso} {iid}", "out_dir": str(store.dir / "files" / date_iso).replace("\\", "/"),
+        scratch = work / f"{iid}_work"  # 썸네일·페이지 사진 전부 (비교용, out/ 아래라 커밋 안 됨)
+        if scratch.exists():
+            import shutil
+
+            shutil.rmtree(scratch)
+        plan = {"space": f"issue-blog 이미지 검색 {date_iso} {iid}", "out_dir": str(scratch).replace("\\", "/"),
                 "results": str(work / f"{iid}_search_raw.json").replace("\\", "/"), "delay_ms": 1500,
-                "per_query": PER_QUERY, "per_page": PER_PAGE, "queries": queries}
+                "per_query": PER_QUERY, "per_page": PAGE_CANDIDATES, "queries": queries}
         write_json(work / f"{iid}_plan.json", plan)
         print(f"{iid}: 검색어 {len(queries)}개 — " + " / ".join(q["q"] for q in queries))
         rc, log = (script_fn or run_script)(work / f"{iid}_plan.json")
@@ -170,7 +219,7 @@ def main(argv: list[str] | None = None, *, script_fn: Callable[[Path], tuple[int
             print(f"{iid}: 검색 결과 없음 (종료 코드 {rc})", file=sys.stderr)
             code = 2
             continue
-        cands = register(raw, issues[iid], store)
+        cands = register(raw, issues[iid], store, store.dir / "files" / date_iso)
         write_json(work / f"{iid}_search.json", {"date": date_iso, "issue_id": iid, "queries": queries, "candidates": cands})
         sheet = contact_sheet(cands, work / f"{iid}_sheet.jpg")
         print(f"{iid}: 후보 {len(cands)}장 → {sheet}")
