@@ -330,3 +330,24 @@ def test_crop_too_small_dropped(tmp_path):
     assert rv.crop_edge(str(f), "위", str(tmp_path / "b.jpg"), orig_area=1000 * 600) == (1000, 480)
     assert rv.crop_edge(str(tmp_path / "b.jpg"), "위", str(tmp_path / "c.jpg"), orig_area=1000 * 600) == (1000, 384)
     assert rv.crop_edge(str(tmp_path / "c.jpg"), "위", str(tmp_path / "d.jpg"), orig_area=1000 * 600) is None  # 원본의 60% 미만
+
+
+def test_collage_panels_rejected(tmp_path):
+    """1차가 방송화면으로 본 사진도 워터마크 검사에서 3칸 이상이면 콜라주로 탈락 (I-5)."""
+    f = tmp_path / "a.jpg"
+    from PIL import Image
+    Image.new("RGB", (1200, 1300), "gray").save(f)
+    cand = {"n": 1, "file": str(f), "slot": 1, "query": "q", "caption": "이효리 눈물", "width": 1200, "height": 1300, "origin": "article"}
+
+    def make(panels):
+        def fn(system, user, schema, model, effort, images=None, **kw):
+            if "edge" in schema["properties"]:
+                data = {"found": "없음", "overlay": "없음", "where": "", "text": "", "edge": "없음", "face_ok": "예", "panels": panels}
+            else:
+                data = {"kind": "방송화면", "people": 1, "scene_match": "맞음", "visible_text": "", "watermark": "없음",
+                        "desc": "d", "title_subject": "이효리"}
+            return LlmResult(ok=True, data=data, text="", model=model, usage={}, cost_usd=0.0, duration_ms=1, error=None, raw={})
+        return fn
+    issue = {"headline_people": ["이효리"], "title": "t"}
+    assert rv.review_candidates([dict(cand)], {}, issue, {}, make(9), "m")[0][0]["review"]["grade"] == "F"
+    assert rv.review_candidates([dict(cand)], {}, issue, {}, make(2), "m")[0][0]["review"]["grade"] == "P"

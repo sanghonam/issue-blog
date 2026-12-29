@@ -26,7 +26,7 @@ if str(ROOT) not in sys.path:
 
 from stages.stage06_images.store import Accounts, ImageStore, load_accounts, norm_name  # noqa: E402
 
-PROMPT_VERSION = "image-review-v9"  # v9: 워터마크·문구가 가장자리면 잘라 내고 다시 검사
+PROMPT_VERSION = "image-review-v10"  # v9: 가장자리 워터마크 자르기 / v10: 컷 수(panels)
 KINDS = ["방송화면", "현장사진", "포스터", "잡지표지", "화보", "셀카", "카드뉴스", "콜라주", "기타"]
 SCENE = ["맞음", "일부", "아님", "판단불가"]
 REJECT_KINDS = {"카드뉴스", "콜라주", "포스터", "잡지표지"}  # 잡지표지: 제호·표지 문구가 사진 위에 인쇄됨 (2026-12-29 사용자)
@@ -232,15 +232,16 @@ WM_SYSTEM = """너는 사진 재가공 검사자다. 원본 방송 화면·사�
 found/overlay: 있음/없음, where: 위치, text: 읽히는 글자(못 읽으면 빈 문자열)
 edge: 워터마크·문구가 모두 한쪽 가장자리 띠(사진 폭·높이의 1/5 안)에만 있으면 그 방향 — 위/아래/왼쪽/오른쪽/왼쪽위/오른쪽위/왼쪽아래/오른쪽아래.
   가운데·인물 위에 있거나 여러 곳에 흩어져 있으면 가운데. 둘 다 없으면 없음
-face_ok: 사진 속 주인공 얼굴이 가장자리에 잘리지 않고 온전히 보이면 예, 얼굴이 잘렸거나 사람이 없으면 아니오"""
+face_ok: 사진 속 주인공 얼굴이 가장자리에 잘리지 않고 온전히 보이면 예, 얼굴이 잘렸거나 사람이 없으면 아니오
+panels: 한 이미지 안에 이어 붙인 서로 다른 화면·사진 칸의 수. 한 장이면 1, 좌우 두 컷이면 2, 격자(2x2, 3x3)나 세로로 길게 이어 붙였으면 그 칸 수"""
 WM_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {"found": {"type": "string", "enum": ["있음", "없음"]}, "overlay": {"type": "string", "enum": ["있음", "없음"]},
                    "where": {"type": "string"}, "text": {"type": "string"},
                    "edge": {"type": "string", "enum": ["위", "아래", "왼쪽", "오른쪽", "왼쪽위", "오른쪽위", "왼쪽아래", "오른쪽아래",
                                                         "가운데", "없음"]},
-                   "face_ok": {"type": "string", "enum": ["예", "아니오"]}},
-    "required": ["found", "overlay", "where", "text", "edge", "face_ok"],
+                   "face_ok": {"type": "string", "enum": ["예", "아니오"]}, "panels": {"type": "integer"}},
+    "required": ["found", "overlay", "where", "text", "edge", "face_ok", "panels"],
     "additionalProperties": False,
 }
 
@@ -307,6 +308,7 @@ def duplicate_groups(cands: list[dict[str, Any]], call_fn: Callable[..., Any], m
 
 CROP_BAND = 0.2   # 가장자리 워터마크를 잘라 낼 띠 (폭·높이의 비율)
 CROP_TRIES = 2
+COLLAGE_PANELS = 3    # 이 칸 수 이상이면 콜라주 (REVIEW_RULES I-5: 서로 다른 사진 3장 이상)
 MIN_WIDTH = 500       # 잘라 낸 사본의 최소 폭 (2026-12-29: 두 번 잘라 480x231이 된 사진은 못 쓴다)
 MIN_AREA_RATIO = 0.6  # 원본 넓이 대비 최소 비율
 
@@ -509,7 +511,10 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
     for c, r in zip(passed, _parallel(wm_for, passed, workers)):
         rv = c["review"]
         cost += r.get("cost_usd") or 0.0
-        rv["watermark_check"] = {k: r.get(k) for k in ("found", "overlay", "where", "text", "edge", "crops", "error")}
+        rv["watermark_check"] = {k: r.get(k) for k in ("found", "overlay", "where", "text", "edge", "panels", "crops", "error")}
+        if r.get("ok") and (r.get("panels") or 1) >= COLLAGE_PANELS:  # 1차가 '방송화면'으로 놓친 콜라주 (2026-12-29: i04 9컷 모음 통과)
+            rv["grade"] = "F"
+            rv["reasons"].append(f"{r.get('panels')}컷을 이어 붙인 콜라주라 쓰지 않음(한 컷이 너무 작음)")
         if r.get("crop_file"):  # 가장자리 워터마크·문구를 잘라 낸 사본으로 쓴다
             c.setdefault("orig_file", c["file"])
             c["file"], (c["width"], c["height"]) = r["crop_file"], r["crop_size"]
