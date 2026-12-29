@@ -22,7 +22,7 @@ from stages.stage05_render.writer import WRITER_SCHEMA, body_stats
 PROMPT_VERSION = "fix-v1"
 BODY_ROUNDS = 2
 TITLE_ROUNDS = 2
-SOFT_FIX = {"B-3", "B-6c", "B-6b", "B-7b", "B-7c", "B-18"}   # 1회차에만 고치는 경고 (가독성은 항상 챙긴다, 2026-12-29)
+SOFT_FIX = {"B-3", "B-6c", "B-6b", "B-7b", "B-7c", "B-9b", "B-9c", "B-18"}   # 1회차에만 고치는 경고 (가독성은 항상 챙긴다, 2026-12-29)
 
 FIX_SYSTEM = """너는 연예 블로그 글을 다듬는 편집자다. 검수에서 걸린 문단을 사유에 맞게 고친다.
 - 사유에 적힌 문제만 고친다. 나머지 내용·순서·말투(~습니다, 가끔 ~네요)는 유지한다

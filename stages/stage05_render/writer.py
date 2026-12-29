@@ -16,7 +16,7 @@ import re
 from pathlib import Path
 from typing import Any, Callable
 
-PROMPT_VERSION = "writer-v8"  # v7: 사진 용도(이번 장면·인물 사진) / v8: 분위기 반대 사진 피하기
+PROMPT_VERSION = "writer-v9"  # v7: 사진 용도(이번 장면·인물 사진) / v8: 분위기 반대 사진 피하기 / v9: 소제목·형광펜 구절
 MAX_BODY_PHOTOS = 9  # 사진 목표 10장 = 대표 1 + 본문 9 (BODY_RULES §4)
 ROOT = Path(__file__).resolve().parents[2]
 RULE_FILES = ("docs/TITLE_RULES.md", "docs/BODY_RULES.md")
@@ -47,6 +47,7 @@ BASE_INSTRUCTIONS = """너는 네이버 연예 블로그 글을 쓰는 작가다
 8. 제목은 이 이슈를 모르는 사람이 제목만 보고 누가·어디서·무엇을 했는지 알 수 있어야 한다(제목 규칙 §1-1). 방송·작품 이슈는 프로그램·작품 이름을 넣는다.
 9. 가독성을 항상 지킨다(본문 규칙 '가독성'): 한 문단 = 한 내용, 한 문장 2~3줄(최대 5줄), ~고/~며로 세 번 이상 잇지 않기,
    긴 발언은 나눠 쓰기, 기사체·한자어 대신 쉬운 말, 같은 어미 연달아 쓰지 않기. 분량을 채우려고 문장을 늘이지 않는다.
+   앞 문단에 쓴 장면·표현(예: '눈물을 보이며')을 다음 문단에서 다시 쓰지 않는다. 같은 장면은 한 문단에서 한 번만 말한다.
 10. 글쓴이 관점을 더한다(본문 규칙 §④-1). 감정 문장은 늘리지 않는다.
    - 원문 사실을 연결한 해석(대비·뜻밖의 지점·앞뒤 연결)을 도입 끝 1줄, 전개 중간 1~2번, 마무리 1줄 의견으로 넣는다
    - 기사 순서를 따라가지 말고 관점이 드러나게 장면을 묶는다. 발언은 핵심 2~3개만 큰따옴표, 나머지는 풀어 쓴다
@@ -59,7 +60,11 @@ BASE_INSTRUCTIONS = """너는 네이버 연예 블로그 글을 쓰는 작가다
 - label: 머리 인용구 1줄 (본문 규칙 §2-②의 틀)
 - main_image_note: 대표 이미지 설명(사진 목록이 있으면 1번 사진 한 줄)
 - intro_lines: 도입 1문단. 한 줄 12~20자로 끊은 줄 목록
-- sections: 전개 블록(사진 목록이 있으면 사진 수만큼, 없으면 8~12개). 각 블록 = photo_no + image_note + lines(한 줄 12~20자, 3~5줄)
+- sections: 전개 블록(사진 목록이 있으면 사진 수만큼, 없으면 8~12개). 각 블록 = photo_no + image_note + heading + lines(한 줄 12~20자, 3~5줄)
+  - heading: 장면이 크게 바뀌는 블록에만 소제목 1줄(8~16자, 마침표·번호 없이). 글 전체 1~2개(본문 1,000자 이상이면 최대 3개), 나머지 블록은 빈 문자열
+    - 소제목 바로 뒤 블록의 첫 줄은 앞 글 없이 읽혀야 한다: 그런·그러다·이어·이렇게·이런·그래서 같은 잇는 말로 시작하지 않는다
+    - 소제목 바로 앞 블록은 문장을 닫고 끝낸다(~텐데요·~는데요 같은 여운으로 끝내지 않는다)
+- highlights: 형광펜으로 칠할 핵심 구절 2~4개. 각 구절은 lines 한 줄 안에 **글자 그대로** 있는 부분(4~15자). 발언 핵심·숫자·반전 지점
 - outro_lines: 마무리 2~3문장을 줄로 끊은 목록
 - tags: 2~5개, 인물명·프로그램명 포함, # 없이"""
 
@@ -87,15 +92,17 @@ WRITER_SCHEMA: dict[str, Any] = {
             "type": "array",
             "items": {
                 "type": "object",
-                "properties": {"photo_no": {"type": "integer"}, "image_note": {"type": "string"}, "lines": LINES},
-                "required": ["photo_no", "image_note", "lines"],
+                "properties": {"photo_no": {"type": "integer"}, "image_note": {"type": "string"}, "heading": {"type": "string"},
+                               "lines": LINES},
+                "required": ["photo_no", "image_note", "heading", "lines"],
                 "additionalProperties": False,
             },
         },
         "outro_lines": LINES,
+        "highlights": {"type": "array", "items": {"type": "string"}},
         "tags": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["title_candidates", "label", "main_image_note", "intro_lines", "sections", "outro_lines", "tags"],
+    "required": ["title_candidates", "label", "main_image_note", "intro_lines", "sections", "outro_lines", "highlights", "tags"],
     "additionalProperties": False,
 }
 
@@ -150,6 +157,24 @@ def _clean_note(note: Any) -> str:
         text = m.group(1).strip()
 
 
+def _highlights(raw: Any, blocks: list[dict[str, Any]], limit: int = 4) -> list[str]:
+    """형광펜 구절: 본문 한 줄 안에 글자 그대로 있는 것만, 중복 없이 최대 limit개."""
+    lines = [ln for b in blocks if b.get("type") == "paragraph" for ln in b.get("lines") or []]
+    out: list[str] = []
+    for h in raw or []:
+        h = " ".join(str(h).split()) if isinstance(h, str) else ""
+        if 2 <= len(h) <= 20 and h not in out and any(h in ln for ln in lines):
+            out.append(h)
+    return out[:limit]
+
+
+def _mark(line: str, highlights: list[str]) -> str:
+    for h in highlights:
+        if h in line:
+            line = line.replace(h, f"=={h}==", 1)
+    return line
+
+
 def _clean_lines(lines: Any) -> list[str]:
     return [" ".join(str(x).split()) for x in (lines or []) if isinstance(x, str) and x.strip()]
 
@@ -200,6 +225,9 @@ def assemble_draft(data: dict[str, Any], material: dict[str, Any], *, date: str,
     for sec in data.get("sections") or []:
         if not isinstance(sec, dict):
             continue
+        heading = " ".join(str(sec.get("heading") or "").split()).rstrip(".")
+        if heading:
+            blocks.append({"type": "heading", "text": heading})
         slot = {"type": "image_slot", "note": _clean_note(sec.get("image_note"))}
         no = sec.get("photo_no")
         if photos:
@@ -233,6 +261,7 @@ def assemble_draft(data: dict[str, Any], material: dict[str, Any], *, date: str,
         "title_candidates": candidates,
         "label": label,
         "blocks": blocks,
+        "highlights": _highlights(data.get("highlights"), blocks),
         "tags": tags[:5],
         "model": model,
         "prompt_version": PROMPT_VERSION,
@@ -299,8 +328,10 @@ def render_markdown(draft: dict[str, Any], base_dir: str | Path | None = None) -
             out.append(f"[이미지: {b['note']}]" + (" ← 대표" if b.get("main") else ""))
         elif b["type"] == "quote":
             out.append(f"> {b['text']}")
+        elif b["type"] == "heading":
+            out.append(f"### {b['text']}")
         elif b["type"] == "paragraph":
-            out.append("  \n".join(b["lines"]))
+            out.append("  \n".join(_mark(ln, draft.get("highlights") or []) for ln in b["lines"]))
         elif b["type"] == "sources":
             out.append("참고: " + ", ".join(f"[{i['text']}]({i['url']})" for i in b["items"]))
         out.append("")

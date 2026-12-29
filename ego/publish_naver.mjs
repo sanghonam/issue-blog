@@ -1,0 +1,287 @@
+// Stage 7 — 네이버 블로그 글쓰기에 초안 1편을 사람처럼 한 글자씩 입력한다.
+//
+// 실행: stages/stage07_publish/run.py가 작업 내용을 globalThis.JOB에 넣은 작은 스크립트를 만들어
+//       `ego-browser nodejs < 그 스크립트`로 이 파일을 불러온다. (ego 스크립트는 환경변수를 못 읽음)
+// JOB = { space, profileId, mode: "save" | "schedule", actions: [...], tags: [...], schedule?, resultPath, shotDir }
+// 규칙:
+// - 붙여넣기(클립보드) 쓰지 않음. 한 글자씩 keyboard.type + 글자 사이 무작위 간격
+// - 로그인이 안 돼 있으면 멈추고 사용자에게 넘김(handOff). 자격증명은 다루지 않음
+// - mode=save: 임시저장까지만. 발행 창은 열지 않음
+// 셀렉터 근거: ego/naver_editor_notes.md
+const JOB = globalThis.JOB;
+if (!JOB) throw new Error("JOB 없음: run.py로 실행하세요");
+const fs = await import("node:fs/promises");
+
+const SEL = {
+  frame: "iframe#mainFrame",
+  title: "css:.se-documentTitle .se-text-paragraph",
+  body: "css:.se-component.se-text .se-text-paragraph",
+  imageBtn: "css:button[data-name=image]",
+  quoteBtn: 'role:button[name="인용구 추가"]',
+  saveBtn: "css:button[class^=save_btn]",
+  saveCount: "button[class^=save_count_btn]",
+  alignBtn: "css:.se-toolbar button[data-name=align-drop-down-with-justify]",
+  alignCenter: "css:button[data-name=align-drop-down-with-justify][data-value=center]",
+  formatBtn: "css:.se-toolbar button[data-name=text-format]",
+  formatTitle: "css:button[data-name=text-format][data-value=sectionTitle]",
+  boldBtn: "css:.se-toolbar button[data-name=bold]",
+  bgBtn: "css:.se-toolbar button[data-name=background-color]",
+  bgYellow: 'css:button.se-color-palette[data-color="#fff593"] >> nth=0',
+  bgNone: "css:button.se-color-palette-no-color >> nth=0",
+  dividerBtn: 'role:button[name="구분선 추가"]',
+};
+const TYPE_DELAY = [40, 160];     // 글자 사이 ms
+const SPACE_DELAY = [80, 240];    // 띄어쓰기 뒤 ms
+const LINE_PAUSE = [300, 900];    // 줄 끝 Enter 뒤 ms
+const BLOCK_PAUSE = [800, 2000];  // 블록(사진·인용구) 사이 ms
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const rnd = ([a, b]) => a + Math.random() * (b - a);
+const result = { status: "error", mode: JOB.mode, steps: 0, chars: 0, images: 0, startedAt: new Date().toISOString() };
+const save = async () => {
+  result.endedAt = new Date().toISOString();
+  await fs.writeFile(JOB.resultPath, JSON.stringify(result, null, 1), "utf8");
+};
+
+const task = await createTaskSpace(JOB.space, { profileId: JOB.profileId });
+const page = task.page("p1");
+const inFrame = (fn, arg) => (arg === undefined ? page.evaluate(fn) : page.evaluate(fn, arg));
+
+async function typeHuman(text) {
+  for (const ch of text) {
+    await page.keyboard.type(ch);
+    result.chars += 1;
+    await sleep(rnd(ch === " " ? SPACE_DELAY : TYPE_DELAY));
+  }
+}
+async function enter() {
+  await page.keyboard.press("Enter");
+  await sleep(rnd(LINE_PAUSE));
+}
+// 본문 맨 끝(마지막 칸 아래 빈 곳)을 눌러 커서를 옮긴다. 인용구·사진 설명에서 빠져나올 때도 씀
+async function goEnd() {
+  const pos = await inFrame(() => {
+    const f = document.querySelector("iframe#mainFrame");
+    const fr = f.getBoundingClientRect();
+    const last = [...f.contentDocument.querySelectorAll(".se-component")].pop();
+    last.scrollIntoView({ block: "center" });
+    const r = last.getBoundingClientRect();
+    return { x: fr.left + r.left + r.width / 2, y: fr.top + r.bottom + 30 };
+  });
+  await page.mouse.click(pos.x, pos.y, { label: "본문 끝 누르기" });
+  await sleep(400);
+}
+// 커서가 있는 줄이 가운데 정렬이 아니면 정렬 메뉴에서 가운데를 누른다 (Enter로 생긴 줄은 정렬을 물려받음)
+async function ensureCenter() {
+  const ok = await inFrame(() => {
+    const d = document.querySelector("iframe#mainFrame").contentDocument;
+    const a = d.getSelection()?.anchorNode;
+    const p = a && (a.nodeType === 3 ? a.parentElement : a).closest(".se-text-paragraph");
+    return !p || p.className.includes("align-center");
+  });
+  if (ok) return;
+  await page.click(SEL.alignBtn, { label: "정렬 열기" });
+  await page.click(SEL.alignCenter, { label: "가운데 정렬" });
+  await sleep(200);
+}
+// 형광펜: 입력 중 켜고 끄면 줄 끝에서 꺼지지 않고 다음 줄로 번진다(2026-12-29 시험).
+// 스크립트로 잡은 선택은 에디터가 인식하지 않는다. 그래서 줄을 다 치고 Enter 뒤,
+// 윗줄로 올라가 Shift+화살표로 구절을 고르고 칠한 다음 아랫줄로 돌아온다.
+async function highlightPrevLine(after, h) {
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("End");
+  for (let i = 0; i < after.length; i++) await page.keyboard.press("ArrowLeft");
+  for (let i = 0; i < h.length; i++) await page.keyboard.press("Shift+ArrowLeft");
+  await page.click(SEL.bgBtn, { label: "형광펜 열기" });
+  await page.click(SEL.bgYellow, { label: "노란 형광펜" });
+  await sleep(300);
+  await page.keyboard.press("ArrowDown");
+  await sleep(200);
+  // 도구 막대에 노란색이 남아 있으면 구분선·사진 뒤 새 칸이 통째로 칠해짐(2026-12-29 시험) → 빈 줄에서 '색상 없음'으로 되돌림
+  await page.click(SEL.bgBtn, { label: "형광펜 열기" });
+  await page.click(SEL.bgNone, { label: "형광펜 끄기" });
+  await sleep(200);
+  result.highlights = (result.highlights || 0) + 1;
+}
+async function clearBg() {
+  await page.click(SEL.bgBtn, { label: "형광펜 열기" });
+  await page.click(SEL.bgNone, { label: "형광펜 끄기" });
+  await sleep(200);
+}
+// 다 친 뒤: 칠하면 안 되는 줄에 형광펜이 있으면 그 줄을 키보드로 골라 색을 지운다
+async function cleanupHighlights(expected) {
+  result.cleaned = [];
+  for (let round = 0; round < 30; round++) {
+    const pos = await inFrame((exp) => {
+      const f = document.querySelector("iframe#mainFrame");
+      const d = f.contentDocument;
+      const bad = [...d.querySelectorAll(".se-component.se-text .se-text-paragraph")].find((p) =>
+        p.querySelector(".se-highlight") && p.innerText.trim() &&
+        [...p.querySelectorAll(".se-highlight")].some((h) => !exp.includes(h.innerText.trim())));
+      if (!bad) return null;
+      bad.scrollIntoView({ block: "center" });
+      const fr = f.getBoundingClientRect(), r = bad.getBoundingClientRect();
+      return { x: fr.left + r.left + r.width / 2, y: fr.top + r.top + r.height / 2, text: bad.innerText.trim().slice(0, 30) };
+    }, expected);
+    if (!pos) break;
+    await page.mouse.click(pos.x, pos.y, { label: "잘못 칠해진 줄 누르기" });
+    await page.keyboard.press("End");
+    await page.keyboard.press("Shift+Home");
+    await clearBg();
+    result.cleaned.push(pos.text);
+  }
+}
+const countOglink = () => inFrame(() => document.querySelector("iframe#mainFrame").contentDocument.querySelectorAll(".se-component.se-oglink").length);
+const lastKind = () => inFrame(() => {
+  const c = [...document.querySelector("iframe#mainFrame").contentDocument.querySelectorAll(".se-component")].pop();
+  return c ? (c.className.match(/se-(text|image|quotation|documentTitle)\b/) || [])[1] : null;
+});
+
+try {
+  await page.goto("https://blog.naver.com/GoBlogWrite.naver");
+  const url = await page.url();
+  if (/nid\.naver\.com|login/i.test(url)) {
+    result.status = "login_required";
+    result.url = url;
+    await save();
+    await task.handOff();
+    console.log("LOGIN_REQUIRED");
+  } else {
+    result.blogUrl = url.split("?")[0];
+    await page.waitForFunction(() => !!document.querySelector("iframe#mainFrame")?.contentDocument?.querySelector(".se-documentTitle"),
+      undefined, { timeout: 30000 });
+    // "작성 중인 글이 있습니다" 팝업 → 이어쓰지 않음(취소)
+    await sleep(1500);
+    result.popup = await inFrame(() => {
+      const d = document.querySelector("iframe#mainFrame").contentDocument;
+      const p = [...d.querySelectorAll(".se-popup")].find((e) => e.getBoundingClientRect().height > 0);
+      if (!p) return null;
+      const text = p.innerText.trim().slice(0, 80);
+      const btn = p.querySelector(".se-popup-button-cancel") || [...p.querySelectorAll("button")].find((b) => /취소|아니|닫기/.test(b.innerText));
+      btn?.click();
+      return { text, closed: !!btn };
+    });
+    if (result.popup) await sleep(800);
+    result.saveCountBefore = await inFrame((s) => document.querySelector("iframe#mainFrame").contentDocument.querySelector(s)?.innerText.trim(), SEL.saveCount);
+
+    for (const a of JOB.actions) {
+      if (a.op === "title") {
+        await page.click(SEL.title, { label: "제목 칸 누르기" });
+        await typeHuman(a.text);
+        await page.click(SEL.body, { label: "본문 칸 누르기" });
+        await ensureCenter();
+      } else if (a.op === "heading") {
+        if ((await lastKind()) !== "text") await goEnd();
+        await page.click(SEL.formatBtn, { label: "글 서식 열기" });
+        await page.click(SEL.formatTitle, { label: "소제목 고르기" });
+        await ensureCenter();
+        await page.click(SEL.boldBtn, { label: "굵게 켜기" });
+        await typeHuman(a.text);
+        await page.click(SEL.boldBtn, { label: "굵게 끄기" });
+        await enter();
+        if (a.blank_after) await enter();  // 소제목 아래 빈 줄 (사용자: 소제목이 구분되게)
+        await ensureCenter();
+      } else if (a.op === "divider") {
+        await page.click(SEL.dividerBtn, { label: "구분선 넣기" });
+        await sleep(600);
+        await goEnd();
+        await ensureCenter();
+      } else if (a.op === "text") {
+        if ((await lastKind()) !== "text") await goEnd();
+        await ensureCenter();
+        if (result.highlights) await clearBg();  // 새 칸이 앞의 노란색을 물려받지 않게
+        for (const segs of a.lines) {
+          const line = segs.map(([t]) => t).join("");
+          const hasUrl = /https?:\/\//.test(line);
+          const cards = hasUrl ? await countOglink() : 0;
+          for (const [t] of segs) await typeHuman(t);
+          await enter();
+          // 칠할 구절: 뒤쪽부터 (앞 구절 위치가 안 바뀌게)
+          for (let k = segs.length - 1; k >= 0; k--) {
+            if (!segs[k][1]) continue;
+            const after = segs.slice(k + 1).map(([t]) => t).join("");
+            await highlightPrevLine(after, segs[k][0]);
+          }
+          if (hasUrl) {
+            // 네이버가 주소를 링크 카드로 바꾸는 동안 기다렸다가 맨 끝으로 (안 기다리면 다음 줄이 카드 앞뒤로 쪼개짐)
+            await page.waitForFunction((n) => document.querySelector("iframe#mainFrame").contentDocument
+              .querySelectorAll(".se-component.se-oglink").length > n, cards, { timeout: 10000 }).catch(() => {});
+            await sleep(1000);
+            await goEnd();
+            await ensureCenter();
+          }
+        }
+      } else if (a.op === "quote") {
+        await page.click(SEL.quoteBtn, { label: "인용구 넣기" });
+        await sleep(800);
+        await typeHuman(a.text);
+        await goEnd();
+        await ensureCenter();
+      } else if (a.op === "image") {
+        const chooserP = page.waitForFileChooser({ timeout: 15000 });
+        await page.click(SEL.imageBtn, { label: "사진 추가 누르기" });
+        const chooser = await chooserP;
+        const before = await inFrame(() => document.querySelector("iframe#mainFrame").contentDocument.querySelectorAll(".se-component.se-image").length);
+        await chooser.setFiles(a.file);
+        await page.waitForFunction((n) => {
+          const imgs = document.querySelector("iframe#mainFrame").contentDocument.querySelectorAll(".se-component.se-image img");
+          return imgs.length > n && [...imgs].every((i) => i.complete && i.naturalWidth > 0);
+        }, before, { timeout: 60000 });
+        result.images += 1;
+        if (a.caption) {
+          await page.click("css:.se-component.se-image img >> nth=-1", { label: "올린 사진 누르기" });
+          await page.waitForFunction(() => {
+            const caps = document.querySelector("iframe#mainFrame").contentDocument.querySelectorAll(".se-component.se-image .se-caption");
+            const c = caps[caps.length - 1];
+            return c && c.getBoundingClientRect().height > 0;
+          }, undefined, { timeout: 5000 });
+          await page.click("css:.se-component.se-image .se-caption .se-text-paragraph >> nth=-1", { label: "사진 설명 칸 누르기" });
+          await typeHuman(a.caption);
+        }
+        await goEnd();
+        await ensureCenter();
+      }
+      result.steps += 1;
+      await sleep(rnd(BLOCK_PAUSE));
+    }
+
+    const expected = JOB.actions.filter((x) => x.op === "text").flatMap((x) => x.lines.flatMap((l) => l.filter(([, h]) => h).map(([t]) => t.trim())));
+    if (expected.length) await cleanupHighlights(expected);
+    result.check = await inFrame(() => {
+      const d = document.querySelector("iframe#mainFrame").contentDocument;
+      const comps = [...d.querySelectorAll(".se-component")];
+      return {
+        title: d.querySelector(".se-documentTitle")?.innerText.trim(),
+        kinds: comps.slice(1).map((c) => (c.className.match(/se-(text|image|quotation|oglink|sectionTitle|horizontalLine)\b/) || [])[1] || "?"),
+        notCenter: [...d.querySelectorAll(".se-component.se-text .se-text-paragraph, .se-component.se-sectionTitle .se-text-paragraph")]
+          .filter((p) => p.innerText.trim() && !p.className.includes("align-center")).map((p) => p.innerText.trim().slice(0, 20)),
+        marks: [...d.querySelectorAll(".se-highlight")].map((e) => e.innerText.trim()),
+        headings: [...d.querySelectorAll(".se-component.se-sectionTitle")].map((e) => ({ text: e.innerText.trim(), bold: !!e.querySelector("b") })),
+        boldBody: [...d.querySelectorAll(".se-component.se-text b")].map((e) => e.innerText.trim().slice(0, 20)),
+        captions: [...d.querySelectorAll(".se-component.se-image .se-caption")].map((c) => c.innerText.trim()),
+      };
+    });
+
+    if (JOB.mode === "save") {
+      await page.click(SEL.saveBtn, { label: "임시저장 누르기" });
+      await page.waitForFunction((arg) => {
+        const t = document.querySelector("iframe#mainFrame").contentDocument.querySelector(arg.s)?.innerText.trim();
+        return t && t !== arg.before;
+      }, { s: SEL.saveCount, before: result.saveCountBefore }, { timeout: 15000 }).catch(() => {});
+      result.saveCountAfter = await inFrame((s) => document.querySelector("iframe#mainFrame").contentDocument.querySelector(s)?.innerText.trim(), SEL.saveCount);
+      result.status = result.saveCountAfter && result.saveCountAfter !== result.saveCountBefore ? "saved" : "save_unconfirmed";
+    } else {
+      result.status = "typed";  // 예약 발행은 Step 4
+    }
+    await page.screenshot({ path: `${JOB.shotDir}/after.png` });
+    await save();
+    await task.finish({ keep: [] });
+    console.log("RESULT", result.status);
+  }
+} catch (e) {
+  result.error = String(e && e.message || e).slice(0, 500);
+  try { await page.screenshot({ path: `${JOB.shotDir}/error.png` }); } catch {}
+  await save();
+  console.log("ERROR", result.error);
+  // 실패 시 화면은 사용자가 볼 수 있게 남겨 둠
+}

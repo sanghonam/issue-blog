@@ -38,6 +38,10 @@ _BANNED = re.compile(r"안녕하세요|여러분|이웃\s*추가|서로이웃|�
                      r"오늘은\s.*(소개|알아보)|블로그\s*(주인|운영)")
 
 
+_LINK_START = re.compile(r"^(그런|그러|그래서|그렇게|그리고|이어|이렇게|이런|이처럼|또한?\s)")
+_OPEN_END = re.compile(r"(텐데요|는데요|인데요|건데요)$")
+
+
 def _item(id_: str, grade: str, reason: str, block: int | None = None) -> dict[str, Any]:
     return {"id": id_, "grade": grade, "reason": reason, "block": block}
 
@@ -185,6 +189,29 @@ def body_check(draft: dict[str, Any], material: dict[str, Any]) -> dict[str, Any
                 if key in seen:
                     items.append(_item("B-9", "W", f"같은 줄 반복: {ln}", k))
                 seen.setdefault(key, k)
+
+    # B-9b 표현 되풀이: 세 어절이 같은 표현이 다른 문단에 또 나옴 (따옴표 발언 밖, 2026-12-29 '돌연 눈물을 보이며' 두 번)
+    first: dict[str, int] = {}
+    for k, b in paras:
+        words = _outside_quotes(" ".join(b.get("lines") or [])).split()
+        grams = {" ".join(words[i:i + 3]) for i in range(len(words) - 2)}
+        hit = next((g for g in sorted(grams) if len(g.replace(" ", "")) >= 6 and first.get(g, k) != k), None)
+        if hit:
+            items.append(_item("B-9b", "W", f"앞 문단과 같은 표현 반복: '{hit}'", k))
+        for g in grams:
+            first.setdefault(g, k)
+
+    # B-9c 소제목 앞뒤: 소제목 뒤 첫 문단이 잇는 말로 시작하거나, 소제목 앞 문단이 여운(~텐데요)으로 끝남 (2026-12-29 사용자 지적)
+    blocks = draft.get("blocks") or []
+    for h, hb in enumerate(blocks):
+        if hb.get("type") != "heading":
+            continue
+        nxt = next(((k, b) for k, b in paras if k > h), None)
+        prv = next(((k, b) for k, b in reversed(paras) if k < h), None)
+        if nxt and _LINK_START.match((nxt[1].get("lines") or [""])[0].strip()):
+            items.append(_item("B-9c", "W", f"소제목 '{hb.get('text')}' 뒤 첫 줄이 앞 글에 기댐: {nxt[1]['lines'][0]}", nxt[0]))
+        if prv and _OPEN_END.search(((prv[1].get("lines") or [""])[-1]).strip()):
+            items.append(_item("B-9c", "W", f"소제목 '{hb.get('text')}' 앞 문단이 여운으로 끝남: {prv[1]['lines'][-1]}", prv[0]))
 
     # B-10 태그
     tags = [norm_quote(t) for t in draft.get("tags") or []]

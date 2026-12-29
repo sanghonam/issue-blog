@@ -1,0 +1,56 @@
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from stages.stage07_publish import run  # noqa: E402
+
+
+def test_build_actions_order(tmp_path):
+    img = tmp_path / "a.jpg"
+    img.write_bytes(b"x")
+    draft = {"title": "제목", "blocks": [
+        {"type": "image_slot", "file": str(img), "credit": "사진=TV리포트", "main": True},
+        {"type": "quote", "text": "인용"},
+        {"type": "paragraph", "lines": ["첫 줄", "", "둘째 줄"]},
+        {"type": "paragraph", "lines": ["다음 문단"]},
+        {"type": "image_slot", "file": str(tmp_path / "없음.jpg"), "credit": "사진=X"},
+        {"type": "sources", "items": [{"text": "기사", "url": "https://n.news.naver.com/a"}]},
+    ]}
+    acts = run.build_actions(draft)
+    assert [a["op"] for a in acts] == ["title", "image", "quote", "text"]  # 출처 링크는 넣지 않음
+    assert acts[1]["caption"] == "사진=TV리포트" and "\\" not in acts[1]["file"]
+    assert acts[3]["lines"] == [[["첫 줄", False]], [["둘째 줄", False]], [], [["다음 문단", False]]]  # 빈 줄 정리, 문단 사이 빈 줄 하나
+
+
+def test_heading_and_highlight_once():
+    draft = {"title": "t", "highlights": ["손톱", "없는 구절"], "blocks": [
+        {"type": "heading", "text": "눈물의 이유"},
+        {"type": "paragraph", "lines": ["지금도 손톱이 없다고", "손톱 이야기"]},
+    ]}
+    acts = run.build_actions(draft)
+    assert acts[1] == {"op": "heading", "text": "눈물의 이유", "blank_after": True}
+    assert acts[2]["lines"][0] == [["지금도 ", False], ["손톱", True], ["이 없다고", False]]
+    assert acts[2]["lines"][1] == [["손톱 이야기", False]]  # 같은 구절은 한 번만
+
+
+def test_runner_has_job(tmp_path):
+    p = tmp_path / "r.mjs"
+    run.write_runner({"space": "s", "actions": [{"op": "title", "text": "한글"}]}, p)
+    s = p.read_text(encoding="utf-8")
+    assert s.startswith("globalThis.JOB = {") and "한글" in s and "publish_naver.mjs" in s
+
+
+def test_quote_highlight_spans_lines():
+    got = run.mark_lines(['이효리는 "예전에 큰', '사고가 있었다"고 했습니다'], [], set())
+    assert got[0] == [["이효리는 ", False], ['"예전에 큰', True]]
+    assert got[1] == [['사고가 있었다"', True], ["고 했습니다", False]]
+
+
+def test_chunks_break_at_sentence_end():
+    lines = ["결승에 오른 두 사람은", "모두 실력파였습니다", "그런데 이효리의 눈에", "눈물이 맺혔습니다", "왜였을까요"]
+    assert run.chunk_lines(lines) == [lines[:2], lines[2:]]  # 한 줄 꼬리는 앞 묶음에 붙음
+    draft = {"title": "t", "blocks": [{"type": "heading", "text": "소제목"}, {"type": "paragraph", "lines": lines}]}
+    acts = run.build_actions(draft)
+    assert [len(x) for x in acts[2]["lines"]] == [1, 1, 0, 1, 1, 1]

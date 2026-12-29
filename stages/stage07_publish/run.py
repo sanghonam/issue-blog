@@ -1,0 +1,249 @@
+# -*- coding: utf-8 -*-
+"""Stage 07 publish 실행 진입점 — 초안 1편을 네이버 글쓰기에 한 글자씩 입력.
+
+사용법:
+    python stages/stage07_publish/run.py --date 2026-12-29 --only i04 --account main            # 임시저장까지
+    python stages/stage07_publish/run.py --date 2026-12-29 --only i04 --account main --dry-run  # 입력 순서만 출력
+
+흐름: drafts/{NN}_{id}.json → 입력 순서(actions) → ego/publish_naver.mjs(ego-browser) → publish/{account}.json 기록
+- 계정: publish_accounts.yaml (커밋 안 함). 계정 하나 = ego lite 프로필 하나
+- 같은 계정에 이미 저장·예약된 이슈는 다시 하지 않음 (--force로 무시)
+
+종료 코드: 0 = 저장됨, 1 = 로그인 필요, 2 = 입력 없음·설정 오류·실패
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from common.config import KST, load_config, resolve_date  # noqa: E402
+from stages.stage05_render.checks import sentences  # noqa: E402
+from stages.stage07_publish.accounts import AccountError, load_accounts  # noqa: E402
+
+PUBLISH_JS = ROOT / "ego" / "publish_naver.mjs"
+DONE = {"saved", "scheduled"}
+
+
+QUOTE_CHARS = '"“”'
+CHUNK_MIN_LINES = 2  # 이 줄 수 이상 쌓이고 문장이 끝나면 빈 줄 (2026-12-29 사용자: 다닥다닥 붙어 안 읽힘)
+
+
+def chunk_lines(lines: list[str]) -> list[list[str]]:
+    """문단 줄 → 읽기 단위 묶음. 문장이 끝나는 곳에서, 묶음이 2줄 이상이면 끊는다."""
+    out: list[list[str]] = []
+    cur: list[str] = []
+    for sent in sentences(lines):
+        cur.extend(sent)
+        if len(cur) >= CHUNK_MIN_LINES:
+            out.append(cur)
+            cur = []
+    if cur:
+        if out and len(cur) == 1 and len(out[-1]) < 4:
+            out[-1].extend(cur)  # 한 줄짜리 꼬리는 앞 묶음에 붙임
+        else:
+            out.append(cur)
+    return out
+
+
+def _segments(line: str, mask: list[bool]) -> list[list[Any]]:
+    segs: list[list[Any]] = []
+    for ch, m in zip(line, mask):
+        if segs and segs[-1][1] == m:
+            segs[-1][0] += ch
+        else:
+            segs.append([ch, m])
+    # 칠한 구간 앞뒤 띄어쓰기는 칠하지 않음
+    out: list[list[Any]] = []
+    for t, m in segs:
+        if m and t.strip() != t:
+            lead, core = t[: len(t) - len(t.lstrip())], t.strip()
+            trail = t[len(lead) + len(core):]
+            out += [x for x in ([lead, False], [core, True], [trail, False]) if x[0]]
+        else:
+            out.append([t, m])
+    merged: list[list[Any]] = []
+    for t, m in out:
+        if merged and merged[-1][1] == m:
+            merged[-1][0] += t
+        else:
+            merged.append([t, m])
+    return merged
+
+
+def mark_lines(lines: list[str], phrases: list[str], used: set[str]) -> list[list[list[Any]]]:
+    """문단 줄마다 [[글자, 형광펜 여부], ...].
+    칠하는 곳: 큰따옴표 발언(따옴표 포함, 줄을 넘어가도 이어서) + 형광펜 구절(글 전체에서 처음 한 번)."""
+    out = []
+    in_q = False
+    for line in lines:
+        mask = [False] * len(line)
+        for i, ch in enumerate(line):
+            if ch in QUOTE_CHARS:
+                mask[i] = True
+                in_q = not in_q
+            elif in_q:
+                mask[i] = True
+        for h in phrases:
+            if h not in used and h in line:
+                i = line.index(h)
+                mask[i:i + len(h)] = [True] * len(h)
+                used.add(h)
+        out.append(_segments(line, mask))
+    return out
+
+
+def split_highlights(line: str, phrases: list[str], used: set[str]) -> list[list[Any]]:
+    return mark_lines([line], phrases, used)[0]
+
+
+def build_actions(draft: dict[str, Any]) -> list[dict[str, Any]]:
+    """초안 → 글쓰기 입력 순서.
+    - text의 lines는 줄마다 [[글자, 형광펜 여부], ...] (빈 줄은 [])
+    - 문단 안은 읽기 단위(문장 끝, 2줄 이상)마다 빈 줄, 문단 사이도 빈 줄
+    - 소제목 앞뒤는 빈 줄로 띄움, 마무리 앞 구분선 1개
+    - 맨 끝 출처 링크는 넣지 않음(사진 출처는 사진 설명 칸)"""
+    acts: list[dict[str, Any]] = [{"op": "title", "text": draft["title"]}]
+    phrases = [h for h in draft.get("highlights") or [] if isinstance(h, str) and h.strip()]
+    used: set[str] = set()
+    for b in draft.get("blocks") or []:
+        t = b.get("type")
+        if t == "heading":
+            if str(b.get("text") or "").strip():
+                if acts[-1]["op"] == "text" and acts[-1]["lines"] and acts[-1]["lines"][-1] != []:
+                    acts[-1]["lines"].append([])
+                acts.append({"op": "heading", "text": b["text"].strip(), "blank_after": True})
+            continue
+        if t == "paragraph":
+            lines = [ln for ln in (b.get("lines") or []) if str(ln).strip()]
+            if not lines:
+                continue
+            if b.get("role") == "outro":
+                acts.append({"op": "divider"})  # 마무리 앞 구분선 1개 (본문 규칙 §5)
+            marked = mark_lines(lines, phrases, used)
+            segs: list[Any] = []
+            k = 0
+            for chunk in chunk_lines(lines):
+                if segs:
+                    segs.append([])
+                segs.extend(marked[k:k + len(chunk)])
+                k += len(chunk)
+            if acts[-1]["op"] == "text":
+                acts[-1]["lines"].append([])
+                acts[-1]["lines"].extend(segs)
+            else:
+                acts.append({"op": "text", "lines": segs})
+        elif t == "image_slot":
+            if b.get("file") and Path(b["file"]).is_file():
+                acts.append({"op": "image", "file": str(b["file"]).replace("\\", "/"), "caption": b.get("credit") or ""})
+        elif t == "quote":
+            if str(b.get("text") or "").strip():
+                acts.append({"op": "quote", "text": b["text"].strip()})
+        # sources(참고 기사·블로그 링크)는 글에 넣지 않는다 (2026-12-29 사용자 결정). 초안 파일에는 기록으로 남음
+        # 사진 출처는 사진 설명 칸에 따로 들어감
+    return acts
+
+
+def find_draft(drafts_dir: Path, issue_id: str) -> Path | None:
+    hits = sorted(drafts_dir.glob(f"*_{issue_id}.json"))
+    return hits[0] if hits else None
+
+
+def load_log(path: Path) -> dict[str, Any]:
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"posts": {}}
+
+
+def write_runner(job: dict[str, Any], path: Path) -> None:
+    js = PUBLISH_JS.as_posix()
+    path.write_text(f"globalThis.JOB = {json.dumps(job, ensure_ascii=False)};\nawait import('file:///{js}');\n", encoding="utf-8")
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="stage07_publish", description="초안 1편을 네이버 글쓰기에 입력(임시저장)")
+    p.add_argument("--date", default="today")
+    p.add_argument("--only", required=True, help="이슈 id (예: i04)")
+    p.add_argument("--account", required=True, help="publish_accounts.yaml의 계정 별명")
+    p.add_argument("--mode", default="save", choices=["save"], help="save=임시저장까지 (예약은 Step 4)")
+    p.add_argument("--drafts-dir", default=None, help="기본: out/{date}/drafts")
+    p.add_argument("--out-dir", default=None)
+    p.add_argument("--accounts", default=None)
+    p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--force", action="store_true")
+    args = p.parse_args(argv)
+
+    config = load_config()
+    date_iso = resolve_date(args.date).iso_date
+    out_dir = (Path(args.out_dir) if args.out_dir else config.root / "out") / date_iso
+    drafts_dir = Path(args.drafts_dir) if args.drafts_dir else out_dir / "drafts"
+    draft_path = find_draft(drafts_dir, args.only)
+    if not draft_path:
+        print(f"[stage07] 초안 없음: {drafts_dir}/*_{args.only}.json", file=sys.stderr)
+        return 2
+    draft = json.loads(draft_path.read_text(encoding="utf-8"))
+    actions = build_actions(draft)
+    if args.dry_run:
+        print(json.dumps(actions, ensure_ascii=False, indent=1))
+        return 0
+
+    try:
+        accounts = {a["name"]: a for a in load_accounts(args.accounts, (config.settings.get("publish") or {}))}
+    except AccountError as e:
+        print(f"[stage07] {e}", file=sys.stderr)
+        return 2
+    acc = accounts.get(args.account)
+    if not acc:
+        print(f"[stage07] 계정 없음: {args.account} (있는 계정: {', '.join(accounts)})", file=sys.stderr)
+        return 2
+
+    pub_dir = out_dir / "publish"
+    pub_dir.mkdir(parents=True, exist_ok=True)
+    log_path = pub_dir / f"{acc['name']}.json"
+    log = load_log(log_path)
+    prev = log["posts"].get(args.only)
+    if prev and prev.get("status") in DONE and not args.force:
+        print(f"[stage07] 이미 {prev['status']}: {acc['name']} {args.only} — 건너뜀 (--force로 다시)")
+        return 0
+
+    ego = shutil.which("ego-browser")
+    if not ego:
+        print("[stage07] ego-browser 없음", file=sys.stderr)
+        return 2
+    stamp = datetime.now(KST).strftime("%H%M%S")
+    shot_dir = pub_dir / f"{acc['name']}_{args.only}_{stamp}"
+    shot_dir.mkdir(parents=True, exist_ok=True)
+    result_path = shot_dir / "result.json"
+    job = {"space": f"issue-blog-{acc['name']}-{date_iso}-{args.only}-{stamp}", "profileId": acc["ego_profile"],
+           "mode": args.mode, "actions": actions, "tags": draft.get("tags") or [],
+           "resultPath": result_path.as_posix(), "shotDir": shot_dir.as_posix()}
+    runner = shot_dir / "runner.mjs"
+    write_runner(job, runner)
+    n_chars = sum(len(a.get("text", "")) + sum(len(t) for ln in a.get("lines", []) for t, _ in ln) for a in actions)
+    print(f"[stage07] {acc['name']} {args.only} 입력 시작: 블록 {len(actions)}개, 약 {n_chars}자")
+    with runner.open("rb") as f:
+        proc = subprocess.run([ego, "nodejs"], stdin=f, capture_output=True, timeout=1800)
+    out = proc.stdout.decode("utf-8", "replace")
+    (shot_dir / "ego.log").write_text(out + proc.stderr.decode("utf-8", "replace"), encoding="utf-8")
+    res = json.loads(result_path.read_text(encoding="utf-8")) if result_path.is_file() else {"status": "error", "error": out[-500:]}
+    log["posts"][args.only] = {"status": res.get("status"), "title": draft.get("title"), "draft": draft_path.name,
+                               "at": datetime.now(KST).isoformat(timespec="seconds"), "blog": res.get("blogUrl"),
+                               "chars": res.get("chars"), "images": res.get("images"), "check": res.get("check"),
+                               "error": res.get("error"), "dir": shot_dir.name}
+    log_path.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"[stage07] 결과: {res.get('status')} (글자 {res.get('chars')}, 사진 {res.get('images')}) → {log_path}")
+    if res.get("status") == "login_required":
+        print("[stage07] 이 프로필은 네이버 로그인이 필요합니다. ego lite에서 직접 로그인한 뒤 다시 실행하세요.")
+        return 1
+    return 0 if res.get("status") == "saved" else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
