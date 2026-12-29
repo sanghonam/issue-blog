@@ -50,7 +50,7 @@ stages/stage03_cluster/
 
 > 진행표 (끝난 STEP만 `[x]`, 체크 전에 검증 명령 실제 실행):
 > - [x] Step 0. 규칙 변경 기록·STEP 작성 — `docs(stage03): 묶기 규칙 보강(인물 2명·인물+작품) 기록·STEP 작성`
-> - [ ] Step 1. 묶기 로직 — `feat(stage03): Step 1 엣지 규칙·Union-Find·클러스터 요약`
+> - [x] Step 1. 묶기 로직 — `feat(stage03): Step 1 엣지 규칙·Union-Find·클러스터 요약`
 > - [ ] Step 2. `run.py` CLI + 실데이터 스모크 — `feat(stage03): Step 2 run CLI·cluster_report`
 
 ### Step 0. 규칙 변경 기록·STEP 작성
@@ -72,8 +72,8 @@ stages/stage03_cluster/
   - 정렬(글 수 → best_rank → 이른 시각)과 `c01…` id 부여
 - **검증**: `python -m pytest stages/stage03_cluster/tests -q`
 - **완료 조건**:
-  - [ ] 규칙 5개 각각·시간창 밖·작품만 겹침(미연결)·전이 연결·정렬/id 테스트 통과
-  - [ ] 12-29 사례 재현 테스트: 같은 인물 2명·다른 분류 → 묶임 / 같은 인물·다른 분류·다른 작품 → 분리
+  - [x] 규칙 5개 각각·시간창 밖·작품만 겹침(미연결)·전이 연결·정렬/id 테스트 통과
+  - [x] 12-29 사례 재현 테스트: 같은 인물 2명·다른 분류 → 묶임 / 같은 인물·다른 분류·다른 작품 → 분리
 - **커밋**: `feat(stage03): Step 1 엣지 규칙·Union-Find·클러스터 요약`
 
 ### Step 2. `run.py` CLI + 실데이터 스모크
