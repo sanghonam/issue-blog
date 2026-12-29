@@ -176,13 +176,18 @@ def is_person_photo(person: tuple[str, str], scene: dict[str, Any]) -> bool:
             and scene.get("kind") in PERSON_KINDS)
 
 
-def subject_check(person: tuple[str, str], subject: str, main: str, accounts: Accounts) -> tuple[str, str]:
+EMPTY_SUBJECT = {"", '""', "''", "빈 문자열", "없음", "알 수 없음", "불명", "none", "null"}
+
+
+def subject_check(person: tuple[str, str], subject: str, names: list[str], accounts: Accounts) -> tuple[str, str]:
     """설명 글(기사 제목)의 주인공이 다른 사람이면 탈락. 예: "이효리의 두 얼굴 그려낸 최민석…" → 최민석 기사 → 이효리 편에 안 씀.
-    (2026-12-29 사용자 결정: 주인공이 다르면 쓰지 않는다. 이름이 들어 있다는 이유만으로 최민석 사진이 통과했었다)"""
-    if not subject.strip():
+    (2026-12-29 사용자 결정: 주인공이 다르면 쓰지 않는다. 이름이 들어 있다는 이유만으로 최민석 사진이 통과했었다)
+    (이슈에 나오는 인물이면 괜찮다 — 송혜교 편의 수지, 공효진 편의 김고은. 2026-12-29 수정)"""
+    if subject.strip().strip("()").lower() in EMPTY_SUBJECT:
         return person
-    if any(norm_name(n) in norm_name(subject) or norm_name(subject) in norm_name(n) for n in names_of(main, accounts)):
-        return ("caption", f"설명 글의 주인공이 '{main}'")
+    for name in names:
+        if any(norm_name(n) in norm_name(subject) or norm_name(subject) in norm_name(n) for n in names_of(name, accounts) if n):
+            return ("caption", f"설명 글의 주인공이 '{name}'")
     return ("fail", f"설명 글의 주인공이 '{subject}'(다른 사람)라 쓰지 않음")
 
 
@@ -287,6 +292,7 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
     """cache: 같은 사진·같은 질문의 모델 판정을 다시 부르지 않도록 (추가 검색 회차마다 전체 재검수할 때).
     workers: 모델을 동시에 부르는 수."""
     main = (issue.get("headline_people") or issue.get("people") or [""])[0]
+    issue_names = list(dict.fromkeys([*(issue.get("headline_people") or []), *(issue.get("people") or [])])) or [main]
     program = (issue.get("works") or [None])[0]
     notes = slot_notes(draft)
     cache = {} if cache is None else cache
@@ -323,7 +329,7 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
             if person[0] == "unknown" and text_has_name(scene.get("visible_text") or "", main, accounts):
                 person = ("pass", f"사진 속 글자에 '{main}' 있음")
             elif person[0] == "caption":  # 제목에 이름이 '들어 있는지'가 아니라 제목의 '주인공'이 누구인지 (2026-12-29)
-                person = subject_check(person, scene.get("title_subject") or "", main, accounts)
+                person = subject_check(person, scene.get("title_subject") or "", issue_names, accounts)
             grade, reasons = decide(person, scene, c.get("slot"), person_photos)
         use = "인물" if grade == "P" and scene.get("scene_match") == "아님" else "장면"
         out.append(dict(c, review={"grade": grade, "pass": grade == "P", "person": person[0], "note": note,

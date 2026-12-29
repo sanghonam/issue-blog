@@ -28,6 +28,7 @@ if str(ROOT) not in sys.path:
 
 from common.config import resolve_date  # noqa: E402
 from common.jsonl import write_json  # noqa: E402
+from stages.stage06_images import query_plan as qp  # noqa: E402
 from stages.stage06_images import search as se  # noqa: E402
 from stages.stage06_images.review import review_candidates  # noqa: E402
 from stages.stage06_images.store import ImageStore, load_accounts, norm_name  # noqa: E402
@@ -45,10 +46,11 @@ ArticleFn = Callable[[dict[str, Any], Path], list[dict[str, Any]]]
 
 
 def run_round(iid: str, issue: dict[str, Any], round_no: int, used: set[str], work: Path, date_iso: str,
-              script_fn: ScriptFn, stages: tuple[int, ...] | None = None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+              script_fn: ScriptFn, stages: tuple[int, ...] | None = None,
+              plan: dict[str, Any] | None = None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     queries, seen = [], set(used)
     for st in stages or (round_no,):
-        for q in se.issue_queries(issue, st):
+        for q in (qp.stage_queries(plan, st) if plan else se.issue_queries(issue, st)):
             if norm_name(q["q"]) not in seen:
                 seen.add(norm_name(q["q"]))
                 queries.append(q)
@@ -78,6 +80,15 @@ def run_round(iid: str, issue: dict[str, Any], round_no: int, used: set[str], wo
     return raw.get("queries") or [], {"queries": [q["q"] for q in queries], "rc": rc}
 
 
+def load_plan(path: Path) -> dict[str, Any] | None:
+    """같은 날 다시 돌릴 때 검색어가 바뀌지 않게 저장한 계획을 다시 쓴다 (프롬프트가 바뀌면 새로)."""
+    try:
+        plan = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return plan if isinstance(plan, dict) and plan.get("version") == qp.PROMPT_VERSION else None
+
+
 def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageStore, accounts: Any,
                   call_fn: Callable[..., Any], model: str, script_fn: ScriptFn, article_fn: ArticleFn,
                   target: int = TARGET) -> dict[str, Any]:
@@ -95,9 +106,17 @@ def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageSt
                                           "pages": art, "error": None}]
     used: set[str] = set()
     rounds, reviewed, cost = [], [], 0.0
+    plan = load_plan(work / f"{iid}_query_plan.json")
+    if plan is None:
+        plan, c = qp.plan_queries(issue, call_fn, model)
+        cost += c
+        if plan is not None:
+            write_json(work / f"{iid}_query_plan.json", plan)
+    print(f"{iid}: 사진 계획 — " + (f"{plan['kind']}, 장면 " + " / ".join(x['desc'] for x in plan['scenes'])
+                                  if plan else "모델 실패, 기존 검색어 방식"))
     cache: dict[str, Any] = {}  # 회차마다 전체 재검수하되, 이미 판정한 사진은 모델을 다시 부르지 않음
     for r, stages in enumerate(ROUND_GROUPS, start=1):
-        new_q, info = run_round(iid, issue, r, used, work, date_iso, script_fn, stages)
+        new_q, info = run_round(iid, issue, r, used, work, date_iso, script_fn, stages, plan)
         all_queries += new_q
         cands = se.register({"queries": all_queries}, issue, store, keep)
         reviewed, c = review_candidates(cands, {}, issue, accounts, call_fn, model, cache=cache)
@@ -113,7 +132,7 @@ def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageSt
     passed = [x for x in reviewed if x["review"]["grade"] == "P"]
     warn = None if len(passed) >= MIN_OK else f"사진 부족: 통과 {len(passed)}장 (최소 {MIN_OK})"
     doc = {"date": date_iso, "issue_id": iid, "target": target, "passed": len(passed), "warning": warn,
-           "rounds": rounds, "review": {"model": model, "cost_usd": round(cost, 6)}, "candidates": reviewed}
+           "query_plan": plan, "rounds": rounds, "review": {"model": model, "cost_usd": round(cost, 6)}, "candidates": reviewed}
     write_json(work / f"{iid}_photos.json", doc)
     se.contact_sheet(reviewed, work / f"{iid}_sheet.jpg")
     se.contact_sheet(passed, work / f"{iid}_passed.jpg")

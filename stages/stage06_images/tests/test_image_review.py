@@ -273,3 +273,12 @@ def test_duplicate_groups_merge_overlaps():
                          duration_ms=1, error=None, raw={})
     r = rv.duplicate_groups([{"file": f"{k}.jpg"} for k in range(6)], fn, "m")
     assert r["groups"] == [[1, 2, 3, 4], [5, 6]]
+
+
+def test_subject_check_accepts_other_issue_people_and_empty_words():
+    acc = rv.Accounts([]) if hasattr(rv, "Accounts") else {}
+    base = ("caption", "c")
+    assert rv.subject_check(base, "수지", ["송혜교", "수지"], acc)[0] == "caption"  # 이슈에 나오는 인물
+    assert rv.subject_check(base, "최민석", ["이효리", "그레이스안"], acc)[0] == "fail"
+    for empty in ('""', "빈 문자열", "없음", " "):
+        assert rv.subject_check(base, empty, ["송혜교"], acc) == base

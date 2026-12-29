@@ -80,3 +80,41 @@ def test_rounds_until_target(tmp_path):
     assert doc["passed"] >= 5 and doc["warning"] is None
     assert next(c["note"] for c in doc["candidates"] if "방송 눈물" in c["query"]) == "방송에서 눈물을 보임"
     assert (out / "images" / "i04_passed.jpg").is_file()
+
+
+def test_query_plan_used_and_cached(tmp_path):
+    """Haiku 사진 계획이 있으면 그 검색어로 찾고, 계획은 저장해 다시 돌릴 때 그대로 쓴다."""
+    out = tmp_path / "out" / "2026-12-29"
+    write_json(out / "issues.json", {"issues": [ISSUE]})
+    searched, plans = [], []
+
+    def fake_script(plan_path):
+        plan = json.loads(Path(plan_path).read_text(encoding="utf-8"))
+        searched.append([q["q"] for q in plan["queries"]])
+        Path(plan["results"]).write_text(json.dumps({"queries": []}), encoding="utf-8")
+        return 0, "ok"
+
+    def fake_llm(**kw):
+        if "scenes" in kw["schema"]["properties"]:
+            plans.append(1)
+            return LlmResult(ok=True, data={"kind": "방송발언", "broad": ["이효리 손톱"], "scenes": [
+                {"desc": "결승에서 우는 이효리", "source": "방송캡처", "queries": ["이효리 저스트메이크업2 결승",
+                                                                          "site:youtube.com 저스트메이크업2 이효리",
+                                                                          "site:instagram.com 이효리 저스트메이크업2"]}]},
+                             cost_usd=0.0)
+        return LlmResult(ok=True, data={"kind": "방송화면", "people": 1, "scene_match": "맞음", "visible_text": "",
+                                        "desc": "d"}, cost_usd=0.0)
+
+    args = ["--date", "2026-12-29", "--only", "i04", "--out-dir", str(tmp_path / "out"), "--images-dir", str(tmp_path / "img")]
+    assert ex.main(args, script_fn=fake_script, article_fn=lambda issue, wd: [], call_fn=fake_llm) == 0
+    assert searched[0][0] == "이효리 저스트메이크업2 결승" and searched[1] == ["이효리 손톱"]  # 1회차 장면, 2회차 넓은 검색어
+    doc = json.loads((out / "images" / "i04_photos.json").read_text(encoding="utf-8"))
+    assert doc["query_plan"]["kind"] == "방송발언"
+    searched.clear()
+    ex.main(args, script_fn=fake_script, article_fn=lambda issue, wd: [], call_fn=fake_llm)
+    assert plans == [1] and searched[0][0] == "이효리 저스트메이크업2 결승"  # 저장한 계획을 다시 씀
+
+
+def test_clean_text_drops_half_emoji():
+    assert se.clean_text("송혜교 응원 \ud83d") == "송혜교 응원 " and se.clean_text(None) == ""
+    json.dumps({"c": se.clean_text("a\ud83d")}, ensure_ascii=False).encode("utf-8")  # 저장 가능

@@ -174,6 +174,14 @@ def run_script(plan_path: Path) -> tuple[int, str]:
     return proc.returncode, (proc.stdout or b"").decode("utf-8", "replace") + (proc.stderr or b"").decode("utf-8", "replace")
 
 
+_SURROGATE = re.compile(r"[\ud800-\udfff]")
+
+
+def clean_text(text: Any) -> str:
+    """브라우저에서 글자 수로 자른 설명에 남은 반쪽 이모지 제거 (2026-12-29: 인스타 설명 때문에 결과 저장이 멈췄다)."""
+    return _SURROGATE.sub("", text) if isinstance(text, str) else ""
+
+
 def register(results: dict[str, Any], issue: dict[str, Any], store: ImageStore, keep_dir: Path) -> list[dict[str, Any]]:
     import shutil
 
@@ -217,8 +225,8 @@ def register(results: dict[str, Any], issue: dict[str, Any], store: ImageStore, 
                 if any(c["sha256"] == row["sha256"] for c in cands):
                     continue
                 cands.append({"n": len(cands) + 1, "sha256": row["sha256"], "file": row["file"], "slot": q["slot"],
-                              "match_dist": im.get("match_dist"), "caption": im.get("caption") or "",
-                              "query": q["q"], "note": q.get("note") or "", "site": p["site"], "page_url": p["page_url"], "page_title": p.get("title"),
+                              "match_dist": im.get("match_dist"), "caption": clean_text(im.get("caption")),
+                              "query": q["q"], "note": q.get("note") or "", "site": p["site"], "page_url": p["page_url"], "page_title": clean_text(p.get("title")),
                               "width": w, "height": ht, "origin": "article" if q["slot"] == "article" else "google"})
     return cands
 
