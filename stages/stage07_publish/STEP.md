@@ -52,7 +52,7 @@
   - [x] 4d 오늘 이미 쓴 이슈는 고르기 직후 빼기 → `run_once.drop_posted` (오래된 이슈 뒤로 보내기는 남음)
   - [x] 4g 동시 처리(사용자 요청): Stage 2 추출 배치 4개씩 동시(settings.llm.concurrency), Stage 6 고른 이슈 사진 동시(WORKERS 3, 이미지 저장소 잠금),
     Stage 5 편마다 동시, 발행은 계정끼리 동시. 이슈 하나 끝나는 대로 바로 발행하는 흐름은 아직(단계 단위). 검증: 전체 pytest
-  - [ ] 4h 자동 발행 스케줄(사용자: 새벽 4·오전 2·오후 2, Claude 예약 작업): 실행 작업 issue-blog-run-1~8 + 계획 작업 issue-blog-planner(매일 00:20, 시각 바꿈).
+  - [x] 4h 자동 발행 스케줄(사용자: 새벽 4·오전 2·오후 2, Claude 예약 작업): 실행 작업 issue-blog-run-1~8 + 계획 작업 issue-blog-planner(매일 00:20, 시각 바꿈).
     겹치면 건너뜀(run_once 잠금). 검증: list_scheduled_tasks로 9개·다음 실행 시각 확인
   - (원래 4d) 오늘 이미 쓴 이슈는 Stage 4 고르기에서 빼기(지금은 Stage 7에서만 걸러 사진·글 비용이 낭비됨), 오래된 이슈는 뒤로
   > 한 번 돌기 전체 = Stage 1~5로 그 시각의 초안 만들기 → Stage 7 `--pick`. 실행 시각에 맞춰 돌리는 장치는 "매일 자동 실행"에서. 계정은 아직 1개(test1)
