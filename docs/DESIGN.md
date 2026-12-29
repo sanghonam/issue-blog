@@ -184,12 +184,34 @@ accounts:
 
 ### 4.3 `.env`
 ```
-LLM_BASE_URL=https://api.openai.com/v1   # OpenAI 호환 엔드포인트
-LLM_API_KEY=...
-LLM_MODEL=...
 NAVER_BLOG_ID=내블로그아이디
+CLAUDE_BIN=                              # (선택) claude 실행 파일 경로. 비우면 자동 탐색
 ```
-- 키가 없으면 `extract`/`merge`는 건너뛰고 제목 기반 축소 모드로 동작(품질↓, 동작은 함).
+- LLM 키는 두지 않는다. LLM은 로그인된 Claude Code CLI(`claude -p`)로 호출한다 → §4.4.
+- `claude`가 없거나 로그인되지 않았으면 `extract`/`merge`는 건너뛰고 제목 기반 축소 모드로 동작(품질↓, 동작은 함).
+
+### 4.4 LLM 호출 — Claude Code 헤드리스 (`sources.yaml` → `settings.llm`)
+> 변경 2026-12-29: OpenAI 호환 API(`LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL`) → **Claude Code CLI `claude -p`** 로 교체.
+> 근거: OpenRouter 등 별도 API 키·과금 없이 사용자의 Claude 구독(로그인된 CLI)으로 호출하기 위함. 실측으로 `--json-schema` 구조화 출력·`--model` 지정·`--tools ""`(도구 차단)이 동작함을 확인.
+
+```yaml
+settings:
+  llm:
+    extract_model: claude-haiku-5-5   # ① Extractor (대량·단순)
+    merge_model: claude-opus-5-5      # ② Merger
+    writer_model: claude-opus-5-5     # ③ Writer
+    qa_model: claude-haiku-5-5        # ④ QA
+    effort: low                       # claude --effort (low|medium|high|xhigh|max)
+    timeout_sec: 300
+    batch_size: 8
+```
+- 모델은 **역할별로 `settings.llm.*_model`에 정의**(비밀값이 아니므로 `.env`가 아닌 `sources.yaml`). 실행 시 `--model`로 덮어쓸 수 있음(모델 비교용).
+- 호출 형태: `claude -p --model M --effort E --tools "" --no-session-persistence --output-format json --system-prompt S --json-schema J`, 사용자 메시지는 stdin.
+  - 응답 JSON의 `structured_output`이 스키마 검증된 결과, `usage`·`total_cost_usd`·`duration_ms`는 로그/비교용으로 보관.
+  - `is_error: true`(인증 401 등)는 호출 실패로 처리.
+- 작업 디렉터리는 프로젝트 밖 임시 폴더로 둔다 → 프로젝트 `CLAUDE.md`/`AGENTS.md`가 추출 프롬프트에 섞이지 않게.
+- Windows: npm 래퍼(`claude.cmd`/`claude.ps1`)는 인자 인용 문제·실행 정책 오류가 있어 `.../@anthropic-ai/claude-code/bin/claude.exe`를 직접 실행.
+- Claude Code는 `temperature`를 노출하지 않음 → §5-1의 temperature 값은 적용하지 않고, 결정성은 스키마·enum 검증·캐시로 확보.
 
 ---
 
@@ -309,10 +331,9 @@ NAVER_BLOG_ID=내블로그아이디
 
 - 배치: 한 호출에 8개 항목. 각 항목은 `{id, source_type, title, text: body_text[:2500]}` (뉴스는 `source`=언론사명, 요약 문구가 있으면 text 앞에 붙임)
 - 추출 결과는 `id`로 원본과 조인 (`source_type`, `rank`, `channels`는 원본에서 가져옴)
-- 호출: `llm.py`의 OpenAI 호환 `POST {LLM_BASE_URL}/chat/completions`
-  - system: "너는 연예 이슈 분석가다. 반드시 JSON만 출력한다."
-  - JSON 강제: `response_format={"type":"json_object"}` 지원 시 사용, 아니면 프롬프트로 강제 + 코드펜스 제거 파서
-  - temperature 0.1
+- 호출: `common/llm.py`의 `claude -p` 래퍼 (§4.4, 2026-12-29 변경). 모델 = `settings.llm.extract_model`
+  - system: "너는 연예 이슈 분석가다. 반드시 JSON만 출력한다." + 정규화 규칙
+  - JSON 강제: `--json-schema`(배치 결과 `{"items":[...]}`) → `structured_output` 사용. 없으면 `result` 텍스트에서 코드펜스 제거 후 파싱
 - 출력 항목(글별):
 ```json
 {
@@ -711,6 +732,6 @@ python -m issuebot run       --date today     # discover~queries 일괄
 
 ### 확정 필요한 입력
 1. 수집할 블로그 목록(아이디/URL)
-2. LLM API 키 + provider (OpenAI 호환)
+2. ~~LLM API 키 + provider (OpenAI 호환)~~ → 2026-12-29 확정: 로그인된 Claude Code CLI (§4.4)
 3. 내 네이버 블로그 아이디
 4. 공식 계정 화이트리스트 초기값(없으면 검색하면서 채움)
