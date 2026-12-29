@@ -119,3 +119,21 @@ def test_caption_only_google_photo_downgraded_when_scene_differs():
 
     out, _ = rv.review_candidates([ref, odd], DRAFT, ISSUE, ACC, fn, "m")
     assert [c["review"]["grade"] for c in out] == ["P", "W"]
+
+
+def test_cache_skips_repeat_calls():
+    calls = []
+
+    def fn(**kw):
+        calls.append(kw["images"][0])
+        return scene()(**kw)
+
+    cands = [{"n": k, "sha256": f"s{k}", "slot": 1, "caption": "이효리", "file": f"{k}.jpg", "origin": "article"}
+             for k in range(5)]
+    cache: dict = {}
+    rv.review_candidates(cands, DRAFT, ISSUE, ACC, fn, "m", cache=cache)
+    assert sorted(calls) == [f"{k}.jpg" for k in range(5)]  # 동시 호출로 5장 모두 판정
+    calls.clear()
+    out, cost = rv.review_candidates(cands + [dict(cands[0], n=9, sha256="new", file="9.jpg")], DRAFT, ISSUE, ACC, fn, "m",
+                                     cache=cache)
+    assert calls == ["9.jpg"] and all(c["review"]["grade"] == "P" for c in out)  # 새 사진만 호출

@@ -177,13 +177,43 @@ def decide(person: tuple[str, str], scene: dict[str, Any], slot: Any) -> tuple[s
     return grade, reasons
 
 
+WORKERS = 4  # 모델 동시 호출 수
+
+
+def _parallel(fn: Callable[[Any], Any], items: list[Any], workers: int) -> list[Any]:
+    if workers <= 1 or len(items) <= 1:
+        return [fn(x) for x in items]
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        return list(ex.map(fn, items))
+
+
 def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue: dict[str, Any], accounts: Accounts,
-                      call_fn: Callable[..., Any], model: str) -> tuple[list[dict[str, Any]], float]:
+                      call_fn: Callable[..., Any], model: str, cache: dict[str, Any] | None = None,
+                      workers: int = WORKERS) -> tuple[list[dict[str, Any]], float]:
+    """cache: 같은 사진·같은 질문의 모델 판정을 다시 부르지 않도록 (추가 검색 회차마다 전체 재검수할 때).
+    workers: 모델을 동시에 부르는 수."""
     main = (issue.get("headline_people") or issue.get("people") or [""])[0]
     program = (issue.get("works") or [None])[0]
     notes = slot_notes(draft)
+    cache = {} if cache is None else cache
     cost = 0.0
     out = []
+    # 1차 장면 판정을 미리 한꺼번에(동시 호출, 캐시 재사용)
+    todo = []
+    for c in cands:
+        key = f"scene|{model}|{PROMPT_VERSION}|{c.get('sha256') or c['file']}|{note_for(c, notes, main, program, issue)}"
+        if ratio_ok(c) and person_check(c, main, accounts)[0] != "fail" and key not in cache:
+            todo.append((key, c))
+
+    def run_scene(item: tuple[str, dict[str, Any]]) -> tuple[str, dict[str, Any]]:
+        key, c = item
+        return key, scene_check(c, note_for(c, notes, main, program, issue), call_fn, model)
+
+    for key, res in _parallel(run_scene, todo, workers):
+        cost += res.get("cost_usd") or 0.0
+        cache[key] = dict(res, cost_usd=0.0) if res.get("ok") else res  # 실패는 다음 회차에 다시
     for c in cands:
         person = person_check(c, main, accounts)
         note = note_for(c, notes, main, program, issue)
@@ -194,8 +224,10 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
         if person[0] == "fail":  # 인물이 틀리면 모델을 부르지 않는다
             grade, reasons, scene = "F", [person[1]], {}
         else:
-            scene = scene_check(c, note, call_fn, model)
-            cost += scene.get("cost_usd") or 0.0
+            key = f"scene|{model}|{PROMPT_VERSION}|{c.get('sha256') or c['file']}|{note}"
+            scene = cache.get(key) or scene_check(c, note, call_fn, model)
+            if not scene.get("ok"):
+                cache.pop(key, None)
             if person[0] == "unknown" and text_has_name(scene.get("visible_text") or "", main, accounts):
                 person = ("pass", f"사진 속 글자에 '{main}' 있음")
             grade, reasons = decide(person, scene, c.get("slot"))
@@ -206,42 +238,50 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
     #  - 설명 글에 인물 정보 없음(W) → 같음 통과 / 다름 탈락
     #  - 구글 결과 중 기사 설명 글로만 확인된 사진(P) → 다름이면 '확인 필요'로 내림
     #    (2026-12-29: 기사 공통 캡션에 '이효리'가 있어 다른 출연자 분할 사진이 통과했었다)
-    for c in out:
-        rv = c["review"]
-        caption_only = rv["grade"] == "P" and rv["person"] == "caption" and c.get("origin") != "article"
-        if caption_only:
-            refs = pick_refs(out, c)
-            if not refs:
-                continue
-            r = ref_check(c, refs, call_fn, model)
-            cost += r.get("cost_usd") or 0.0
-            rv["ref"] = {"refs": [x["n"] for x in refs], **{k: r.get(k) for k in ("same_scene", "target", "reason", "error")}}
-            if r.get("ok") and r.get("same_scene") == "다름":
-                rv.update(grade="W", pass_=False)
-                rv["reasons"].append(f"설명 글엔 '{main}'이 있지만 기준 사진 {rv['ref']['refs']}와 다른 장면(사람 확인): {r.get('reason')}")
-            rv.pop("pass_", None)
-            rv["pass"] = rv["grade"] == "P"
-            continue
-        if rv["grade"] != "W" or rv["person"] != "unknown":
-            continue
+    def ref_for(c: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         refs = pick_refs(out, c)
+        if not refs:
+            return {}, refs
+        key = f"ref|{model}|{PROMPT_VERSION}|{c.get('sha256') or c['file']}|" + ",".join(r.get("sha256") or r["file"] for r in refs)
+        if key in cache:
+            return cache[key], refs
+        r = ref_check(c, refs, call_fn, model)
+        if r.get("ok"):
+            cache[key] = dict(r, cost_usd=0.0)
+        return r, refs
+
+    # (a) 기사 설명 글로만 확인된 구글 사진 → 다름이면 '확인 필요'
+    group_a = [c for c in out if c["review"]["grade"] == "P" and c["review"]["person"] == "caption"
+               and c.get("origin") != "article"]
+    for c, (r, refs) in zip(group_a, _parallel(ref_for, group_a, workers)):
+        rv = c["review"]
+        if not refs:
+            continue
+        cost += r.get("cost_usd") or 0.0
+        rv["ref"] = {"refs": [x["n"] for x in refs], **{k: r.get(k) for k in ("same_scene", "target", "reason", "error")}}
+        if r.get("ok") and r.get("same_scene") == "다름":
+            rv["grade"] = "W"
+            rv["reasons"].append(f"설명 글엔 '{main}'이 있지만 기준 사진 {rv['ref']['refs']}와 다른 장면(사람 확인): {r.get('reason')}")
+        rv["pass"] = rv["grade"] == "P"
+    # (b) 설명 글에 인물 정보 없음(W) → 같음 통과 / 다름 탈락 (기준 사진은 (a) 반영 뒤)
+    group_b = [c for c in out if c["review"]["grade"] == "W" and c["review"]["person"] == "unknown"]
+    for c, (r, refs) in zip(group_b, _parallel(ref_for, group_b, workers)):
+        rv = c["review"]
         if not refs:
             rv["reasons"].append("기준 사진 없음(사람 확인)")
             continue
-        r = ref_check(c, refs, call_fn, model)
         cost += r.get("cost_usd") or 0.0
         rv["ref"] = {"refs": [x["n"] for x in refs], **{k: r.get(k) for k in ("same_scene", "target", "reason", "error")}}
         if not r.get("ok"):
             rv["reasons"].append(f"기준 사진 비교 실패: {r.get('error')}")
         elif r.get("same_scene") == "같음":
-            rv.update(grade="P", pass_=None, person="ref")
+            rv.update(grade="P", person="ref")
             rv["reasons"].append(f"기준 사진 {rv['ref']['refs']}와 같은 장면: {r.get('reason')}")
         elif r.get("same_scene") == "다름":
             rv["grade"] = "F"
             rv["reasons"].append(f"기준 사진 {rv['ref']['refs']}와 다른 장면(주인공 아님 가능성): {r.get('reason')}")
         else:
             rv["reasons"].append(f"기준 사진과 비교 판단불가: {r.get('reason')}")
-        rv.pop("pass_", None)
         rv["pass"] = rv["grade"] == "P"
     return out, cost
 

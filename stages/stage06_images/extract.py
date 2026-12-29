@@ -87,11 +87,12 @@ def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageSt
                                           "pages": art, "error": None}]
     used: set[str] = set()
     rounds, reviewed, cost = [], [], 0.0
+    cache: dict[str, Any] = {}  # 회차마다 전체 재검수하되, 이미 판정한 사진은 모델을 다시 부르지 않음
     for r in range(1, ROUNDS + 1):
         new_q, info = run_round(iid, issue, r, used, work, date_iso, script_fn)
         all_queries += new_q
         cands = se.register({"queries": all_queries}, issue, store, keep)
-        reviewed, c = review_candidates(cands, {}, issue, accounts, call_fn, model)
+        reviewed, c = review_candidates(cands, {}, issue, accounts, call_fn, model, cache=cache)
         cost += c
         passed = sum(x["review"]["grade"] == "P" for x in reviewed)
         rounds.append(dict(info, round=r, candidates=len(reviewed), passed=passed, cost_usd=round(c, 6)))
