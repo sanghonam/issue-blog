@@ -154,3 +154,25 @@ def test_filter_pages_keeps_related_only():
     assert [p["title"] for p in out[0]["pages"]] == ["이번 이슈"] and info == {"pages": 2, "related": 1}
     out, _, _ = al.filter_pages({"title": "t"}, qs, lambda **kw: LlmResult(ok=True, data={"kind": "x"}, cost_usd=0.0), "m")
     assert len(out[0]["pages"]) == 2  # 모델 답이 이상하면 그대로
+
+
+def test_fill_posts_replaces_photo_poor_issue():
+    """통과 사진이 최소보다 적은 이슈는 빼고, 선별 밖 후보 풀에서 rank 순으로 채운다."""
+    issues = [
+        {"id": "i01", "selected": True, "post_order": 1, "in_pool": True, "rank": 1},
+        {"id": "i02", "selected": True, "post_order": 2, "in_pool": True, "rank": 2},
+        {"id": "i03", "selected": False, "in_pool": False, "rank": 3},
+        {"id": "i04", "selected": False, "in_pool": True, "rank": 5},
+        {"id": "i05", "selected": False, "in_pool": True, "rank": 4},
+    ]
+    passed = {"i01": 5, "i02": 1, "i05": 0, "i04": 3}
+    seen = []
+
+    def fn(i):
+        seen.append(i["id"])
+        return passed[i["id"]]
+    sel = ex.fill_posts(issues, fn)
+    assert sel["posts"] == ["i01", "i04"] and [x["id"] for x in sel["skipped"]] == ["i02", "i05"]
+    assert seen == ["i01", "i02", "i05", "i04"]  # 풀 밖(i03)은 안 봄, 다 채우면 멈춤
+    sel = ex.fill_posts(issues, lambda i: 9)
+    assert sel["posts"] == ["i01", "i02"] and sel["tried_spare"] == 0

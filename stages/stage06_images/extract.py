@@ -37,7 +37,8 @@ from stages.stage06_images.store import ImageStore, load_accounts, norm_name  # 
 
 TABS = 3     # 구글 검색 동시 탭 수 (2026-12-29 속도 개선)
 TARGET = 10  # 사용자 결정 2026-12-29: 기본 10장, 안 되면 있는 만큼
-MIN_OK = 3
+MIN_OK = 2   # 통과 사진이 이보다 적으면 그 이슈는 쓰지 않고 다음 이슈로 (2026-12-29 사용자: "그정도면 그냥 다른 주제 쓰자")
+MAX_SPARE = 5  # 빠진 자리를 채우려고 더 볼 후보 이슈 수
 PER_QUERY = 8  # 기사 페이지를 열지 않아 결과당 몇 초 → 1회차부터 넉넉히
 # 검색어 단계(search.issue_queries 1~3)를 묶어 도는 회차. 단계 1·2는 결과와 상관없이 정해지는 검색어라 한 번에 돈다
 # (2026-12-29 속도 개선: 5편 중 4편이 2단계까지 갔다 → 회차마다 브라우저·검수를 다시 도는 시간을 줄임)
@@ -170,6 +171,35 @@ def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageSt
     return doc
 
 
+def post_order_candidates(issues: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """(선별 이슈 post_order 순, 예비 이슈 = 선별 밖 후보 풀 rank 순)."""
+    chosen = sorted((i for i in issues if i.get("selected")), key=lambda i: i.get("post_order") or 0)
+    spare = sorted((i for i in issues if not i.get("selected") and i.get("in_pool")), key=lambda i: i.get("rank") or 999)
+    return chosen, spare
+
+
+def fill_posts(issues: list[dict[str, Any]], photos_fn: Callable[[dict[str, Any]], int],
+               max_spare: int = MAX_SPARE, min_ok: int = MIN_OK) -> dict[str, Any]:
+    """선별 이슈마다 사진을 모으고, 통과 사진이 min_ok보다 적은 이슈는 빼고 예비 이슈로 자리를 채운다.
+    photos_fn(issue) → 통과 사진 수. 반환: {posts: [id 순서], skipped: [{id, passed}], tried_spare}."""
+    chosen, spare = post_order_candidates(issues)
+    need = len(chosen)
+    posts: list[str] = []
+    skipped: list[dict[str, Any]] = []
+    queue = chosen + spare[:max_spare]
+    for k, issue in enumerate(queue):
+        if len(posts) >= need:
+            break
+        n = photos_fn(issue)
+        if n >= min_ok:
+            posts.append(issue["id"])
+        else:
+            skipped.append({"id": issue["id"], "title": issue.get("title"), "passed": n,
+                            "reason": f"사진 부족: 통과 {n}장 (최소 {min_ok})"})
+    return {"need": need, "posts": posts, "skipped": skipped,
+            "tried_spare": max(0, len(posts) + len(skipped) - len(chosen))}
+
+
 def se_image_size(path: str) -> tuple[int, int]:
     from stages.stage06_images.run import image_size
 
@@ -205,7 +235,7 @@ def main(argv: list[str] | None = None, *, script_fn: ScriptFn | None = None, ar
 
     ap = argparse.ArgumentParser(prog="stage06_extract", description="이미지 먼저: 사진 추출·검수 (목표 10장)")
     ap.add_argument("--date", default="today")
-    ap.add_argument("--only", action="append", required=True)
+    ap.add_argument("--only", action="append", help="이 이슈만. 없으면 선별 이슈 전부 + 사진 부족 이슈는 예비 이슈로 바꿈")
     ap.add_argument("--target", type=int, default=TARGET)
     ap.add_argument("--model", default=None)
     ap.add_argument("--out-dir", default=None)
@@ -242,6 +272,24 @@ def main(argv: list[str] | None = None, *, script_fn: ScriptFn | None = None, ar
     store = ImageStore(args.images_dir) if args.images_dir else ImageStore()
     accounts = load_accounts(args.accounts)
     code = 0
+    if not args.only:  # 선별 이슈 전부, 사진 부족 이슈는 다음 이슈로 바꿔 images/selection.json에 기록
+        def photos_fn(issue: dict[str, Any]) -> int:
+            path = out_dir / "images" / f"{issue['id']}_photos.json"
+            if args.review_only:
+                if not path.is_file():
+                    return 0
+                doc = rereview(issue["id"], issue, out_dir, accounts, call_fn or call_claude, model,
+                               person_photos=args.person_photos)
+            else:
+                doc = extract_issue(issue["id"], issue, out_dir, store, accounts, call_fn or call_claude, model,
+                                    script_fn or se.run_script, article_fn, target=args.target)
+            return int(doc.get("passed") or 0)
+        sel = fill_posts(list(issues.values()), photos_fn)
+        write_json(out_dir / "images" / "selection.json", {"date": date_iso, "min_ok": MIN_OK, **sel})
+        for x in sel["skipped"]:
+            print(f"{x['id']}: 빠짐 — {x['reason']}")
+        print(f"글 쓸 이슈: {', '.join(sel['posts'])} ({len(sel['posts'])}/{sel['need']}편)")
+        return 0 if sel["posts"] else 2
     for iid in args.only:
         if iid not in issues:
             print(f"{iid}: 이슈 없음", file=sys.stderr)

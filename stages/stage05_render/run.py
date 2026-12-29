@@ -90,6 +90,13 @@ def run_render(config: Any, args: argparse.Namespace, call_fn: Callable[..., Any
         print(f"입력 없음: {out_dir / 'issues.json'} (Stage 4 먼저 실행)", file=sys.stderr)
         return 2
     selected = sorted((i for i in issues_doc.get("issues") or [] if i.get("selected")), key=lambda i: i.get("post_order") or 0)
+    sel_path = out_dir / "images" / "selection.json"  # Stage 6가 사진 부족 이슈를 빼고 바꾼 목록 (2026-12-29)
+    if not args.no_photos and sel_path.is_file():
+        sel = json.loads(sel_path.read_text(encoding="utf-8"))
+        by_id = {i["id"]: i for i in issues_doc.get("issues") or []}
+        selected = [dict(by_id[x], post_order=k + 1) for k, x in enumerate(sel.get("posts") or []) if x in by_id]
+        for x in sel.get("skipped") or []:
+            print(f"  {x['id']}: 빠짐 — {x.get('reason')}")
     if args.only:
         selected = [i for i in selected if i.get("id") in set(args.only)]
     if not selected:
