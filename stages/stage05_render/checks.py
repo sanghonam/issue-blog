@@ -28,7 +28,7 @@ FORMAL_MIN = 0.6         # B-7c: ~습니다 문장 비율 하한 (목표 80%, �
 _Q_OPEN_CLOSE = '"“”'
 _QUOTE_SPAN = re.compile(r'"([^"]+)"|“([^”]+)”')
 _TAIL = re.compile(r"[\s.!~…🥲😂😭🤣😅🙂😊😢💄✨]+$")
-_SENT_END = re.compile(r"(다|요|죠|까|ㅋ)$")
+_SENT_END = re.compile(r"((?<![마보])다|요|죠|까|ㅋ)$")  # '때마다'·'글보다'는 문장 끝이 아니다 (2026-12-29 오탐)
 _FIRST_PERSON = re.compile(r"(네요|더랬죠|군요|텐데요|나 봅니다|나봅니다|겠죠|ㅋㅋ|🥲|😂|😭|🤣)[\s.!~]*$")
 _PLAIN_END = re.compile(r"(?<!니)다$|(함|임|음)$")  # ~다(~니다 제외)·음슴체로 끝나는 문장
 _PRONOUN = re.compile(r"(?:^|\s)(그녀[는가의를도]?|그는|그가|그의|그를|그에게)(?=\s|$)")
@@ -110,8 +110,11 @@ def body_check(draft: dict[str, Any], material: dict[str, Any]) -> dict[str, Any
 
     # B-4 머리 인용구: 대표 이미지 바로 다음
     blocks = draft.get("blocks") or []
-    if len(blocks) < 2 or blocks[1].get("type") != "quote" or " : " not in (blocks[1].get("text") or ""):
-        items.append(_item("B-4", "F", "대표 이미지 다음에 '{프로그램} : {인물} 편' 머리 인용구가 없음", 1))
+    head = (blocks[1].get("text") or "").strip() if len(blocks) > 1 and blocks[1].get("type") == "quote" else ""
+    if not head:
+        items.append(_item("B-4", "F", "대표 이미지 다음에 머리 인용구가 없음", 1))
+    elif not re.search(r" : |, |정리$|리뷰$", head):  # BODY_RULES §② 틀 3가지 (방송 · / 뉴스·SNS , / 시상식 정리)
+        items.append(_item("B-4", "W", f"머리 인용구가 틀(프로그램 : 인물 편 / 인물, 사건 / ~ 정리)과 다름: {head}", 1))
 
     # B-6 1인칭 한마디: 2~4번 (+ 공감 문단 몫, 약 400자당 1개)
     fp = sum(1 for _, b in paras for s in sentences(b.get("lines") or []) if _FIRST_PERSON.search(s[-1].strip()))

@@ -50,7 +50,7 @@ def test_length_grades():
 
 def test_line_length_and_label():
     r = ck.body_check(draft_of(["이효리가 저스트 메이크업 결승에서 울었습니다 정말로"], label="그냥 인용"), MATERIAL)
-    assert "B-3" in ids(r, "F") and "B-4" in ids(r, "F")
+    assert "B-3" in ids(r, "F") and "B-4" in ids(r, "W")  # 인용구는 있지만 틀과 다름
 
 
 def test_readability_long_sentence_and_connectors():
@@ -169,3 +169,17 @@ def test_formal_style_ratio():
     r = ck.body_check(d, MATERIAL)
     reasons = [i["reason"] for i in r["items"] if i["id"] == "B-7c"]
     assert any("기준 60%" in x for x in reasons) and sum("어요체" in x for x in reasons) == 2
+
+
+def test_head_quote_formats():
+    for text, expect in [("솔로라서2 : 조윤희 편", None), ("송혜교, 수지 영화 VIP 시사회 응원", None), ("", "F"), ("그냥 문구", "W")]:
+        d = draft_of(["본문입니다"])
+        d["blocks"][1] = {"type": "quote", "text": text}
+        got = [i["grade"] for i in ck.body_check(d, MATERIAL)["items"] if i["id"] == "B-4"]
+        assert got == ([expect] if expect else []), (text, got)
+
+
+def test_mada_boda_not_sentence_end():
+    lines = ["로아가 말을 잘할 때마다", "그런 마음이 든다고 하네요", "사진 한 장이", "긴 축하 글보다", "더 많은 걸 말해 주는 것 같네요"]
+    assert [len(s) for s in ck.sentences(lines)] == [2, 3]
+    assert "B-7" not in ids(ck.body_check(draft_of(lines), MATERIAL))
