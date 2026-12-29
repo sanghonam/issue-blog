@@ -61,7 +61,7 @@ sources.yaml ──┐
                                                                                     │
                               ┌─────────────────────────────────────────────────────┴──────┐
                               ▼                                                            ▼
-                      [5 render]  digest.md / post.json                  [6 images]  검색 쿼리 → ego-browser
+                      [5 render]  drafts/ (이슈별 포스트)                  [6 images]  검색 쿼리 → ego-browser
                               │                                                    │  Google → 공식 SNS 원본 다운로드
                               │                                                    ▼
                               │                                           images/issue-NN.jpg
@@ -97,11 +97,11 @@ issue_blog/
 │  ├─ models.py                  ← Post / Extracted / Cluster / Issue / Draft 스키마
 │  ├─ news.py                    ← [1-A] 네이버 엔터 랭킹(많이 본 등)·트렌드 키워드·뉴스스탠드 ct6 수집
 │  ├─ collect.py                 ← [1-B] 네이버 블로그 목록·본문 수집
-│  ├─ llm.py                     ← OpenAI 호환 chat/completions 클라이언트
+│  ├─ llm.py                     ← Claude Code CLI `claude -p` 호출 (§4.4)
 │  ├─ extract.py                 ← [2] 글별 정보 추출 (배치 + 캐시)
 │  ├─ cluster.py                 ← [3] 규칙 기반 1차 클러스터링 (Union-Find)
 │  ├─ merge.py                   ← [4] LLM 최종 병합
-│  ├─ render.py                  ← [5] digest.md / post.json 렌더
+│  ├─ render.py                  ← [5] 이슈별 포스트 초안(drafts/) 렌더
 │  ├─ image_queries.py           ← [6-a] 이슈별 이미지 검색 쿼리/링크 생성, 후보 목록 관리
 │  └─ cli.py                     ← 단계별/일괄 실행 CLI
 ├─ ego/
@@ -118,8 +118,8 @@ issue_blog/
    ├─ extracted.jsonl
    ├─ clusters.json
    ├─ issues.json
-   ├─ digest.md
-   ├─ post.json
+   ├─ drafts/{NN}_{issue_id}.json / .md  ← 이슈별 포스트 초안 (이슈 1개 = 포스트 1편)
+   ├─ render_report.json
    ├─ image_queries.json         ← 이슈별 검색 쿼리/URL
    ├─ image_candidates.json      ← 수집된 후보(경로·계정·원문 URL·검증 여부)
    ├─ images/issue-01.jpg, ...   ← 최종 선택된 이슈 대표 이미지
@@ -555,43 +555,59 @@ settings:
 
 ---
 
-### Stage 5. render — 다이제스트/본문 생성
+### Stage 5. render — 이슈별 포스트 초안 생성 (이슈 1개 = 포스트 1편)
 
-**입력**: `issues.json` → **출력**: `digest.md`(검토용), `post.json`(발행용 블록)
+> 변경 2026-12-29: 하루 1편 모음 글(`digest.md` 1개 + `post.json` 1개, 이슈 섹션 반복) → **선별된 이슈마다 포스트 1편**.
+> 근거: 운영 방식이 "이슈 1개 = 포스트 1개"로 확정(사용자 결정). 본문 형식은 홈판 노출 연예 블로그의 인물 이슈 글 분석을 따른 [docs/BODY_RULES.md](BODY_RULES.md)로 정한다.
 
-- **글 제목 규칙** → 상세 규칙은 **[docs/TITLE_RULES.md](TITLE_RULES.md)** 를 따른다 (근거: [홈판 노출 블로그 제목 분석](research/title_analysis/report_2026-12-29.md))
-  > 변경 2026-12-29: `[12.23 연예 이슈] {1위}, {2위} 외 N건`(최대 45자) → **후킹 타입 8가지 중 이슈에 맞는 타입으로 후보를 만들고 코드로 채점해 고르는 방식**으로 바꿨다.
-  > 근거: 홈판 노출 블로그 2곳 600개 제목 분석. 끝에서 답을 숨기는 궁금증형(83 / 27), 전언·놀람형(125 / 19), 리액션 떡밥형(69 / 13)이 평균(37 / 6)보다 훨씬 강했다. 반면 `~할까?` 추측 질문, 중간 `?`, 회차 나열, `[ ]` 말머리, 40자 초과는 약했다. 날짜·"연예 이슈" 키워드는 도입 문단과 태그로 옮기고, 검색 유입 변화는 발행 후 통계로 확인한다.
-  - 요약: 길이는 30~38자(최대 40자)이고, 1위 이슈 하나로 제목을 만든다. 후킹 타입은 T1 리액션 떡밥, T2 궁금증·답 숨김, T3 전언·놀람, T4 숫자, T5 관계 도치, T6 대비, T7 작품 리뷰, T8 담담 사실(heavy 전용)이다.
-  - ③ Writer가 후보 4개(§4 추천 타입 2개 + T2 궁금증형 1개 + 자유 1개)를 만들고, `title_check()`가 탈락 검사와 점수 계산을 한다. 최고점 후보를 쓰고, 모든 후보는 `digest.md`에 남긴다.
-- **본문 블록 구성** (`post.json`의 `blocks[]`):
-  1. 도입 문단: "12월 23일 오늘의 연예 이슈, 블로그 N곳에서 올라온 글을 주제별로 묶어 정리했습니다." (제목에서 뺀 날짜·"연예 이슈" 키워드를 여기에 둔다)
-  2. 이슈 섹션 반복:
-     - 대표 이미지 `images/issue-NN.jpg` + 출처 캡션 — Stage 6에서 확보한 경우에만 발행 시 삽입
-     - 소제목: `1. {이슈 제목}`
-     - 요약 문단
-     - 핵심 포인트 리스트 (2~3개, 없으면 생략)
-     - 출처(블로그): `- {블로그명} : {원문 제목}` + 링크 (블로그별 1줄, 최대 5개 + "외 N곳")
-     - 관련 기사(뉴스): `- {언론사}: {기사 제목}` + 링크 (언론사별 1줄, 최대 3개)
-  3. 마무리 문단: "각 이슈의 자세한 내용은 원문 링크를 확인해 주세요. 본문은 원문을 요약·정리한 것으로 사실과 다른 부분이 있을 수 있습니다." + 수집 시각
+**입력**: `issues.json`의 `selected: true` 이슈(`post_order` 순) + 그 이슈의 원문 발췌(`news.jsonl`·`posts.jsonl` 본문)
+**출력** (`out/{date}/`):
+| 파일 | 내용 |
+|---|---|
+| `drafts/{post_order:02d}_{issue_id}.json` | 포스트 1편 (발행용 블록, 제목 후보, 검사 결과) |
+| `drafts/{post_order:02d}_{issue_id}.md` | 사람 확인용 미리보기 (줄바꿈·이미지 자리 그대로) |
+| `render_report.json` | 편별 검사 통과 여부·경고·비용 |
 
-- **post.json 스키마**
+- **제목**: [docs/TITLE_RULES.md](TITLE_RULES.md)를 따른다 (근거: [홈판 노출 블로그 제목 분석](research/title_analysis/report_2026-12-29.md))
+  > 변경 2026-12-29: `[12.23 연예 이슈] {1위}, {2위} 외 N건`(최대 45자) → **후킹 타입 8가지 중 이슈에 맞는 타입으로 후보를 만들고 코드로 채점해 고르는 방식**으로 바꿨다. 1이슈 1포스트이므로 `외 N건`은 쓰지 않는다.
+  - 길이 30~38자(최대 40자). 후킹 타입 T1 리액션 떡밥, T2 궁금증·답 숨김, T3 전언·놀람, T4 숫자, T5 관계 도치, T6 대비, T7 작품 리뷰, T8 담담 사실(heavy 전용)
+  - ③ Writer가 후보 4개(§4 추천 타입 2개 + T2 1개 + 자유 1개)를 만들고, `title_check()`가 탈락 검사와 점수 계산을 한다. 최고점 후보를 쓰고, 4개 모두 미리보기에 남긴다
+- **본문**: [docs/BODY_RULES.md](BODY_RULES.md)를 따른다
+  - 틀: 대표 이미지 자리 → 머리 인용구 1줄 → 도입 1문단(날짜·출처·인물·무엇) → 전개([이미지 자리] + 문단 3~5줄) 8~12회 → 마무리 2~3줄 → 출처 → 태그 2~5개
+  - 공백 제외 1,000~1,400자, `~습니다` 문체, 한 줄 12~20자·가운데 정렬, 직접 발언 큰따옴표(줄의 10~20%), 1인칭 한마디 2~4회
+  - **이미지 자리**만 만든다: `[이미지: {필요한 장면/사진 설명}]` 8~15개. 원문 이미지(기사 사진·방송 캡처)는 넣지 않는다. 실제 이미지는 사람 확인 단계 또는 Stage 6에서 채운다
+- **원문 사용 원칙** (BODY_RULES §7 보강)
+  > 변경 2026-12-29: §5-1 "본문 원문은 ①에만 들어가고 버린다" → ③ Writer도 그 이슈의 원문 발췌를 본다.
+  > 근거: BODY_RULES는 장면 순서와 직접 발언(큰따옴표)을 요구하는데, ① 추출 결과(요약·key_facts 3개)에는 발언 원문과 순서가 없다. 발언을 지어내지 않으려면 원문을 봐야 한다. 대신 입력량을 제한한다.
+  - 이슈당 원문 최대 6건(뉴스 순위·최신순), 건당 1,500자, 합계 8,000자
+  - 큰따옴표 발언은 원문에 있는 문장만 쓴다 → 코드가 원문 발췌에 그대로 있는지 검사(공백·문장부호 무시), 없으면 경고
+  - 기사 문장을 순서대로 바꿔 쓰지 않는다. 사실을 재구성하고, 판단·추측은 쓰지 않는다. 한쪽 주장은 "~라고 주장했습니다"
+- **출처 표기** (BODY_RULES에 없는 이 프로젝트 규칙)
+  > 근거: 원문 기사·블로그를 요약하는 글이므로 출처를 밝힌다. BODY_RULES의 "링크카드 0~1개"와 별개로, 마무리 뒤 태그 앞에 짧은 출처 줄을 둔다.
+  - `참고: {언론사} 기사, {블로그명} 글` 1~2줄 + 링크 (뉴스 최대 3, 블로그 최대 2)
+
+**drafts/{NN}_{issue_id}.json 스키마**
 ```json
 {
-  "date": "2026-12-23",
-  "title": "반응 갈리는 중.. 장원영 열애설, 소속사 입장 밝혔다 외 4건",
-  "title_candidates": [{"text": "…", "score": 6}, {"text": "…", "score": 4}],
+  "date": "2026-12-29",
+  "issue_id": "i01",
+  "post_order": 1,
+  "title": "…",
+  "title_candidates": [{"text": "…", "type": "T1", "score": 7, "rejected": null}],
+  "label": "나는 솔로 : 옥순·영호 편",
   "blocks": [
-    {"type": "paragraph", "text": "…"},
-    {"type": "heading", "text": "1. 장원영 열애설, 소속사 입장은"},
-    {"type": "image", "issue_id": "i01", "path": "images/issue-01.jpg", "credit": "사진=@for_everyoung10 (인스타그램)", "optional": true},
-    {"type": "paragraph", "text": "…"},
-    {"type": "list", "items": ["…", "…"]},
-    {"type": "links", "items": [{"text": "블로그이름1 : 원문 제목", "url": "https://…"}]}
-  ]
+    {"type": "image_slot", "note": "대표 이미지 — 옥순 정사각형", "main": true},
+    {"type": "quote", "text": "나는 솔로 : 옥순·영호 편"},
+    {"type": "paragraph", "lines": ["…", "…"]},
+    {"type": "image_slot", "note": "…"},
+    {"type": "sources", "items": [{"text": "스타뉴스 기사", "url": "https://…"}]}
+  ],
+  "tags": ["옥순", "나는솔로"],
+  "checks": {"chars": 1180, "max_line": 19, "quote_line_ratio": 0.15, "image_slots": 10, "unverified_quotes": [], "warnings": []},
+  "model": "claude-opus-5-5"
 }
 ```
-- `image` 블록은 `optional: true` — 해당 이미지 파일이 없으면 발행 시 건너뜀
+- 검사(`body_check()`, 코드): 글자 수·줄 길이·이미지 자리 수·태그 수·금지 문구(공감/댓글/구독 부탁, 인사말)·음슴체·원문에 없는 따옴표 발언. 길이·금지 문구 위반은 1회 재작성, 그 외는 경고로 남기고 사람이 확인
 
 ---
 
@@ -664,7 +680,7 @@ settings:
 ### Stage 7. publish — ego-browser로 네이버 블로그 작성
 
 **실행 방식**: 에이전트가 `ego-browser nodejs`로 `ego/publish_naver.mjs` 실행
-(스크립트가 `NAVER_BLOG_ID`, `DATE`, `MODE` 환경변수와 `out/{date}/post.json`을 읽음)
+(스크립트가 `NAVER_BLOG_ID`, `DATE`, `MODE` 환경변수와 `out/{date}/drafts/{NN}_{issue_id}.json` **1편**을 읽음 — 이슈 1개 = 포스트 1편이므로 편마다 1회 실행)
 
 **흐름**
 1. `createTaskSpace("issue-blog-publish-{date}")` → Page `p1`
@@ -685,7 +701,7 @@ settings:
 - 발행 스크립트는 셀렉터를 한 곳(상단 상수)에 모아 수정 쉽게 유지
 - 실패 시 페이지를 닫지 않고 상태 스냅샷을 남겨 재시도 가능하게 함
 - **멱등성**: `publish.json`에 `status: published`가 있으면 같은 날짜 재발행 거부(`--force` 시에만)
-- 대체안(에디터 자동화가 막히면): `digest.md`/`post.json`을 그대로 두고 사용자가 복사-붙여넣기
+- 대체안(에디터 자동화가 막히면): `drafts/*.md`를 사용자가 복사-붙여넣기
 
 ---
 
@@ -697,11 +713,11 @@ settings:
 |---|---|---|---|---|---|
 | ① Extractor | 배치 8개 → 15~20회 | 제목 + 본문 앞 2500자 | 사람/그룹/이벤트/상태/요약/key_facts/importance | 저렴·빠른 모델 | 입력 ~80k / 출력 ~20k |
 | ② Merger | 1회 | 코드로 1차 묶은 클러스터 요약만 (본문 없음) | 이슈 병합·대표 제목/요약/key_points | 상위 모델 | ~8k / ~4k |
-| ③ Writer | 1회 (상위 N개만) | 상위 이슈 facts + 출처 요약 + 스타일 가이드 | 최종 제목 후보·도입/마무리·이슈별 다듬은 문단 | 상위 모델 | ~4k / ~3k |
-| ④ QA(팩트체크) | 1회 (상위 N개만) | 원문 추출 요약 vs 작성된 문단 | claim별 근거 ID / 불일치 플래그 JSON | 저렴한 모델 | ~4k / ~1k |
+| ③ Writer | 선별 이슈 수(N)회 | 이슈 facts + 원문 발췌(≤8,000자) + 제목·본문 규칙 | 제목 후보 4개·머리 인용구·본문 블록·태그 | 상위 모델(비교 후 확정) | 편당 ~6k / ~2k |
+| ④ QA(팩트체크) | 선별 이슈 수(N)회 | 원문 추출 요약 vs 작성된 문단 | claim별 근거 ID / 불일치 플래그 JSON | 저렴한 모델 | ~4k / ~1k |
 
 **토큰 효율 원칙**
-- 본문 원문은 ①에만 들어가고 버린다. ②③④는 추출된 구조화 사실(글당 ~150토큰)만 본다
+- 본문 원문은 ①과 ③에만 들어간다. ③은 그 이슈의 원문 발췌만(≤8,000자) 본다 (2026-12-29 변경, Stage 5 "원문 사용 원칙"). ②④는 구조화 사실만 본다
 - ① 앞단에서 제목 완전 중복 제거, ② 앞단에서 코드 Union-Find로 쌍 비교를 N² → 클러스터 수로 축소
 - ①은 해시 캐시(`data/cache/extract/`)로 같은 글 재호출 금지, ②③④ 결과도 `out/{date}/llm/`에 저장해 단계별 재실행 시 재호출 방지
 - 시스템 프롬프트는 날짜·데이터 없이 고정(프로바이더 프롬프트 캐싱 활용), 가변 데이터는 user 메시지에만
@@ -762,7 +778,7 @@ python -m issuebot run       --date today     # discover~queries 일괄
 |---|---|---|
 | M1 | `news.py` + `collect.py` + `sources.yaml` | 블로그 2곳 오늘 글 수집(`posts.jsonl`) + 네이버 엔터 랭킹 API·트렌드 키워드 수집(`news.jsonl`, `trend_keywords.json`) 성공 |
 | M2 | `extract.py` + `cluster.py` + `merge.py` | 블로그 글+뉴스 기사 10건 이상에서 `issues.json` 생성, 같은 사건이 뉴스·블로그 교차로 묶임 확인 |
-| M3 | `render.py` + `image_queries.py` | `digest.md`, `post.json`, `image_queries.json` 생성 및 육안 확인 |
+| M3 | `render.py` + `image_queries.py` | 선별 이슈별 `drafts/*.json·*.md`, `image_queries.json` 생성 및 육안 확인 |
 | M4 | `ego/collect_images.mjs` | 이슈 1건에서 Google 검색 → 인스타그램 공식 계정 원본 이미지 저장 성공 |
 | M5 | `ego/publish_naver.mjs` | 초안 모드로 내 블로그에 제목·본문·이미지 입력 성공 → 확인 후 실제 발행 1회 |
 

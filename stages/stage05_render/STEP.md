@@ -1,0 +1,134 @@
+# Stage 05 — 이슈별 포스트 초안(render) 구현 STEP
+
+> 관련 문서: [`AGENTS.md`](../../AGENTS.md) · [`docs/WORKFLOW.md`](../../docs/WORKFLOW.md) · [`docs/DESIGN.md`](../../docs/DESIGN.md) — §5 Stage 5 · [`docs/TITLE_RULES.md`](../../docs/TITLE_RULES.md) · [`docs/BODY_RULES.md`](../../docs/BODY_RULES.md)
+> 폴더: `stages/stage05_render/`
+> 실행 진입점: `python stages/stage05_render/run.py --date today`
+> 진행 방법: STEP 하나 끝날 때마다 검증 통과 확인 → 이 문서 진행표·완료 조건 체크 → 코드와 같은 커밋 (1 STEP = 1 커밋).
+
+---
+
+## 0. 목표와 범위
+
+**하는 것**
+- `issues.json`에서 선별된 이슈(`selected: true`)마다 **포스트 초안 1편**을 만든다 (이슈 1개 = 포스트 1편)
+- 제목 후보 4개 생성 → 코드 채점(`title_check`), 본문은 BODY_RULES 틀 → 코드 검사(`body_check`)
+- 사람이 확인할 미리보기(`.md`)와 발행용 블록(`.json`)을 함께 쓴다
+
+**안 하는 것**
+- 실제 이미지 넣기(이미지 자리 메모만) → 사람 확인 또는 Stage 06
+- 네이버 발행 → Stage 07. 이 단계는 초안까지만
+
+---
+
+## 1. 입출력
+
+### 입력 (`out/{date}/`)
+- `issues.json` (Stage 4) — `selected`, `post_order`, 이슈 필드, `sources[]`
+- `extracted.jsonl` (Stage 2) — 항목별 `key_facts`, `event_type`
+- `news.jsonl`, `posts.jsonl` (Stage 1) — 원문 발췌용 `body_text`
+- `sources.yaml` → `settings.llm.writer_model`
+
+### 출력 (`out/{date}/`)
+| 파일 | 내용 |
+|---|---|
+| `drafts/{NN}_{issue_id}.json` | 포스트 1편 (스키마: DESIGN §5 Stage 5) |
+| `drafts/{NN}_{issue_id}.md` | 사람 확인용 미리보기 (제목 후보·점수·검사 경고 포함) |
+| `render_report.json` | 편별 통과 여부·경고·비용 |
+| `llm/render/{model}/{issue_id}.json` | LLM 원 응답 |
+
+---
+
+## 2. 폴더·파일 구성
+
+```
+stages/stage05_render/
+├─ STEP.md        ← 이 문서
+├─ material.py    ← 이슈 → 원문 발췌·사실 묶음 (Writer 입력)
+├─ checks.py      ← title_check()·body_check()
+├─ writer.py      ← 프롬프트·스키마·호출·재작성 1회·미리보기 렌더
+├─ run.py         ← CLI + render_report
+└─ tests/
+```
+
+---
+
+## 3. 구현 STEP (순서대로)
+
+> 진행표 (끝난 STEP만 `[x]`, 체크 전에 검증 명령 실제 실행):
+> - [x] Step 0. 설계 정리(1이슈 1포스트) — `docs(stage05): 이슈 1개 = 포스트 1편으로 Stage 5 설계 정리·STEP 작성`
+> - [ ] Step 1. 글감 모으기 — `feat(stage05): Step 1 이슈별 원문 발췌·사실 묶음`
+> - [ ] Step 2. 제목·본문 검사 — `feat(stage05): Step 2 title_check·body_check`
+> - [ ] Step 3. Writer 호출·미리보기 — `feat(stage05): Step 3 Writer 호출·재작성·미리보기`
+> - [ ] Step 4. `run.py` + 실데이터·모델 비교 — `feat(stage05): Step 4 run CLI·render_report·모델 비교`
+
+### Step 0. 설계 정리(1이슈 1포스트)
+- **목표**: 모음 글 전제를 지우고, Stage 5를 이슈별 포스트로 다시 정의한다.
+- **파일**: `docs/DESIGN.md`(Stage 5·§5-1·폴더 구조·Stage 7·M3), `docs/TITLE_RULES.md`(§5·T7·T8·§6), `docs/BODY_RULES.md`(채택 표시), 이 문서
+- **검증**: `python -m pytest -q` (문서만 변경 → 기존 테스트 그대로 통과)
+- **완료 조건**:
+  - [x] DESIGN Stage 5: 이슈별 출력(`drafts/`), BODY_RULES 링크, 원문 사용 원칙(변경 날짜·근거), 출처 표기, 스키마·검사
+  - [x] TITLE_RULES `외 N건`·"1위 이슈"·`digest.md` 표현 정리
+- **커밋**: `docs(stage05): 이슈 1개 = 포스트 1편으로 Stage 5 설계 정리·STEP 작성`
+
+### Step 1. 글감 모으기
+- **파일**: `stages/stage05_render/material.py`, `stages/stage05_render/tests/test_material.py`
+- **구현 내용**:
+  - `build_material(issue, news_by_id, posts_by_id, extracted_by_id)`: 이슈 필드(제목·요약·key_points·status·tone·event_type 최다값) + 항목별 key_facts + 원문 발췌
+  - 발췌 선택: 뉴스(순위 좋은 순) → 블로그(최신순), 최대 6건, 건당 1,500자, 합계 8,000자
+  - 따옴표 발언 후보 추출(`"…"`, `“…”`) — Writer 힌트 + 검사 기준
+  - 출처 줄 후보: 뉴스 최대 3(언론사별 1), 블로그 최대 2
+- **검증**: `python -m pytest stages/stage05_render/tests -q`
+- **완료 조건**:
+  - [ ] 발췌 개수·길이 상한, 정렬, 원문 없는 항목 처리, 따옴표 추출, 출처 중복 제거 테스트 통과
+- **커밋**: `feat(stage05): Step 1 이슈별 원문 발췌·사실 묶음`
+
+### Step 2. 제목·본문 검사
+- **파일**: `stages/stage05_render/checks.py`, `stages/stage05_render/tests/test_checks.py`
+- **구현 내용**:
+  - `title_check(candidate, issue)`: TITLE_RULES §3 금지 규칙·status별 어미·heavy면 T8만·T2 답 숨김 확인 → 탈락 사유 또는 §6-4 점수
+  - `pick_title(candidates, issue)`: 최고점(동점이면 §4 1순위), 전부 탈락 시 폴백
+  - `body_check(draft, material)`: 공백 제외 글자 수, 최대 줄 길이, 이미지 자리 수, 따옴표 줄 비율, 태그 수, 금지 문구(공감·댓글·구독 부탁, 인사말), 음슴체, **원문에 없는 따옴표 발언**
+- **검증**: `python -m pytest stages/stage05_render/tests -q`
+- **완료 조건**:
+  - [ ] TITLE_RULES 좋은 예·나쁜 예로 통과/탈락·점수 테스트
+  - [ ] 본문 검사 항목별 테스트(특히 지어낸 발언 잡아내기)
+- **커밋**: `feat(stage05): Step 2 title_check·body_check`
+
+### Step 3. Writer 호출·미리보기
+- **파일**: `stages/stage05_render/writer.py`, `stages/stage05_render/tests/test_writer.py`
+- **구현 내용**:
+  - 시스템 프롬프트(고정): TITLE_RULES·BODY_RULES 요약 + 원문 사용 원칙. 가변 데이터(material)는 user 메시지
+  - 출력 스키마: `title_candidates[4]{text,type,hidden_answer,uses_facts}`, `label`, `intro`, `sections[]{image_note, lines[]}`, `outro`, `tags`
+  - 코드가 블록 조립(대표 이미지 자리 → 인용구 → 도입 → 전개 → 마무리 → 출처 → 태그)
+  - 검사 실패(길이·금지 문구)면 사유를 붙여 1회 재작성, 그 외는 경고
+  - 미리보기 `.md` 렌더 (가운데 정렬 표시는 생략, 줄바꿈 그대로)
+- **검증**: `python -m pytest stages/stage05_render/tests -q` (가짜 LLM)
+- **완료 조건**:
+  - [ ] 정상 작성·재작성 1회·LLM 실패 시 해당 편만 실패 처리·블록 순서 테스트 통과
+- **커밋**: `feat(stage05): Step 3 Writer 호출·재작성·미리보기`
+
+### Step 4. `run.py` + 실데이터·모델 비교
+- **파일**: `stages/stage05_render/run.py`, `stages/stage05_render/tests/test_render_run.py`, 이 문서(실측)
+- **구현 내용**: 옵션 `--date --model --effort --only {issue_id} --sources --out-dir`. `--model` 지정 시 `drafts.{model}/`
+- **검증**:
+  - `python -m pytest -q`
+  - `python stages/stage05_render/run.py --date 2026-12-29 --model claude-opus-5-5`
+  - `python stages/stage05_render/run.py --date 2026-12-29 --model claude-haiku-5-5`
+- **완료 조건**:
+  - [ ] 테스트 통과
+  - [ ] 12-29 선별 5편 초안 생성, 검사 결과 기록 (§4)
+  - [ ] Opus·Haiku 초안을 사용자가 읽고 writer_model 결정 (글 품질에 결정적이므로 사람 판단)
+- **커밋**: `feat(stage05): Step 4 run CLI·render_report·모델 비교`
+
+---
+
+## 4. 실측 기록
+
+- (작성 예정)
+
+---
+
+## 5. 열린 문제
+
+- BODY_RULES §6: 방송 기반 인물 발언 이슈를 뉴스만 있는 이슈보다 먼저 고르라는 권고 — Stage 4 선별에는 아직 반영하지 않음 (표본이 작아 발행 후 통계로 판단)
+- 이미지 자리 8~15개를 사람이 채우는 부담이 큼 — Stage 6 공식 SNS 이미지로 일부 채우는 방안은 Stage 6에서 정함
