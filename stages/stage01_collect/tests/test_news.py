@@ -729,6 +729,31 @@ def test_collect_news_article_meta_fills_missing_and_failure_isolated(tmp_path):
     assert sorted(article_calls) == ["/article/311/0002092260", "/article/312/0000790144"]
 
 
+def test_collect_news_date_only_time_replaced_by_article_time(tmp_path):
+    """랭킹 date가 날짜만 있으면(자정) 본문을 받을 때 기사 HTML의 정확한 입력 시각으로 바꾼다."""
+    art = {"rank": 1, "officeId": "312", "articleId": "0000790144", "title": "날짜만 있는 기사",
+           "subContent": "요약", "count": 5, "date": "20261223", "officeName": "텐아시아"}
+    article_calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path == "/ranking/most-viewed":
+            return httpx.Response(200, text=_ranking_json([art]))
+        if path.startswith("/article/"):
+            article_calls.append(path)
+            return httpx.Response(200, text=fixture_text("article_312_0000790144.html"))
+        raise AssertionError("unexpected " + path)
+
+    settings = {"news": {"ranking_sources": ["most_viewed"], "trend_keywords": False,
+                         "fetch_article_body": True, "body_top_n": 1}}
+    with make_client(handler) as c:
+        rows, _, _ = news_mod.collect_news(c, date_iso="2026-12-23", settings=settings, cache_dir=tmp_path / "c")
+    assert article_calls == ["/article/312/0000790144"]
+    assert rows[0]["published_at"] == "2026-12-23T10:19:00+09:00"
+    assert rows[0]["press"] == "텐아시아" and rows[0]["body_text"]
+    assert news_mod.is_date_only("2026-12-23T00:00:00+09:00") and not news_mod.is_date_only("2026-12-23T10:19:00+09:00")
+
+
 def test_collect_news_fetch_article_body_false_makes_no_article_requests(tmp_path):
     requests: list[str] = []
 

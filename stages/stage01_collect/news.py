@@ -146,6 +146,11 @@ def normalize_ranking_article(raw: dict[str, Any], channel: str) -> dict[str, An
     }
 
 
+def is_date_only(iso: str | None) -> bool:
+    """날짜만 있는 시각(자정 정각, 랭킹 API `date` 필드 유래)인지."""
+    return isinstance(iso, str) and "T00:00:00" in iso
+
+
 def normalize_newsstand_items(raw_items: Any) -> tuple[list[dict[str, Any]], int]:
     """뉴스스탠드 ct6 항목 `{title, press, url}` → news 레코드 목록 (+제외 수).
 
@@ -477,6 +482,8 @@ def collect_news(
             if not row.get("office_id") or not row.get("article_id"):
                 continue  # 뉴스스탠드 언론사 원문 링크 등 네이버 기사가 아닌 항목
             need_body = row["id"] in top_ids
+            # 랭킹 API의 date는 날짜만(YYYYMMDD → 자정) 있다. 기사 HTML을 받는 경우 그 입력 시각으로 바꾼다
+            date_only = is_date_only(row.get("published_at"))
             need_meta = not row.get("press") or not row.get("published_at")
             if not (need_body or need_meta):
                 continue
@@ -486,11 +493,11 @@ def collect_news(
             if meta is None:
                 errors.append({"article": row["id"], "error": err or "fetch failed"})
                 continue
-            if need_meta:
-                if meta.get("press"):
-                    row["press"] = meta["press"]
-                if meta.get("published_at") and not row.get("published_at"):
-                    row["published_at"] = meta["published_at"]
+            if meta.get("press") and not row.get("press"):
+                row["press"] = meta["press"]
+            meta_time = meta.get("published_at")
+            if meta_time and (not row.get("published_at") or (date_only and not is_date_only(meta_time))):
+                row["published_at"] = meta_time
             if need_body:
                 body = truncate_text(meta.get("body_text") or "", body_limit)
                 if body:
