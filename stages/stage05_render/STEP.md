@@ -56,7 +56,7 @@ stages/stage05_render/
 
 > 진행표 (끝난 STEP만 `[x]`, 체크 전에 검증 명령 실제 실행):
 > - [x] Step 0. 설계 정리(1이슈 1포스트) — `docs(stage05): 이슈 1개 = 포스트 1편으로 Stage 5 설계 정리·STEP 작성`
-> - [ ] Step 1. 글감 모으기 — `feat(stage05): Step 1 이슈별 원문 발췌·사실 묶음`
+> - [x] Step 1. 글감 모으기 — `feat(stage05): Step 1 이슈별 원문 발췌·사실 묶음`
 > - [ ] Step 2. 제목·본문 검사 — `feat(stage05): Step 2 title_check·body_check`
 > - [ ] Step 3. Writer 호출·미리보기 — `feat(stage05): Step 3 Writer 호출·재작성·미리보기`
 > - [ ] Step 4. `run.py` + 실데이터·모델 비교 — `feat(stage05): Step 4 run CLI·render_report·모델 비교`
@@ -74,12 +74,13 @@ stages/stage05_render/
 - **파일**: `stages/stage05_render/material.py`, `stages/stage05_render/tests/test_material.py`
 - **구현 내용**:
   - `build_material(issue, news_by_id, posts_by_id, extracted_by_id)`: 이슈 필드(제목·요약·key_points·status·tone·event_type 최다값) + 항목별 key_facts + 원문 발췌
-  - 발췌 선택: 뉴스(순위 좋은 순) → 블로그(최신순), 최대 6건, 건당 1,500자, 합계 8,000자
+  - 발췌 선택: 뉴스(순위 좋은 순) → 블로그(최신순), 최대 6건, 건당 1,500자, 합계 8,000자. 본문을 못 받은 기사는 요약으로 대신하고 뒤로 보냄
+  - 원문 찾기: `issues.json`의 `sources[].url`로 `news.jsonl`·`posts.jsonl`·`extracted.jsonl`을 찾는다
   - 따옴표 발언 후보 추출(`"…"`, `“…”`) — Writer 힌트 + 검사 기준
   - 출처 줄 후보: 뉴스 최대 3(언론사별 1), 블로그 최대 2
 - **검증**: `python -m pytest stages/stage05_render/tests -q`
 - **완료 조건**:
-  - [ ] 발췌 개수·길이 상한, 정렬, 원문 없는 항목 처리, 따옴표 추출, 출처 중복 제거 테스트 통과
+  - [x] 발췌 개수·길이 상한, 정렬, 원문 없는 항목 처리, 따옴표 추출, 출처 중복 제거 테스트 통과
 - **커밋**: `feat(stage05): Step 1 이슈별 원문 발췌·사실 묶음`
 
 ### Step 2. 제목·본문 검사
@@ -124,7 +125,18 @@ stages/stage05_render/
 
 ## 4. 실측 기록
 
-- (작성 예정)
+- (2026-12-29 Step 1) 선별 5편 재료:
+
+  | 편 | 원문 | 발췌 (본문 있음) | 글자 | 따옴표 발언 |
+  |---|---|---|---|---|
+  | 1 옥순·영호 | 7 | 6 (3) | 4,857 | 6 |
+  | 2 송혜교·수지 | 5 | 5 (4) | 5,756 | 0 |
+  | 3 공효진 | 2 | 2 (2) | 2,099 | 4 |
+  | 4 이효리 | 2 | 2 (2) | 2,298 | 6 |
+  | 5 조윤희 | 2 | 2 (2) | 2,204 | 12 |
+
+  - 뉴스 본문은 Stage 1이 상위 15건만 받아 랭킹 16위 이하는 요약(약 120자)만 있음 → 옥순·영호·송혜교는 블로그 본문이 재료의 대부분
+  - 송혜교·수지는 따옴표 발언이 0개 → BODY_RULES의 "직접 발언 10~20%"를 채울 수 없음. Step 2 검사에서 발언 비율은 경고로만 둔다
 
 ---
 
