@@ -317,3 +317,4 @@ def main(argv: list[str] | None = None, *, script_fn: Callable[[Path], tuple[int
 
 if __name__ == "__main__":
     sys.exit(main())
+

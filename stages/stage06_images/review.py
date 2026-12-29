@@ -233,6 +233,36 @@ WM_SCHEMA: dict[str, Any] = {
 }
 
 
+DUP_SYSTEM = """너는 사진 중복 검사자다. 번호 순서대로 사진 여러 장을 받는다.
+같은 원본 사진을 자르기·크기·여백만 다르게 한 것끼리 묶는다. 두 컷을 붙인 사진은 한쪽 컷이 다른 사진과 같아도 같은 원본으로 본다.
+같은 행사·같은 사람이어도 순간(자세·표정·구도)이 다른 사진은 다른 사진이다. 사람이 누구인지는 판단하지 않는다.
+groups: 2장 이상 묶인 것만 [번호, 번호, ...] 목록. 중복이 없으면 빈 목록"""
+DUP_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {"groups": {"type": "array", "items": {"type": "array", "items": {"type": "integer"}}}},
+    "required": ["groups"],
+    "additionalProperties": False,
+}
+DUP_MAX_IMAGES = 20
+
+
+def duplicate_groups(cands: list[dict[str, Any]], call_fn: Callable[..., Any], model: str) -> dict[str, Any]:
+    """I-3: 같은 원본을 다르게 자른 사진 묶음 (2026-12-29: i02 시사회 인스타 스토리 사진이 여러 번 나왔다. dHash는 자르기가 다르면 못 잡음)."""
+    files = [c["file"] for c in cands[:DUP_MAX_IMAGES]]
+    res = call_fn(system=DUP_SYSTEM, user=f"사진 {len(files)}장 (1번부터 순서대로). 같은 원본끼리 묶어라.", schema=DUP_SCHEMA,
+                  model=model, effort="low", images=files)
+    if not res.ok or not isinstance(res.data, dict):
+        return {"ok": False, "error": res.error, "groups": [], "cost_usd": res.cost_usd or 0.0}
+    groups = [set(k for k in g if isinstance(k, int) and 1 <= k <= len(files)) for g in res.data.get("groups") or []]
+    merged: list[set[int]] = []  # 겹치는 묶음은 합친다 ([1,33,34]와 [29,33] → 한 묶음: 33에 두 장면이 다 있음)
+    for g in groups:
+        for m in [m for m in merged if m & g]:
+            g |= m
+            merged.remove(m)
+        merged.append(g)
+    return {"ok": True, "groups": [sorted(g) for g in merged if len(g) >= 2], "cost_usd": res.cost_usd or 0.0}
+
+
 def watermark_check(candidate: dict[str, Any], call_fn: Callable[..., Any], model: str) -> dict[str, Any]:
     """다른 매체 워터마크 전용 검사 (I-5b)."""
     res = call_fn(system=WM_SYSTEM, user="이 사진에 워터마크나 썸네일 문구가 있는가?", schema=WM_SCHEMA, model=model, effort="low",
@@ -369,6 +399,22 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
             rv["grade"] = "F"
             rv["reasons"].append(f"올린 사람이 얹은 썸네일 문구가 있는 재가공 이미지라 쓰지 않음: {r.get('text')}")
         rv["pass"] = rv["grade"] == "P"
+    # 4차: 통과 사진끼리 같은 원본 묶기 → 묶음마다 가장 큰 사진 하나만 남김 (I-3)
+    passed = [c for c in out if c["review"]["grade"] == "P"]
+    if len(passed) >= 2:
+        key = "dup|" + model + "|" + PROMPT_VERSION + "|" + ",".join(c.get("sha256") or c["file"] for c in passed[:DUP_MAX_IMAGES])
+        r = (cache or {}).get(key) or duplicate_groups(passed, call_fn, model)
+        cost += r.get("cost_usd") or 0.0
+        if cache is not None and r.get("ok"):
+            cache[key] = dict(r, cost_usd=0.0)
+        for g in r.get("groups") or []:
+            members = [passed[k - 1] for k in g]
+            keep = max(members, key=lambda c: (c.get("width") or 0) * (c.get("height") or 0))
+            for c in members:
+                if c is not keep:
+                    c["review"].update(grade="F", pass_=False)
+                    c["review"]["pass"] = c["review"].pop("pass_")
+                    c["review"]["reasons"].append(f"{keep['n']}번과 같은 원본 사진(자르기만 다름)이라 하나만 씀")
     return out, cost
 
 

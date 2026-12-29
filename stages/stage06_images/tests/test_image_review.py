@@ -48,7 +48,7 @@ def test_review_rules():
     ]
     out, cost = rv.review_candidates(cands, DRAFT, ISSUE, ACC, scene(), "m")
     assert [c["review"]["grade"] for c in out] == ["F", "P", "P"]
-    assert out[0]["review"]["kind"] is None and cost == 0.004  # 장면 2장 + 통과 2장 워터마크 검사
+    assert out[0]["review"]["kind"] is None and cost == 0.005  # 장면 2장 + 통과 2장 워터마크 검사 + 중복 묶기 1회
     assert out[1]["review"]["note"] == "소감 중 눈물을 보이는 이효리"
     poster, _ = rv.review_candidates([cands[1]], DRAFT, ISSUE, ACC, scene(kind="포스터"), "m")
     assert poster[0]["review"]["grade"] == "F"  # 포스터는 쓰지 않음
@@ -125,6 +125,9 @@ def test_cache_skips_repeat_calls():
     calls = []
 
     def fn(**kw):
+        if "groups" in kw["schema"]["properties"]:  # 중복 묶기(여러 장 한 번)는 따로 센다
+            calls.append("dup")
+            return LlmResult(ok=True, data={"groups": []}, text="", model="m", usage={}, cost_usd=0.0, duration_ms=1, error=None, raw={})
         calls.append(kw["images"][0])
         return scene()(**kw)
 
@@ -132,11 +135,11 @@ def test_cache_skips_repeat_calls():
              for k in range(5)]
     cache: dict = {}
     rv.review_candidates(cands, DRAFT, ISSUE, ACC, fn, "m", cache=cache)
-    assert sorted(calls) == sorted([f"{k}.jpg" for k in range(5)] * 2)  # 장면 판정 + 워터마크 검사, 5장 모두
+    assert sorted(calls) == sorted([f"{k}.jpg" for k in range(5)] * 2 + ["dup"])  # 장면 판정 + 워터마크 검사 5장 + 중복 묶기 1회
     calls.clear()
     out, cost = rv.review_candidates(cands + [dict(cands[0], n=9, sha256="new", file="9.jpg")], DRAFT, ISSUE, ACC, fn, "m",
                                      cache=cache)
-    assert calls == ["9.jpg", "9.jpg"] and all(c["review"]["grade"] == "P" for c in out)  # 새 사진만 호출
+    assert calls == ["9.jpg", "9.jpg", "dup"] and all(c["review"]["grade"] == "P" for c in out)  # 새 사진만 + 통과 묶음이 바뀌어 중복 묶기 1회
 
 
 def test_watermark_rejected():
@@ -236,3 +239,37 @@ def test_title_subject_other_person_rejected(tmp_path):
     assert out[0]["review"]["grade"] == "P" and out[0]["review"]["use"] == "인물"
     out, _ = rv.review_candidates([cand], {}, issue, {}, fake(""), "m", person_photos=True)
     assert out[0]["review"]["grade"] == "F"  # 주인공을 알 수 없으면 다른 장면 사진으로 쓰지 않음
+
+
+def test_duplicate_crops_keep_largest(tmp_path):
+    """같은 원본을 다르게 자른 사진은 가장 큰 것 하나만 남긴다 (I-3, 2026-12-29 i02)."""
+    from PIL import Image
+    cands = []
+    for n, size in ((1, (600, 500)), (2, (800, 700)), (3, (700, 500))):
+        f = tmp_path / f"{n}.jpg"
+        Image.new("RGB", size, (n * 40, 90, 90)).save(f)
+        cands.append({"n": n, "file": str(f), "slot": 1, "query": "q", "caption": "이효리 눈물", "width": size[0],
+                      "height": size[1], "origin": "article", "sha256": f"s{n}"})
+
+    def fn(system, user, schema, model, effort, images=None, **kw):
+        props = schema["properties"]
+        if "groups" in props:
+            data = {"groups": [[1, 2]]}
+        elif "overlay" in props:
+            data = {"found": "없음", "overlay": "없음", "where": "", "text": ""}
+        else:
+            data = {"kind": "방송화면", "people": 1, "scene_match": "맞음", "visible_text": "", "watermark": "없음", "desc": "d",
+                    "title_subject": "이효리"}
+        return LlmResult(ok=True, data=data, text="", model=model, usage={}, cost_usd=0.001, duration_ms=1, error=None, raw={})
+
+    out, _ = rv.review_candidates(cands, {}, {"headline_people": ["이효리"], "title": "t"}, {}, fn, "m")
+    grades = {c["n"]: c["review"]["grade"] for c in out}
+    assert grades == {1: "F", 2: "P", 3: "P"} and "2번과 같은 원본" in out[0]["review"]["reasons"][-1]
+
+
+def test_duplicate_groups_merge_overlaps():
+    def fn(**kw):
+        return LlmResult(ok=True, data={"groups": [[1, 3, 4], [2, 3], [5, 6]]}, text="", model="m", usage={}, cost_usd=0.0,
+                         duration_ms=1, error=None, raw={})
+    r = rv.duplicate_groups([{"file": f"{k}.jpg"} for k in range(6)], fn, "m")
+    assert r["groups"] == [[1, 2, 3, 4], [5, 6]]
