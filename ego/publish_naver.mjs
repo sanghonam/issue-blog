@@ -245,6 +245,10 @@ async function publish() {
   if (JOB.noConfirm) { result.status = "layer_ok"; return; }
   const rec = await page.click(SEL.confirmBtn, { label: at ? `예약 발행 확정 (${want} ${pad(at.getHours())}:${pad(at.getMinutes())})` : "발행 확정" });
   if (rec?.dialog) { result.dialog = rec.dialog.message; await page.acceptDialog(); }
+  // 확정을 눌렀으면 바로 기록 (뒤 단계에서 멈춰도 발행 여부를 알 수 있게, 2026-12-29)
+  result.status = at ? "scheduled" : "published";
+  result.confirmedAt = new Date().toISOString();
+  await save();
   await page.waitForFunction(() => !location.href.includes("Redirect=Write") && !location.href.includes("GoBlogWrite") && !document.querySelector("iframe#mainFrame")?.contentDocument?.querySelector(".se-documentTitle"),
     undefined, { timeout: 30000 }).catch(() => {});
   await sleep(1500);
