@@ -95,3 +95,28 @@ def test_build_material_no_sources():
     m = mt.build_material(issue([], event_types={}), {})
     assert m["excerpts"] == [] and m["quotes"] == [] and m["event_type"] is None
     assert m["references"] == {"news": [], "blogs": []}
+
+
+def test_backfill_only_missing_bodies_of_issue_news():
+    raws = mt.index_by_url([
+        {"url": "n1", "office_id": "1", "article_id": "a", "body_text": "", "published_at": "2026-12-29T00:00:00+09:00"},
+        {"url": "n2", "office_id": "2", "article_id": "b", "body_text": "이미 있음"},
+        {"url": "n3", "office_id": "3", "article_id": "c", "body_text": ""},
+        {"url": "b1", "body_text": ""},
+    ])
+    issues = [{"sources": [src("n1", rank=1), src("n2", rank=2), src("n3", rank=3), src("b1", "blog", "블로그")]},
+              {"sources": [src("n1", rank=1)]}]  # 같은 기사는 한 번만
+    calls = []
+
+    def fetch(office, article):
+        calls.append((office, article))
+        if office == "3":
+            return None, "HTTP 404"
+        return {"body_text": "가" * 3000, "published_at": "2026-12-28T14:17:00+09:00"}, None
+
+    out, st = mt.backfill_news_bodies(issues, raws, fetch, body_limit=2500)
+    assert calls == [("1", "a"), ("3", "c")]
+    assert len(out["n1"]["body_text"]) == 2500 and out["n1"]["published_at"] == "2026-12-28T14:17:00+09:00"
+    assert raws["n1"]["body_text"] == ""  # 원본은 그대로
+    assert out["n2"]["body_text"] == "이미 있음" and out["n3"]["body_text"] == ""
+    assert st == {"tried": 2, "filled": 1, "failed": 1, "time_fixed": 1, "errors": [{"url": "n3", "error": "HTTP 404"}]}

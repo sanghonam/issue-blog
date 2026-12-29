@@ -10,12 +10,15 @@
 - 참고 출처: 뉴스 최대 3(언론사별 1), 블로그 최대 2(블로그별 1)
 
 원문은 issue.sources[].url 로 news.jsonl·posts.jsonl·extracted.jsonl 레코드를 찾는다.
+
+backfill_news_bodies(): 선별 이슈에 속한 뉴스 중 본문이 없는 기사만 기사 페이지를 열어 본문을 채운다
+(Stage 1은 랭킹 상위 N건만 본문을 받으므로). 요청은 글을 쓸 이슈의 기사로 한정한다.
 """
 from __future__ import annotations
 
 import re
 from collections import Counter
-from typing import Any
+from typing import Any, Callable
 
 MAX_EXCERPTS = 6
 EXCERPT_CHARS = 1500
@@ -175,3 +178,55 @@ def build_material(
 def source_text(material: dict[str, Any]) -> str:
     """검사용: Writer가 본 원문 전체(제목+발췌)."""
     return "\n".join(f"{e.get('title') or ''}\n{e['text']}" for e in material.get("excerpts") or [])
+
+
+# ---------------------------------------------------------------------------
+# 선별 이슈 본문 채우기
+# ---------------------------------------------------------------------------
+
+FetchFn = Callable[[str, str], "tuple[dict[str, Any] | None, str | None]"]
+
+
+def _is_date_only(iso: Any) -> bool:
+    return isinstance(iso, str) and "T00:00:00" in iso
+
+
+def backfill_news_bodies(
+    issues: list[dict[str, Any]],
+    raw_by_url: dict[str, dict[str, Any]],
+    fetch_fn: FetchFn,
+    body_limit: int = 2500,
+) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
+    """이슈들의 뉴스 원문 중 본문이 비어 있는 기사만 fetch_fn(office_id, article_id)로 채운다.
+
+    raw_by_url은 바꾸지 않고, 채운 레코드를 담은 새 dict를 돌려준다. 이슈당 발췌에 쓸 수 있는 만큼(MAX_EXCERPTS)만 연다.
+    """
+    out = dict(raw_by_url)
+    stats: dict[str, Any] = {"tried": 0, "filled": 0, "failed": 0, "time_fixed": 0, "errors": []}
+    done: set[str] = set()
+    for issue in issues:
+        news = [s for s in issue.get("sources") or [] if s.get("type") == "news"]
+        news.sort(key=lambda s: s.get("rank") if isinstance(s.get("rank"), int) else 10**6)
+        for src in news[:MAX_EXCERPTS]:
+            url = src.get("url") or ""
+            raw = out.get(url)
+            if not raw or url in done or (raw.get("body_text") or "").strip():
+                continue
+            if not raw.get("office_id") or not raw.get("article_id"):
+                continue
+            done.add(url)
+            stats["tried"] += 1
+            meta, err = fetch_fn(raw["office_id"], raw["article_id"])
+            body = ((meta or {}).get("body_text") or "").strip()
+            if not body:
+                stats["failed"] += 1
+                stats["errors"].append({"url": url, "error": err or "body not found"})
+                continue
+            new = dict(raw, body_text=body[:body_limit].rstrip())
+            meta_time = (meta or {}).get("published_at")
+            if meta_time and _is_date_only(raw.get("published_at")) and not _is_date_only(meta_time):
+                new["published_at"] = meta_time
+                stats["time_fixed"] += 1
+            out[url] = new
+            stats["filled"] += 1
+    return out, stats
