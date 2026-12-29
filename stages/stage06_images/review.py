@@ -161,8 +161,16 @@ def pick_refs(reviewed: list[dict[str, Any]], cand: dict[str, Any]) -> list[dict
     return ok[:MAX_REFS]
 
 
-def decide(person: tuple[str, str], scene: dict[str, Any], slot: Any) -> tuple[str, list[str]]:
-    """등급 'P'(통과) / 'W'(사람 확인 필요: 주인공인지 글로 확인 안 됨) / 'F'(탈락)."""
+def is_person_photo(person: tuple[str, str], scene: dict[str, Any]) -> bool:
+    """인물 사진(I-3b, 2026-12-29 사용자 결정): 장면은 이번 이슈와 다르지만, 주인공 이름이 설명 글·사진 속 글자로 확인되고
+    주인공 혼자 나온 사진. 글을 이해하는 데 방해되지 않으면 인물 소개·근황 문단에 쓴다."""
+    return (person[0] in ("pass", "caption") and scene.get("scene_match") == "아님" and (scene.get("people") or 0) == 1
+            and scene.get("kind") not in REJECT_KINDS)
+
+
+def decide(person: tuple[str, str], scene: dict[str, Any], slot: Any, person_photos: bool = False) -> tuple[str, list[str]]:
+    """등급 'P'(통과) / 'W'(사람 확인 필요: 주인공인지 글로 확인 안 됨) / 'F'(탈락).
+    person_photos: 장면이 달라도 인물 사진이면 통과 (is_person_photo)."""
     reasons = [person[1]]
     if not scene.get("ok"):
         reasons.append(f"장면 검사 실패: {scene.get('error')}")
@@ -177,7 +185,10 @@ def decide(person: tuple[str, str], scene: dict[str, Any], slot: Any) -> tuple[s
         grade = "F"
         reasons.append("다른 매체 워터마크가 사진 위에 겹쳐 있어 쓰지 않음")
     if match == "아님":
-        grade = "F"
+        if person_photos and is_person_photo(person, scene):
+            reasons.append("장면은 다르지만 주인공 1명이 확인된 인물 사진 → 인물 소개·근황 문단용")
+        else:
+            grade = "F"
     if slot != "program" and people == 0:
         grade = "F"
         reasons.append("사람이 없음")
@@ -224,7 +235,7 @@ def _parallel(fn: Callable[[Any], Any], items: list[Any], workers: int) -> list[
 
 def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue: dict[str, Any], accounts: Accounts,
                       call_fn: Callable[..., Any], model: str, cache: dict[str, Any] | None = None,
-                      workers: int = WORKERS) -> tuple[list[dict[str, Any]], float]:
+                      workers: int = WORKERS, person_photos: bool = False) -> tuple[list[dict[str, Any]], float]:
     """cache: 같은 사진·같은 질문의 모델 판정을 다시 부르지 않도록 (추가 검색 회차마다 전체 재검수할 때).
     workers: 모델을 동시에 부르는 수."""
     main = (issue.get("headline_people") or issue.get("people") or [""])[0]
@@ -263,9 +274,10 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
                 cache.pop(key, None)
             if person[0] == "unknown" and text_has_name(scene.get("visible_text") or "", main, accounts):
                 person = ("pass", f"사진 속 글자에 '{main}' 있음")
-            grade, reasons = decide(person, scene, c.get("slot"))
+            grade, reasons = decide(person, scene, c.get("slot"), person_photos)
+        use = "인물" if grade == "P" and scene.get("scene_match") == "아님" else "장면"
         out.append(dict(c, review={"grade": grade, "pass": grade == "P", "person": person[0], "note": note,
-                                   "reasons": reasons,
+                                   "reasons": reasons, "use": use,
                                    **{k: scene.get(k) for k in ("kind", "people", "scene_match", "visible_text", "watermark", "desc")}}))
     # 2차: 기준 사진과 같은 장면인지 비교
     #  - 설명 글에 인물 정보 없음(W) → 같음 통과 / 다름 탈락
@@ -285,7 +297,7 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
 
     # (a) 기사 설명 글로만 확인된 구글 사진 → 다름이면 '확인 필요'
     group_a = [c for c in out if c["review"]["grade"] == "P" and c["review"]["person"] == "caption"
-               and c.get("origin") != "article"]
+               and c.get("origin") != "article" and c["review"].get("use") != "인물"]  # 인물 사진은 장면이 원래 다르다
     for c, (r, refs) in zip(group_a, _parallel(ref_for, group_a, workers)):
         rv = c["review"]
         if not refs:

@@ -19,3 +19,4 @@ data/
 Thumbs.db
 .idea/
 .vscode/
+out_cmp/

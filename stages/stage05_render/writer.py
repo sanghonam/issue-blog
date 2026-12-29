@@ -16,7 +16,7 @@ import re
 from pathlib import Path
 from typing import Any, Callable
 
-PROMPT_VERSION = "writer-v6"
+PROMPT_VERSION = "writer-v7"  # v7: 사진 용도(이번 장면·인물 사진)
 MAX_BODY_PHOTOS = 9  # 사진 목표 10장 = 대표 1 + 본문 9 (BODY_RULES §4)
 ROOT = Path(__file__).resolve().parents[2]
 RULE_FILES = ("docs/TITLE_RULES.md", "docs/BODY_RULES.md")
@@ -37,6 +37,7 @@ BASE_INSTRUCTIONS = """너는 네이버 연예 블로그 글을 쓰는 작가다
    - tone이 heavy이거나 이어질 일상 경험이 없으면 넣지 않는다. 모든 블록에 감정을 넣지 않는다
 6. 사진: 재료에 '사진 목록'이 있으면 각 전개 블록에 photo_no(사진 번호)를 하나 고르고, 그 사진에 보이는 장면에 맞는 문단을 쓴다.
    - 1번은 대표 사진이라 전개 블록에 쓰지 않는다. 같은 번호를 두 번 쓰지 않는다
+   - 용도가 '인물 사진(이번 장면 아님)'이면 인물 소개·근황·마무리 문단에 쓰고, 그 사진이 이번 장면인 것처럼 쓰지 않는다
    - 설명이 비슷한 사진(같은 장면)은 연달아 쓰지 말고, 둘 중 하나만 쓰거나 떨어뜨려 쓴다
    - 전개 블록 수 = 쓸 사진 수(최대 9). 사진이 모자라면 photo_no 0인 블록(사진 없이 글만)을 1~2개 더해도 된다
    - image_note에는 고른 사진을 한 줄로 적는다. 사진 목록이 없으면 photo_no 0, image_note에 필요한 장면 설명
@@ -118,7 +119,8 @@ def build_user_message(material: dict[str, Any], post_date: str) -> str:
         "핵심 사실": material.get("key_facts") or [],
         "따옴표 발언": [q["text"] for q in material.get("quotes") or []],
         "사진 목록": [
-            {"번호": p["no"], "종류": p.get("kind"), "설명": p.get("desc"), "사진 속 글자": p.get("visible_text") or "",
+            {"번호": p["no"], "종류": p.get("kind"), "용도": "인물 사진(이번 장면 아님)" if p.get("use") == "인물" else "이번 장면",
+             "설명": p.get("desc"), "사진 속 글자": p.get("visible_text") or "",
              "기사 사진 설명": p.get("caption") or "", **({"대표": True} if p["no"] == 1 else {})}
             for p in material.get("photos") or []
         ],
@@ -164,7 +166,8 @@ def photos_from_extract(doc: dict[str, Any]) -> list[dict[str, Any]]:
     for k, c in enumerate(passed, start=1):
         rv = c.get("review") or {}
         out.append({"no": k, "n": c.get("n"), "sha256": c.get("sha256"), "file": c.get("file"),
-                    "credit": c.get("credit") or f"사진={c.get('site')}", "kind": rv.get("kind"), "desc": rv.get("desc"),
+                    "credit": (c.get("credit") or f"사진={c.get('site')}") + (" (자료 사진)" if rv.get("use") == "인물" else ""),
+                    "use": rv.get("use") or "장면", "kind": rv.get("kind"), "desc": rv.get("desc"),
                     "visible_text": rv.get("visible_text"), "caption": c.get("caption")})
     return out
 

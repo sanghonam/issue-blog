@@ -114,12 +114,12 @@ def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageSt
 
 
 def rereview(iid: str, issue: dict[str, Any], out_dir: Path, accounts: Any, call_fn: Callable[..., Any],
-             model: str) -> dict[str, Any]:
+             model: str, person_photos: bool = False) -> dict[str, Any]:
     work = out_dir / "images"
     path = work / f"{iid}_photos.json"
     doc = json.loads(path.read_text(encoding="utf-8"))
     cands = [{k: v for k, v in c.items() if k != "review"} for c in doc["candidates"]]
-    reviewed, cost = review_candidates(cands, {}, issue, accounts, call_fn, model)
+    reviewed, cost = review_candidates(cands, {}, issue, accounts, call_fn, model, person_photos=person_photos)
     passed = [x for x in reviewed if x["review"]["grade"] == "P"]
     doc.update(candidates=reviewed, passed=len(passed), review={"model": model, "cost_usd": round(cost, 6)})
     doc.pop("main", None)
@@ -144,6 +144,7 @@ def main(argv: list[str] | None = None, *, script_fn: ScriptFn | None = None, ar
     ap.add_argument("--images-dir", default=None)
     ap.add_argument("--accounts", default=None)
     ap.add_argument("--review-only", action="store_true", help="다시 수집하지 않고 기존 후보만 다시 검수")
+    ap.add_argument("--person-photos", action="store_true", help="장면이 달라도 주인공 1명 인물 사진은 통과 (I-3b)")
     args = ap.parse_args(argv)
     date_iso = resolve_date(args.date).iso_date
     out_dir = (Path(args.out_dir) if args.out_dir else ROOT / "out") / date_iso
@@ -170,7 +171,7 @@ def main(argv: list[str] | None = None, *, script_fn: ScriptFn | None = None, ar
             code = 2
             continue
         if args.review_only:
-            rereview(iid, issues[iid], out_dir, accounts, call_fn or call_claude, model)
+            rereview(iid, issues[iid], out_dir, accounts, call_fn or call_claude, model, person_photos=args.person_photos)
             continue
         extract_issue(iid, issues[iid], out_dir, store, accounts, call_fn or call_claude, model,
                       script_fn or se.run_script, article_fn, target=args.target)

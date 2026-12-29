@@ -185,3 +185,14 @@ def test_thumbnail_caption_overlay_rejected(tmp_path):
     issue = {"people": ["이효리"], "title": "t"}
     assert rv.review_candidates([dict(cand)], {}, issue, {}, fake("있음"), "m")[0][0]["review"]["grade"] == "F"
     assert rv.review_candidates([dict(cand)], {}, issue, {}, fake("없음"), "m")[0][0]["review"]["grade"] == "P"
+
+
+def test_person_photo_option():
+    """I-3b: 장면이 달라도 주인공 1명이 글로 확인되면 인물 사진으로 통과(옵션). 여러 명·확인 안 됨은 그대로 탈락."""
+    base = {"ok": True, "kind": "사진", "people": 1, "scene_match": "아님", "visible_text": "", "desc": "화보", "watermark": "없음"}
+    assert rv.decide(("caption", "c"), base, 1)[0] == "F"  # 기본은 지금처럼 탈락
+    grade, reasons = rv.decide(("caption", "c"), base, 1, person_photos=True)
+    assert grade == "P" and any("인물 사진" in r for r in reasons)
+    assert rv.decide(("caption", "c"), dict(base, people=3), 1, person_photos=True)[0] == "F"
+    assert rv.decide(("unknown", "u"), base, 1, person_photos=True)[0] == "F"
+    assert rv.decide(("caption", "c"), dict(base, kind="카드뉴스"), 1, person_photos=True)[0] == "F"
