@@ -2,11 +2,16 @@
 //
 // 실행: stages/stage07_publish/run.py가 작업 내용을 globalThis.JOB에 넣은 작은 스크립트를 만들어
 //       `ego-browser nodejs < 그 스크립트`로 이 파일을 불러온다. (ego 스크립트는 환경변수를 못 읽음)
-// JOB = { space, profileId, mode: "save" | "schedule", actions: [...], tags: [...], schedule?, resultPath, shotDir }
+// JOB = { space, profileId, mode: "now" | "schedule" | "save", actions: [...], tags: [...],
+//         leadMinutes, minuteStep, loadDraft?, resultPath, shotDir }
+//   mode는 sources.yaml settings.publish.mode (2026-12-29 사용자 결정: 설정 한 줄로 즉시·예약 전환)
+//   loadDraft: 입력 대신 이 제목 조각의 임시저장 글을 불러와 발행 (시험용)
+//   noConfirm: 발행 창을 다 채우고 확정 버튼은 누르지 않음 (시험용, status=layer_ok)
 // 규칙:
 // - 붙여넣기(클립보드) 쓰지 않음. 한 글자씩 keyboard.type + 글자 사이 무작위 간격
 // - 로그인이 안 돼 있으면 멈추고 사용자에게 넘김(handOff). 자격증명은 다루지 않음
 // - mode=save: 임시저장까지만. 발행 창은 열지 않음
+// - mode=now: 발행 창 → 태그 → 현재 → 발행 / mode=schedule: 입력을 마친 시각 + leadMinutes 뒤 첫 minuteStep 분으로 예약
 // 셀렉터 근거: ego/naver_editor_notes.md
 const JOB = globalThis.JOB;
 if (!JOB) throw new Error("JOB 없음: run.py로 실행하세요");
@@ -34,6 +39,15 @@ const SEL = {
   stickerItem: (i) => `css:.se-sidebar-container-sticker .se-sidebar-element-sticker[data-index="${i}"]`,
   stickerClose: "css:.se-sidebar-container-sticker .se-sidebar-close-button",
   compAlignCenter: "css:button[data-name=align][data-value=center]",
+  publishBtn: "css:button[class^=publish_btn]",
+  tagInput: "css:input[class^=tag_input]",
+  timeNow: "css:label[for=radio_time1]",
+  timeReserve: "css:label[for=radio_time2]",
+  dateInput: "css:input[class^=input_date]",
+  calNext: "css:.ui-datepicker .ui-datepicker-next",
+  calDay: (d) => `css:.ui-datepicker td:not(.ui-state-disabled) button:text-is("${d}")`,
+  confirmBtn: "css:button[class^=confirm_btn]",
+  draftItem: (t) => `css:div[class^=popup_content] button[class^=article_button]:has-text(${JSON.stringify(t)}) >> nth=0`,
 };
 // 분위기 → 기본 스티커 묶음 motion2d_01의 번호(data-index, 0부터). 같은 분위기 안에서는 무작위로 번갈아 씀 (2026-12-29 화면 보고 고름)
 const STICKERS = { 감동: [5, 3], 웃음: [4, 15], 놀람: [2, 12, 20], 응원: [1, 8], 설렘: [6, 9] };
@@ -144,6 +158,75 @@ const lastKind = () => inFrame(() => {
   return c ? (c.className.match(/se-(text|image|quotation|documentTitle)\b/) || [])[1] : null;
 });
 
+// 예약 시각: 지금 + leadMinutes 뒤 첫 minuteStep 분 (schedule.publish_at과 같은 규칙)
+function reserveAt(now = new Date()) {
+  const step = JOB.minuteStep || 10;
+  const want = new Date(now.getTime() + (JOB.leadMinutes ?? 20) * 60000);
+  const t = new Date(want); t.setMinutes(0, 0, 0);
+  while (t < want) t.setMinutes(t.getMinutes() + step);
+  return t;
+}
+const pad = (n) => String(n).padStart(2, "0");
+const layerState = () => inFrame(() => {
+  const d = document.querySelector("iframe#mainFrame").contentDocument;
+  return { now: !!d.querySelector("#radio_time1")?.checked, reserve: !!d.querySelector("#radio_time2")?.checked,
+    date: d.querySelector("input[class^=input_date]")?.value || "", hour: d.querySelector("select[class^=hour_option]")?.value,
+    minute: d.querySelector("select[class^=minute_option]")?.value, open: !!d.querySelector("#open_public")?.checked };
+});
+async function setSelect(prefix, val) {
+  return inFrame(({ prefix, val }) => {
+    const s = document.querySelector("iframe#mainFrame").contentDocument.querySelector(`select[class^=${prefix}]`);
+    const o = s && [...s.options].find((x) => Number(x.value) === val);
+    if (!o) return null;
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(s, o.value);
+    s.dispatchEvent(new Event("input", { bubbles: true }));
+    s.dispatchEvent(new Event("change", { bubbles: true }));
+    return s.value;
+  }, { prefix, val });
+}
+async function publish() {
+  await page.click(SEL.publishBtn, { label: "발행 창 열기" });
+  await sleep(1200);
+  if (JOB.tags?.length) {
+    await page.click(SEL.tagInput, { label: "태그 칸 누르기" });
+    for (const t of JOB.tags) { await typeHuman(String(t).replace(/^#/, "")); await page.keyboard.press("Enter"); await sleep(rnd(LINE_PAUSE)); }
+  }
+  let at = null;
+  if (JOB.mode === "schedule") {
+    at = reserveAt();
+    await page.click(SEL.timeReserve, { label: "예약 고르기" });
+    await sleep(600);
+    await page.click(SEL.dateInput, { label: "날짜 칸 누르기" });
+    await sleep(600);
+    const shown = await layerState();
+    const [y, m] = shown.date.split(".").map((x) => Number(x.trim()));
+    if (y && (at.getFullYear() * 12 + at.getMonth()) > (y * 12 + m - 1)) { await page.click(SEL.calNext, { label: "다음 달" }); await sleep(400); }
+    await page.click(SEL.calDay(at.getDate()), { label: `${at.getDate()}일 고르기` });
+    await sleep(500);
+    await setSelect("hour_option", at.getHours());
+    await setSelect("minute_option", at.getMinutes());
+    await sleep(400);
+  } else {
+    await page.click(SEL.timeNow, { label: "현재 발행 고르기" });
+    await sleep(400);
+  }
+  const st = await layerState();
+  result.layer = st;
+  const want = at && `${at.getFullYear()}. ${pad(at.getMonth() + 1)}. ${pad(at.getDate())}`;
+  const ok = at ? st.reserve && st.date === want && Number(st.hour) === at.getHours() && Number(st.minute) === at.getMinutes() : st.now;
+  if (!ok) throw new Error("발행 창 값이 맞지 않아 발행하지 않음: " + JSON.stringify(st));
+  await page.screenshot({ path: `${JOB.shotDir}/publish_layer.png` });
+  result.publishAt = at ? `${want} ${pad(at.getHours())}:${pad(at.getMinutes())}` : null;
+  if (JOB.noConfirm) { result.status = "layer_ok"; return; }
+  const rec = await page.click(SEL.confirmBtn, { label: at ? `예약 발행 확정 (${want} ${pad(at.getHours())}:${pad(at.getMinutes())})` : "발행 확정" });
+  if (rec?.dialog) { result.dialog = rec.dialog.message; await page.acceptDialog(); }
+  await page.waitForFunction(() => !location.href.includes("Redirect=Write") && !location.href.includes("GoBlogWrite") && !document.querySelector("iframe#mainFrame")?.contentDocument?.querySelector(".se-documentTitle"),
+    undefined, { timeout: 30000 }).catch(() => {});
+  await sleep(1500);
+  result.postUrl = await page.url();
+  result.status = at ? "scheduled" : "published";
+}
+
 try {
   await page.goto("https://blog.naver.com/GoBlogWrite.naver");
   const url = await page.url();
@@ -171,7 +254,13 @@ try {
     if (result.popup) await sleep(800);
     result.saveCountBefore = await inFrame((s) => document.querySelector("iframe#mainFrame").contentDocument.querySelector(s)?.innerText.trim(), SEL.saveCount);
 
-    for (const a of JOB.actions) {
+    if (JOB.loadDraft) {
+      await page.click("css:" + SEL.saveCount, { label: "임시저장 목록 열기" });
+      await sleep(1500);
+      await page.click(SEL.draftItem(JOB.loadDraft), { label: "임시저장 글 불러오기" });
+      await sleep(3000);
+    }
+    for (const a of JOB.loadDraft ? [] : JOB.actions) {
       if (a.op === "title") {
         await page.click(SEL.title, { label: "제목 칸 누르기" });
         await typeHuman(a.text);
@@ -270,7 +359,7 @@ try {
       await sleep(rnd(BLOCK_PAUSE));
     }
 
-    const expected = JOB.actions.filter((x) => x.op === "text").flatMap((x) => x.lines.flatMap((l) => l.filter(([, h]) => h).map(([t]) => t.trim())));
+    const expected = (JOB.loadDraft ? [] : JOB.actions).filter((x) => x.op === "text").flatMap((x) => x.lines.flatMap((l) => l.filter(([, h]) => h).map(([t]) => t.trim())));
     if (expected.length) await cleanupHighlights(expected);
     result.check = await inFrame(() => {
       const d = document.querySelector("iframe#mainFrame").contentDocument;
@@ -297,7 +386,7 @@ try {
       result.saveCountAfter = await inFrame((s) => document.querySelector("iframe#mainFrame").contentDocument.querySelector(s)?.innerText.trim(), SEL.saveCount);
       result.status = result.saveCountAfter && result.saveCountAfter !== result.saveCountBefore ? "saved" : "save_unconfirmed";
     } else {
-      result.status = "typed";  // 예약 발행은 Step 4
+      await publish();
     }
     await page.screenshot({ path: `${JOB.shotDir}/after.png` });
     await save();

@@ -2,14 +2,16 @@
 """Stage 07 publish 실행 진입점 — 초안 1편을 네이버 글쓰기에 한 글자씩 입력.
 
 사용법:
-    python stages/stage07_publish/run.py --date 2026-12-29 --only i04 --account main            # 임시저장까지
+    python stages/stage07_publish/run.py --date 2026-12-29 --only i04 --account main            # 설정 mode대로 발행
+    python stages/stage07_publish/run.py --date 2026-12-29 --only i04 --account main --mode save  # 임시저장만(시험)
     python stages/stage07_publish/run.py --date 2026-12-29 --only i04 --account main --dry-run  # 입력 순서만 출력
 
 흐름: drafts/{NN}_{id}.json → 입력 순서(actions) → ego/publish_naver.mjs(ego-browser) → publish/{account}.json 기록
 - 계정: publish_accounts.yaml (커밋 안 함). 계정 하나 = ego lite 프로필 하나
-- 같은 계정에 이미 저장·예약된 이슈는 다시 하지 않음 (--force로 무시)
+- 같은 계정에 이미 저장·예약·발행된 이슈는 다시 하지 않음 (--force로 무시)
+- 발행 방식: sources.yaml settings.publish.mode (now 즉시 / schedule 예약 / save 임시저장). --mode로 이번만 바꿈
 
-종료 코드: 0 = 저장됨, 1 = 로그인 필요, 2 = 입력 없음·설정 오류·실패
+종료 코드: 0 = 저장·예약·발행됨, 1 = 로그인 필요, 2 = 입력 없음·설정 오류·실패
 """
 from __future__ import annotations
 
@@ -29,9 +31,10 @@ if str(ROOT) not in sys.path:
 from common.config import KST, load_config, resolve_date  # noqa: E402
 from stages.stage05_render.checks import sentences  # noqa: E402
 from stages.stage07_publish.accounts import AccountError, load_accounts  # noqa: E402
+from stages.stage07_publish.schedule import MODES, ScheduleError, settings as publish_settings  # noqa: E402
 
 PUBLISH_JS = ROOT / "ego" / "publish_naver.mjs"
-DONE = {"saved", "scheduled"}
+DONE = {"saved", "scheduled", "published"}
 
 
 QUOTE_CHARS = '"“”'
@@ -176,7 +179,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--date", default="today")
     p.add_argument("--only", required=True, help="이슈 id (예: i04)")
     p.add_argument("--account", required=True, help="publish_accounts.yaml의 계정 별명")
-    p.add_argument("--mode", default="save", choices=["save"], help="save=임시저장까지 (예약은 Step 4)")
+    p.add_argument("--mode", default=None, choices=list(MODES), help="이번만 발행 방식 바꾸기 (기본: settings.publish.mode)")
+    p.add_argument("--no-confirm", action="store_true", help="시험용: 발행 창을 채우고 확정은 누르지 않음")
+    p.add_argument("--load-draft", default=None, help="시험용: 입력 대신 이 제목 조각의 임시저장 글을 불러와 발행")
     p.add_argument("--drafts-dir", default=None, help="기본: out/{date}/drafts")
     p.add_argument("--out-dir", default=None)
     p.add_argument("--accounts", default=None)
@@ -185,6 +190,12 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
 
     config = load_config()
+    try:
+        pub = publish_settings(config.settings.get("publish"))
+    except ScheduleError as e:
+        print(f"[stage07] {e}", file=sys.stderr)
+        return 2
+    mode = args.mode or pub["mode"]
     date_iso = resolve_date(args.date).iso_date
     out_dir = (Path(args.out_dir) if args.out_dir else config.root / "out") / date_iso
     drafts_dir = Path(args.drafts_dir) if args.drafts_dir else out_dir / "drafts"
@@ -199,7 +210,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     try:
-        accounts = {a["name"]: a for a in load_accounts(args.accounts, (config.settings.get("publish") or {}))}
+        accounts = {a["name"]: a for a in load_accounts(args.accounts, pub)}
     except AccountError as e:
         print(f"[stage07] {e}", file=sys.stderr)
         return 2
@@ -226,12 +237,13 @@ def main(argv: list[str] | None = None) -> int:
     shot_dir.mkdir(parents=True, exist_ok=True)
     result_path = shot_dir / "result.json"
     job = {"space": f"issue-blog-{acc['name']}-{date_iso}-{args.only}-{stamp}", "profileId": acc["ego_profile"],
-           "mode": args.mode, "actions": actions, "tags": draft.get("tags") or [],
+           "mode": mode, "actions": actions, "tags": draft.get("tags") or [],
+           "leadMinutes": int(pub["lead_minutes"]), "minuteStep": int(pub["minute_step"]), "loadDraft": args.load_draft, "noConfirm": args.no_confirm,
            "resultPath": result_path.as_posix(), "shotDir": shot_dir.as_posix()}
     runner = shot_dir / "runner.mjs"
     write_runner(job, runner)
     n_chars = sum(len(a.get("text", "")) + sum(len(t) for ln in a.get("lines", []) for t, _ in ln) for a in actions)
-    print(f"[stage07] {acc['name']} {args.only} 입력 시작: 블록 {len(actions)}개, 약 {n_chars}자")
+    print(f"[stage07] {acc['name']} {args.only} 입력 시작({mode}): 블록 {len(actions)}개, 약 {n_chars}자")
     with runner.open("rb") as f:
         proc = subprocess.run([ego, "nodejs"], stdin=f, capture_output=True, timeout=1800)
     out = proc.stdout.decode("utf-8", "replace")
@@ -240,13 +252,15 @@ def main(argv: list[str] | None = None) -> int:
     log["posts"][args.only] = {"status": res.get("status"), "title": draft.get("title"), "draft": draft_path.name,
                                "at": datetime.now(KST).isoformat(timespec="seconds"), "blog": res.get("blogUrl"),
                                "chars": res.get("chars"), "images": res.get("images"), "check": res.get("check"),
-                               "error": res.get("error"), "dir": shot_dir.name}
+                               "error": res.get("error"), "dir": shot_dir.name, "mode": mode,
+                               "publish_at": res.get("publishAt"), "post_url": res.get("postUrl")}
     log_path.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"[stage07] 결과: {res.get('status')} (글자 {res.get('chars')}, 사진 {res.get('images')}) → {log_path}")
+    when = f", 발행 {res['publishAt']}" if res.get("publishAt") else ""
+    print(f"[stage07] 결과: {res.get('status')}{when} (글자 {res.get('chars')}, 사진 {res.get('images')}) → {log_path}")
     if res.get("status") == "login_required":
         print("[stage07] 이 프로필은 네이버 로그인이 필요합니다. ego lite에서 직접 로그인한 뒤 다시 실행하세요.")
         return 1
-    return 0 if res.get("status") == "saved" else 2
+    return 0 if res.get("status") in DONE or (args.no_confirm and res.get("status") == "layer_ok") else 2
 
 
 if __name__ == "__main__":
