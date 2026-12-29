@@ -59,6 +59,15 @@ settings:
     effort: low                     # low | medium | high | xhigh | max
     timeout_sec: 300
     batch_size: 8
+  publish:                          # Stage 7 예약 발행 (2026-12-29 사용자 결정: 바로 발행하지 않고 예약)
+    mode: schedule                  # schedule(예약) | preview(임시저장까지). 바로 발행은 쓰지 않음
+    lead_minutes: 20                # 지금부터 이 시간 뒤부터 예약
+    minute_step: 10                 # 네이버 예약 분 단위
+    min_gap_minutes: 30             # 같은 구간 안 글 사이 최소 간격
+    windows:                        # 구간마다 편수만큼 무작위 시각. 순서대로 채움
+      - {name: 새벽, start: "01:00", end: "06:00", count: 3}
+      - {name: 오전, start: "09:00", end: "12:00", count: 1}
+      - {name: 오후, start: "13:00", end: "18:00", count: 1}
   scoring:
     heat_weights: {reach: 40, spread: 25, velocity: 20, substance: 15}
     pick_weights: {heat: 0.6, opportunity: 0.4}
