@@ -468,10 +468,13 @@ settings:
 
 | 축 | 배점 | 계산 |
 |---|---|---|
-| ①-1 화제성 Reach | 40 | `min(40, 40*R_most + 15*R_five + 10*R_symp + 15*T_trend)` · `R(r)=(31-rank)/30` (most-viewed / five-minutes / sympathy), `T(r)=(21-rank)/20` (트렌드 키워드가 이슈 인물·키워드와 매칭) · 여러 기사가 매칭되면 가장 좋은(작은) 순위 사용 |
+| ①-1 화제성 Reach | 40 | `min(40, 40*R_most + 15*R_five + 20*R_symp + 15*T_trend)` (채널별 배점은 `scoring.reach_weights`) · `R(r)=(31-rank)/30` (most-viewed / five-minutes / sympathy), `T(r)=(21-rank)/20` (트렌드 키워드가 이슈 인물·키워드와 매칭) · 여러 기사가 매칭되면 가장 좋은(작은) 순위 사용 |
 | ①-2 확산도 Spread | 25 | `min(15, 5*blog_count) + min(10, 2.5*news_count)` · 블로그·언론사 모두 **중복 제거한 서로 다른 출처** 수 기준 |
 | ①-3 신선도/속도 Velocity | 20 | 최신 항목 경과시간: ≤2h 12점 / ≤6h 8점 / ≤12h 4점 / 그 외 0 + 최근 3시간 신규 항목 `min(5, 2*N3)` + 직전 스냅샷 대비 랭킹 상승폭 `clamp(rank_prev - rank_now, 0, 3)` |
 | ①-4 중요도/확실성 Substance | 15 | LLM `importance`: `(importance-1)*2` (0~8) + 상태: 공식입장 포함 5 / 보도 2 / 루머만 0 + `key_facts` 2개 이상 2 |
+
+> 변경 2026-12-29: 공감 많은(`sympathy`) 배점 10 → 20, 채널별 배점을 `scoring.reach_weights`로 설정화.
+> 근거: 12-29 임영웅 '아이돌차트 300주 연속 1위'(기사 9건·언론사 6곳)가 공감 많은 1위인데 많이 본·5분 랭킹에 없어 Reach 10점에 그침. 공감은 독자가 직접 반응한 신호라 많이 본(40)의 1/4은 과소평가로 판단, 절반(20)으로 올림.
 
 **Heat 감점·보정**
 - 루머만 있고 보도/공식 없음: -10 (`rumor` 플래그)

@@ -50,6 +50,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "pick_weights": {"heat": 0.6, "opportunity": 0.4},
         "candidate_ratio": 4,
         "anchor_ratio": 0.4,
+        "reach_weights": {"most_viewed": 40, "five_minutes": 15, "sympathy": 20, "trend": 15},
         "blog_point": 5,
         "press_point": 2.5,
         "snapshot_interval_hours": 1,

@@ -42,7 +42,7 @@ def test_heat_parts():
     i = sc.score_issue(iss(channel_best_rank={"most_viewed": 1, "sympathy": 1}, blog_count=5, news_count=6,
                            statuses={"공식입장": 2, "보도": 1}, importance=5), now=NOW)
     b = i["heat_breakdown"]
-    assert b["reach"] == 40                      # 40+10 → 상한 40
+    assert b["reach"] == 40                      # 40+20 → 상한 40
     assert b["spread"] == 25                     # 블로그 15(상한) + 언론사 10(상한)
     assert b["velocity"] == 12 + 2               # 1시간 전 12 + 최근 3h 1건 2
     assert b["substance"] == 15                  # (5-1)*2 + 5 + 2 = 15
@@ -103,3 +103,10 @@ def test_select_orders_anchor_then_pick_score_and_ids():
     assert [i["post_order"] for i in sel] == [1, 2, 3, 4, 5]
     assert final[0]["id"] == "i01" and final[5]["title"] == "h7"  # 풀 밖이지만 비선별 중 pick_score 1위(61)
     assert final[5]["in_pool"] is False and final[5]["selected"] is False and final[-1]["title"] == "h2"
+
+
+def test_sympathy_weight_and_config_override():
+    only_symp = sc.score_issue(iss(channel_best_rank={"sympathy": 1}), now=NOW)
+    assert only_symp["heat_breakdown"]["reach"] == 20
+    low = sc.score_issue(iss(channel_best_rank={"sympathy": 1}), now=NOW, scoring={"reach_weights": {"sympathy": 10}})
+    assert low["heat_breakdown"]["reach"] == 10

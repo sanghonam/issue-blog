@@ -17,6 +17,8 @@ DEFAULT_SCORING: dict[str, Any] = {
     "pick_weights": {"heat": 0.6, "opportunity": 0.4},
     "candidate_ratio": 4,
     "anchor_ratio": 0.4,
+    # Reach 채널별 배점 (1위 기준). 2026-12-29 sympathy 10 → 20
+    "reach_weights": {"most_viewed": 40, "five_minutes": 15, "sympathy": 20, "trend": 15},
     "blog_point": 5,
     "press_point": 2.5,
 }
@@ -133,7 +135,9 @@ def score_issue(
     penalty = 10 * ("rumor" in flags) + 5 * ("single_source" in flags) + 10 * ("stale" in flags)
 
     # ① Heat
-    reach = min(hw["reach"], 40 * r_most + 15 * r_five + 10 * r_symp + 15 * t_trend)
+    rw = {**DEFAULT_SCORING["reach_weights"], **(cfg.get("reach_weights") or {})}
+    reach = min(hw["reach"], rw["most_viewed"] * r_most + rw["five_minutes"] * r_five
+                + rw["sympathy"] * r_symp + rw["trend"] * t_trend)
     spread = min(BLOG_CAP, cfg["blog_point"] * blogs) + min(PRESS_CAP, cfg["press_point"] * press)
     spread = min(hw["spread"], spread)
     fresh_pts = 0 if age_h is None else 12 if age_h <= 2 else 8 if age_h <= 6 else 4 if age_h <= 12 else 0

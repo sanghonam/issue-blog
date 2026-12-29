@@ -64,6 +64,7 @@ settings:
     pick_weights: {heat: 0.6, opportunity: 0.4}
     candidate_ratio: 4                # 후보 풀 = 편수 × 4 (화제성 순)
     anchor_ratio: 0.4                 # 대표 자리 = 편수 × 0.4 (반올림, 최소 1)
+    reach_weights: {most_viewed: 40, five_minutes: 15, sympathy: 20, trend: 15}  # Reach 채널별 배점(1위 기준)
     blog_point: 5
     press_point: 2.5
     snapshot_interval_hours: 1
