@@ -205,6 +205,10 @@ settings:
     timeout_sec: 300
     batch_size: 8
 ```
+- **모델 선택 원칙 (2026-12-29 결정)**: 같은 입력으로 Haiku와 Opus를 비교해서 결과에 큰 차이가 없으면 저렴한 모델(Haiku)을 쓴다. 차이가 최종 글 품질에 결정적이면 Opus를 쓴다. 새 LLM 역할을 만들 때마다 `compare.py` 방식으로 비교한 뒤 정한다.
+  - ① 추출: **Haiku** — 2026-12-29 비교에서 Opus는 비용이 약 26배였고 차이는 `status`(공식입장↔보도) 판정 정도. Haiku의 오류는 공식입장을 보도로 낮춰 잡는 쪽이라 글이 단정적으로 써지는 위험은 없음 (STEP02 §4)
+  - ② 병합·③ 작성: 잠정 **Opus** (글 품질에 직결). Stage 4·5 구현 시 비교 후 확정
+  - ④ QA: 잠정 Haiku
 - 모델은 **역할별로 `settings.llm.*_model`에 정의**(비밀값이 아니므로 `.env`가 아닌 `sources.yaml`). 실행 시 `--model`로 덮어쓸 수 있음(모델 비교용).
 - 호출 형태: `claude -p --model M --effort E --tools "" --no-session-persistence --output-format json --system-prompt S --json-schema J`, 사용자 메시지는 stdin.
   - 응답 JSON의 `structured_output`이 스키마 검증된 결과, `usage`·`total_cost_usd`·`duration_ms`는 로그/비교용으로 보관.
