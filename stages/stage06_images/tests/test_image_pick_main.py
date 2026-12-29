@@ -45,3 +45,37 @@ def test_pick_main_falls_back_to_score():
     out = pm.pick_main([c(1, people=2), c(2)], ISSUE, lambda **kw: LlmResult(ok=False, error="x"), "m")
     assert out["n"] == 2 and "코드 점수" in out["reason"]
     assert pm.pick_main([c(1, grade="F")], ISSUE, lambda **kw: None, "m")["n"] is None
+
+
+def _img(path, w, h):
+    from PIL import Image
+
+    Image.new("RGB", (w, h), (200, 100, 50)).save(path)
+    return str(path)
+
+
+def test_square_crops_shapes(tmp_path):
+    wide = pm.square_crops(_img(tmp_path / "w.jpg", 1600, 900), tmp_path / "sq", "w")
+    tall = pm.square_crops(_img(tmp_path / "t.jpg", 800, 1400), tmp_path / "sq", "t")
+    sq = pm.square_crops(_img(tmp_path / "s.jpg", 1000, 1020), tmp_path / "sq", "s")
+    from PIL import Image
+
+    assert len(wide) == 3 and len(tall) == 3 and len(sq) == 1
+    for p in wide + tall + sq:
+        with Image.open(p) as im:
+            assert im.width == im.height
+
+
+def test_square_main_repicks_when_crop_unusable(tmp_path):
+    cands = [dict(c(1), file=_img(tmp_path / "1.jpg", 1600, 900)), dict(c(2), file=_img(tmp_path / "2.jpg", 900, 900))]
+    answers = iter([{"best": 0, "reason": "얼굴 잘림"}, {"best": 1, "reason": "얼굴 온전"}])
+    fn = lambda **kw: LlmResult(ok=True, data=next(answers), cost_usd=0.001)  # noqa: E731
+    out = pm.square_main({"n": 1, "alternatives": [2]}, cands, fn, "m", tmp_path, "i01")
+    assert out["ok"] and out["n"] == 2 and Path(out["file"]).is_file() and len(out["tried"]) == 2
+
+
+def test_square_main_falls_back_to_center_crop(tmp_path):
+    cands = [dict(c(1), file=_img(tmp_path / "1.jpg", 1600, 900))]
+    out = pm.square_main({"n": 1, "alternatives": []}, cands, lambda **kw: LlmResult(ok=True, data={"best": 0, "reason": "x"}),
+                         "m", tmp_path, "i01")
+    assert not out["ok"] and out["n"] == 1 and Path(out["file"]).is_file()

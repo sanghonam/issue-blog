@@ -200,10 +200,12 @@ def photos_from_extract(doc: dict[str, Any]) -> list[dict[str, Any]]:
     passed = [c for c in doc.get("candidates") or [] if (c.get("review") or {}).get("grade") == "P"]
     main_n = (doc.get("main") or {}).get("n")
     passed.sort(key=lambda c: c.get("n") != main_n)
+    square = ((doc.get("main") or {}).get("square") or {}).get("file")  # 대표는 1:1로 자른 파일 (2026-12-29)
     out = []
     for k, c in enumerate(passed, start=1):
         rv = c.get("review") or {}
-        out.append({"no": k, "n": c.get("n"), "sha256": c.get("sha256"), "file": c.get("file"),
+        file = square if (c.get("n") == main_n and square and Path(square).is_file()) else c.get("file")
+        out.append({"no": k, "n": c.get("n"), "sha256": c.get("sha256"), "file": file,
                     "credit": (c.get("credit") or f"사진={c.get('site')}") + (" (자료 사진)" if rv.get("use") == "인물" else ""),
                     "use": rv.get("use") or "장면", "kind": rv.get("kind"), "desc": rv.get("desc"),
                     "visible_text": rv.get("visible_text"), "caption": c.get("caption")})
