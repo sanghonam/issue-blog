@@ -26,14 +26,15 @@ if str(ROOT) not in sys.path:
 
 from stages.stage06_images.store import Accounts, ImageStore, load_accounts, norm_name  # noqa: E402
 
-PROMPT_VERSION = "image-review-v6"
-KINDS = ["방송화면", "현장사진", "포스터", "화보", "셀카", "카드뉴스", "콜라주", "기타"]
+PROMPT_VERSION = "image-review-v7"  # v7: 잡지표지 종류 추가
+KINDS = ["방송화면", "현장사진", "포스터", "잡지표지", "화보", "셀카", "카드뉴스", "콜라주", "기타"]
 SCENE = ["맞음", "일부", "아님", "판단불가"]
-REJECT_KINDS = {"카드뉴스", "콜라주", "포스터"}
+REJECT_KINDS = {"카드뉴스", "콜라주", "포스터", "잡지표지"}  # 잡지표지: 제호·표지 문구가 사진 위에 인쇄됨 (2026-12-29 사용자)
+PERSON_KINDS = {"방송화면", "현장사진", "셀카"}  # 인물 사진으로 쓸 수 있는 종류. 화보는 이슈와 상관없는 연출 사진이라 뜬금없다 (2026-12-29 사용자)
 WATERMARKS = ["없음", "구석로고", "워터마크"]  # 다른 언론사 워터마크가 겹친 사진은 탈락 (사용자 결정 2026-12-29)
 SYSTEM = """너는 연예 블로그 사진 검수자다. 사진 1장과 그 사진을 넣을 자리의 메모를 받는다.
 사진 속 인물이 누구인지 이름으로 판별하지 않는다(얼굴로 신원을 추정하지 않는다). 보이는 것만 판단한다.
-- kind: 방송화면(방송 화면 캡처. 같은 방송의 2컷을 나란히 둔 분할 화면도 방송화면) / 현장사진(무대·행사 사진) / 포스터 / 화보 / 셀카
+- kind: 방송화면(방송 화면 캡처. 같은 방송의 2컷을 나란히 둔 분할 화면도 방송화면) / 현장사진(무대·행사 사진) / 포스터 / 잡지표지(잡지 제호·표지 문구가 사진 위에 인쇄된 표지) / 화보(잡지·광고용 연출 사진, 표지 글씨 없음) / 셀카
   / 카드뉴스(큰 제목 글씨가 화면의 1/4 이상을 덮은 썸네일·요약 이미지, 재생 버튼이 얹힌 영상 썸네일) / 콜라주(서로 다른 사진 3장 이상을 붙임) / 기타
 - people: 보이는 사람 수(대략)
 - scene_match: 이 이슈(메모의 제목·요약)와 관련된 사진인가. 맞음(이슈의 장면) / 일부(같은 프로그램·같은 시기의 다른 장면) / 아님(다른 프로그램·다른 일) / 판단불가
@@ -165,7 +166,7 @@ def is_person_photo(person: tuple[str, str], scene: dict[str, Any]) -> bool:
     """인물 사진(I-3b, 2026-12-29 사용자 결정): 장면은 이번 이슈와 다르지만, 주인공 이름이 설명 글·사진 속 글자로 확인되고
     주인공 혼자 나온 사진. 글을 이해하는 데 방해되지 않으면 인물 소개·근황 문단에 쓴다."""
     return (person[0] in ("pass", "caption") and scene.get("scene_match") == "아님" and (scene.get("people") or 0) == 1
-            and scene.get("kind") not in REJECT_KINDS)
+            and scene.get("kind") in PERSON_KINDS)
 
 
 def decide(person: tuple[str, str], scene: dict[str, Any], slot: Any, person_photos: bool = False) -> tuple[str, list[str]]:
