@@ -146,7 +146,7 @@ blogs:
     exclude_title: []
 settings:
   timezone: Asia/Seoul
-  max_issues_in_post: 10        # 글에 담을 상위 이슈 수
+  posts_per_day: 5              # 하루 발행 편수 (이슈 1개 = 포스트 1편)
   cluster_window_hours: 72      # 같은 이슈로 묶을 최대 시간차
   body_excerpt_chars: 2500      # LLM 추출에 넣을 본문 앞부분 길이
   news:
@@ -159,7 +159,9 @@ settings:
     body_top_n: 15
   scoring:
     heat_weights: {reach: 40, spread: 25, velocity: 20, substance: 15}
-    pick_weights: {heat: 0.55, opportunity: 0.45}
+    pick_weights: {heat: 0.6, opportunity: 0.4}
+    candidate_ratio: 4          # 후보 풀 = 편수 × 4 (화제성 순)
+    anchor_ratio: 0.4           # 대표 자리 = 편수 × 0.4 (반올림, 최소 1)
     blog_point: 5               # 서로 다른 블로그 1곳당 (상한 15)
     press_point: 2.5            # 서로 다른 언론사 1곳당 (상한 10)
     snapshot_interval_hours: 1  # 랭킹 상승폭(velocity) 계산용 스냅샷 주기 (선택)
@@ -477,7 +479,6 @@ settings:
 - 사망·재난·사건사고 등 무거운 이슈: 점수와 별개로 `tone: "heavy"` 태그 → 제목/노출 정책은 편집자가 결정
 - `heat = clamp(0, 100, Reach + Spread + Velocity + Substance - penalty)` (소수 1자리), 동점이면 Reach 높은 순 → 최신순
 - `momentum`: `five_minutes` 매칭 또는 랭킹 5계단 이상 상승 시 `급상승`, 오늘 첫 등장 시 `신규`, 그 외 `지속`
-- 상위 `max_issues_in_post`개를 발행 대상으로, 나머지는 `issues.json`에만 보관
 
 **② 진입 기회 Opportunity (0~100) — 수요는 오르는데 경쟁 공급은 빈틈**
 
@@ -492,20 +493,30 @@ settings:
 
 - `opportunity = clamp(0, 100, 합산 - 감점)`
 
-**③ 최종 줄세우기 — 점수 하나로 합치지 말고 슬롯으로 섞기**
-- `pick_score = 0.55*heat + 0.45*opportunity` (발행 순서, 제목 앞부분은 pick_score 순)
-- 이슈마다 `role` 라벨:
-  - `anchor` — Heat 상위 (오늘의 대표 이슈, 제목에 넣어 검색 유입)
-  - `rising` — Opportunity 상위 & 초기 급상승 (선점)
-  - `niche` — 블로그만 다룬 이슈 (`news_count=0`, `blog_count≥2`)
-- 운영: 발행 글 구성 = `anchor` 2~3 + `rising` 3~4 + `niche` 2~3, 나머지는 pick_score 순으로 채움
-- 포화 이슈(`anchor`)는 뉴스와 같은 각도로 쓰지 않고 "한 줄 정리/타임라인/반응"으로 묶는다. 라운드업 키워드("오늘의 연예 이슈")는 제목이 아니라 도입 문단·태그에 넣는다 (2026-12-29 변경, Stage 5 "글 제목 규칙" 참고)
+**③ 발행 대상 선별 — 화제성 관문 + 비율 슬롯** (이슈 1개 = 포스트 1편)
+
+> 변경 2026-12-29: `pick_score = 0.55*heat + 0.45*opportunity` 단순 합산 → 화제성 관문 + 비율 슬롯.
+> 근거: 진입 기회는 포화 감점(많이 본 뉴스 상위·언론사 5곳 이상) 때문에 가장 뜨거운 이슈에서 오히려 낮게 나온다. 단순 합산이면 화제성 30·진입 기회 90 이슈(54점)가 화제성 80·진입 기회 10 이슈(52점)를 앞선다. 또 "글 한 편에 anchor 2~3 + rising 3~4 + niche 2~3" 구성은 모음 글 전제였으므로 "하루 N편 구성"으로 바꾼다. 편수가 10·20편으로 늘어도 같은 규칙이 되도록 자리 수는 비율로 계산한다.
+
+- `N = posts_per_day`
+- 1) **후보 풀**: Heat 상위 `round(N × candidate_ratio)`개 (이슈 수보다 많으면 전체). 풀 밖 이슈는 진입 기회가 높아도 선별되지 않는다
+- 2) **대표 자리**: `max(1, round(N × anchor_ratio))`개를 Heat 순으로 먼저 채운다 → `role: anchor`
+- 3) **나머지 자리**: 풀 안 남은 이슈를 `pick_score = 0.6*heat + 0.4*opportunity` 순으로 채운다. `role`은 `rising`(초기 급상승 점수 > 0) / `niche`(`news_count=0`, `blog_count≥2`) / `pick`(그 외)
+- 예) N=5 → 풀 20, 대표 2, 나머지 3 · N=10 → 풀 40, 대표 4, 나머지 6 · N=20 → 풀 80, 대표 8, 나머지 12
+- 선별된 이슈는 `selected: true`, `post_order`(1…N: 대표 → 나머지 순). 나머지 이슈도 점수와 함께 `issues.json`에 보관
+- 포화 이슈(`anchor`)는 뉴스와 같은 각도로 쓰지 않고 "한 줄 정리/타임라인/반응" 각도를 우선한다 (Stage 5)
 - `issues.json`에 `heat`, `opportunity`, `pick_score`, breakdown, `role`을 남겨 점수 근거를 검증
+
+**현재 데이터로 계산할 수 없는 항목 (2026-12-29 기준)**
+- 랭킹 상승폭·`급상승` 모멘텀: 스냅샷이 하루 1회뿐이라 0으로 둔다 (스냅샷 수집 추가 시 활성화)
+- 채널별 순위: Stage 1이 채널 목록과 **최소 순위 하나**만 저장하므로, 기사가 속한 각 채널의 순위를 그 최소 순위로 근사한다
+- 오늘 첫 등장: 전날 `out/{어제}/issues.json`이 있으면 인물이 겹치는 이슈가 있는지로 판정, 없으면 모두 신규로 본다
+- 트렌드 키워드 매칭: 이슈의 인물·그룹·작품 이름(공백 제거)이 키워드 문자열(공백 제거)에 포함되면 매칭, 가장 좋은 순위 사용
 
 **운영 원칙**
 - 원시 `count`(조회수) 대신 **순위**를 쓴다 (언론사·시간대별 편차가 큼)
 - 랭킹 상승폭 계산을 위해 `discover`를 하루 2~3회(또는 1시간 간격) 실행하고 스냅샷을 `data/snapshots/{date}/{HHMM}/`에 저장 (선택, 스냅샷이 없으면 상승폭 0 처리)
-- 가중치는 `sources.yaml`의 `scoring`에서 조정 가능. 발행 후 네이버 블로그 유입 통계로 `anchor` vs `rising` 비중을 보정
+- 가중치·비율은 `sources.yaml`의 `scoring`에서 조정 가능. 발행 후 네이버 블로그 유입 통계로 `anchor_ratio`와 `pick_weights`를 보정
 
 **issues.json 항목 예**
 ```json

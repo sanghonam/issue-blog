@@ -40,7 +40,7 @@ blogs:
     exclude_title: []
 settings:
   timezone: Asia/Seoul
-  max_issues_in_post: 10
+  posts_per_day: 5                  # 하루 발행 편수 (이슈 1개 = 포스트 1편)
   cluster_window_hours: 72
   body_excerpt_chars: 2500
   news:
@@ -61,7 +61,9 @@ settings:
     batch_size: 8
   scoring:
     heat_weights: {reach: 40, spread: 25, velocity: 20, substance: 15}
-    pick_weights: {heat: 0.55, opportunity: 0.45}
+    pick_weights: {heat: 0.6, opportunity: 0.4}
+    candidate_ratio: 4                # 후보 풀 = 편수 × 4 (화제성 순)
+    anchor_ratio: 0.4                 # 대표 자리 = 편수 × 0.4 (반올림, 최소 1)
     blog_point: 5
     press_point: 2.5
     snapshot_interval_hours: 1

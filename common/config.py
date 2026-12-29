@@ -23,7 +23,7 @@ DEFAULT_SOURCES_PATH = PROJECT_ROOT / "sources.yaml"
 
 DEFAULT_SETTINGS: dict[str, Any] = {
     "timezone": "Asia/Seoul",
-    "max_issues_in_post": 10,
+    "posts_per_day": 5,
     "cluster_window_hours": 72,
     "body_excerpt_chars": 2500,
     "news": {
@@ -47,7 +47,9 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     },
     "scoring": {
         "heat_weights": {"reach": 40, "spread": 25, "velocity": 20, "substance": 15},
-        "pick_weights": {"heat": 0.55, "opportunity": 0.45},
+        "pick_weights": {"heat": 0.6, "opportunity": 0.4},
+        "candidate_ratio": 4,
+        "anchor_ratio": 0.4,
         "blog_point": 5,
         "press_point": 2.5,
         "snapshot_interval_hours": 1,
