@@ -19,6 +19,7 @@ import argparse
 import json
 import shutil
 import sys
+import time
 from pathlib import Path
 from typing import Any, Callable
 
@@ -28,6 +29,7 @@ if str(ROOT) not in sys.path:
 
 from common.config import resolve_date  # noqa: E402
 from common.jsonl import write_json  # noqa: E402
+from stages.stage06_images import article_list as al  # noqa: E402
 from stages.stage06_images import query_plan as qp  # noqa: E402
 from stages.stage06_images import search as se  # noqa: E402
 from stages.stage06_images.review import review_candidates  # noqa: E402
@@ -47,7 +49,8 @@ ArticleFn = Callable[[dict[str, Any], Path], list[dict[str, Any]]]
 
 def run_round(iid: str, issue: dict[str, Any], round_no: int, used: set[str], work: Path, date_iso: str,
               script_fn: ScriptFn, stages: tuple[int, ...] | None = None,
-              plan: dict[str, Any] | None = None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+              plan: dict[str, Any] | None = None,
+              relevance: tuple[Callable[..., Any], str] | None = None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     queries, seen = [], set(used)
     for st in stages or (round_no,):
         for q in (qp.stage_queries(plan, st) if plan else se.issue_queries(issue, st)):
@@ -66,18 +69,26 @@ def run_round(iid: str, issue: dict[str, Any], round_no: int, used: set[str], wo
     plan_path = work / f"{iid}_plan_r{round_no}.json"
     write_json(plan_path, plan)
     print(f"{iid} {round_no}회차: 검색어 {len(queries)}개 — " + " / ".join(q["q"] for q in queries))
+    timing: dict[str, Any] = {}
+    t = time.perf_counter()
     rc, log = script_fn(plan_path)
+    timing["search_s"] = round(time.perf_counter() - t, 1)
     try:
         raw = json.loads(Path(plan["results"]).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         print(f"{iid} {round_no}회차: 검색 결과 없음 (종료 코드 {rc})\n{log.strip()[-600:]}", file=sys.stderr)
         raw = {"queries": []}
+    if relevance is not None:  # 출처 페이지가 이번 이슈인지 (글자만, 사진 검수 전)
+        t = time.perf_counter()
+        raw["queries"], c, info_pages = al.filter_pages(issue, raw.get("queries") or [], *relevance)
+        timing.update(page_filter_s=round(time.perf_counter() - t, 1), page_filter_cost=c, **info_pages)
+        print(f"{iid} {round_no}회차: 출처 페이지 {info_pages['pages']}개 중 이번 이슈 {info_pages['related']}개")
     note = {q["q"]: q.get("note") for q in queries}
     for q in raw.get("queries") or []:
         q.setdefault("note", note.get(q.get("q")))
     for q in queries:
         used.add(norm_name(q["q"]))
-    return raw.get("queries") or [], {"queries": [q["q"] for q in queries], "rc": rc}
+    return raw.get("queries") or [], {"queries": [q["q"] for q in queries], "rc": rc, "timing": timing}
 
 
 def load_plan(path: Path) -> dict[str, Any] | None:
@@ -96,43 +107,62 @@ def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageSt
     work = out_dir / "images"
     work.mkdir(parents=True, exist_ok=True)
     keep = store.dir / "files" / date_iso
-    art_dir = work / f"{iid}_work" / "article"
-    if art_dir.exists():
-        shutil.rmtree(art_dir)
-    art_dir.mkdir(parents=True)
-    art = article_fn(issue, art_dir)
-    print(f"{iid}: 원문 기사 사진 {sum(len(p['images']) for p in art)}장")
-    all_queries: list[dict[str, Any]] = [{"slot": "article", "q": "원문 기사", "note": "원문 기사에 실린 사진",
-                                          "pages": art, "error": None}]
-    used: set[str] = set()
+    t_all = time.perf_counter()
+    timing: dict[str, Any] = {}
     rounds, reviewed, cost = [], [], 0.0
+    t = time.perf_counter()
     plan = load_plan(work / f"{iid}_query_plan.json")
     if plan is None:
         plan, c = qp.plan_queries(issue, call_fn, model)
         cost += c
         if plan is not None:
             write_json(work / f"{iid}_query_plan.json", plan)
+    timing["plan_s"] = round(time.perf_counter() - t, 1)
     print(f"{iid}: 사진 계획 — " + (f"{plan['kind']}, 장면 " + " / ".join(x['desc'] for x in plan['scenes'])
                                   if plan else "모델 실패, 기존 검색어 방식"))
+    # 0회차: 이슈 기사 사진 (기사 목록 → 관련 없는 기사 제외 → 점수 상위 기사) — 2026-12-29 사용자 결정
+    art_dir = work / f"{iid}_work" / "article"
+    if art_dir.exists():
+        shutil.rmtree(art_dir)
+    art_dir.mkdir(parents=True)
+    photo_queries = [q["q"] for q in (plan or {}).get("scene_queries") or [] if not q["q"].startswith("site:")][:4]
+    t = time.perf_counter()
+    got = article_fn(dict(issue, _photo_queries=photo_queries or [issue.get("title") or ""]), art_dir)
+    art, art_info = got if isinstance(got, tuple) else (got, {})
+    timing["articles_s"] = round(time.perf_counter() - t, 1)
+    if art_info:
+        timing["articles"] = art_info.get("timing")
+        cost += art_info.get("cost_usd") or 0.0
+        print(f"{iid}: 기사 {art_info['counts']['listed']}개 → 날짜 안 {art_info['counts']['in_date']}개 → 이번 이슈 "
+              f"{art_info['counts']['related']}개 → 사진 받은 기사 {len(art)}개")
+    print(f"{iid}: 기사 사진 {sum(len(p['images']) for p in art)}장 ({timing['articles_s']}초)")
+    all_queries: list[dict[str, Any]] = [{"slot": "article", "q": "원문 기사", "note": "이번 이슈 기사에 실린 사진",
+                                          "pages": art, "error": None}]
+    used: set[str] = set()
     cache: dict[str, Any] = {}  # 회차마다 전체 재검수하되, 이미 판정한 사진은 모델을 다시 부르지 않음
-    for r, stages in enumerate(ROUND_GROUPS, start=1):
-        new_q, info = run_round(iid, issue, r, used, work, date_iso, script_fn, stages, plan)
-        all_queries += new_q
+    for r, stages in enumerate([(), *ROUND_GROUPS]):
+        info: dict[str, Any] = {"queries": ["이슈 기사"], "timing": {}}
+        if r > 0:
+            new_q, info = run_round(iid, issue, r, used, work, date_iso, script_fn, stages, plan, relevance=(call_fn, model))
+            all_queries += new_q
         cands = se.register({"queries": all_queries}, issue, store, keep)
+        t = time.perf_counter()
         reviewed, c = review_candidates(cands, {}, issue, accounts, call_fn, model, cache=cache)
+        info["timing"]["review_s"] = round(time.perf_counter() - t, 1)
         cost += c
         passed = sum(x["review"]["grade"] == "P" for x in reviewed)
         rounds.append(dict(info, round=r, candidates=len(reviewed), passed=passed, cost_usd=round(c, 6)))
-        print(f"{iid} {r}회차: 후보 {len(reviewed)}장, 통과 {passed}장 (${c:.4f})")
+        print(f"{iid} {r}회차: 후보 {len(reviewed)}장, 통과 {passed}장 (${c:.4f}) 시간 {info['timing']}")
         if passed >= target:
             break
+    timing["total_s"] = round(time.perf_counter() - t_all, 1)
     for x in reviewed:
         if x["review"]["grade"] == "F" and x["sha256"] in store.images:
             store.set_status(x["sha256"], "rejected")
     passed = [x for x in reviewed if x["review"]["grade"] == "P"]
     warn = None if len(passed) >= MIN_OK else f"사진 부족: 통과 {len(passed)}장 (최소 {MIN_OK})"
     doc = {"date": date_iso, "issue_id": iid, "target": target, "passed": len(passed), "warning": warn,
-           "query_plan": plan, "rounds": rounds, "review": {"model": model, "cost_usd": round(cost, 6)}, "candidates": reviewed}
+           "query_plan": plan, "timing": timing, "articles": art_info.get("articles"), "rounds": rounds, "review": {"model": model, "cost_usd": round(cost, 6)}, "candidates": reviewed}
     write_json(work / f"{iid}_photos.json", doc)
     se.contact_sheet(reviewed, work / f"{iid}_sheet.jpg")
     se.contact_sheet(passed, work / f"{iid}_passed.jpg")
@@ -187,8 +217,17 @@ def main(argv: list[str] | None = None, *, script_fn: ScriptFn | None = None, ar
     if article_fn is None:
         from stages.stage06_images import article_photos as ap_
 
-        html_fn = ap_.default_html(ROOT / "data" / "cache" / "news" / date_iso)
-        article_fn = lambda issue, wd: ap_.collect(issue, wd, html_fn)  # noqa: E731
+        text_fn = al.default_text_fn()
+
+        def article_fn(issue: dict[str, Any], wd: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+            info = al.pick_articles(issue, issue.get("_photo_queries") or [], date_iso, call_fn or call_claude, model,
+                                    text_fn, ROOT / "data" / "cache" / "news" / date_iso)
+            t = time.perf_counter()
+            pages = al.to_pages(info["picked"], wd, ap_.default_download)
+            info["timing"]["download_s"] = round(time.perf_counter() - t, 1)
+            info["articles"] = [{k: a.get(k) for k in ("press", "published_at", "title", "url", "status", "score")}
+                                | {"photos": len(a.get("photos") or [])} for a in info["articles"]]
+            return pages, info
     store = ImageStore(args.images_dir) if args.images_dir else ImageStore()
     accounts = load_accounts(args.accounts)
     code = 0

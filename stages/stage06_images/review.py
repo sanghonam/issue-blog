@@ -251,6 +251,16 @@ DUP_SCHEMA: dict[str, Any] = {
 DUP_MAX_IMAGES = 20
 
 
+def keep_key(c: dict[str, Any]) -> tuple[int, int, int, int]:
+    """같은 원본 묶음에서 남길 사본 (2026-12-29: 가장 큰 것만 남겼더니 i02에서 사람 없는 시사회 화면 쪽이 남았다).
+    주인공이 보이고(사람 수 ≥1) · 이번 장면에 맞고 · 구석 로고도 없는 사본 → 그다음 크기. 통과 사진끼리라 큰 워터마크는 이미 없다."""
+    rv = c.get("review") or {}
+    people = 1 if (rv.get("people") or 0) >= 1 else 0
+    match = {"맞음": 2, "일부": 1}.get(rv.get("scene_match") or "", 0)
+    clean = 1 if (rv.get("watermark") or "없음") == "없음" else 0
+    return (people, match, clean, (c.get("width") or 0) * (c.get("height") or 0))
+
+
 def duplicate_groups(cands: list[dict[str, Any]], call_fn: Callable[..., Any], model: str) -> dict[str, Any]:
     """I-3: 같은 원본을 다르게 자른 사진 묶음 (2026-12-29: i02 시사회 인스타 스토리 사진이 여러 번 나왔다. dHash는 자르기가 다르면 못 잡음)."""
     files = [c["file"] for c in cands[:DUP_MAX_IMAGES]]
@@ -415,7 +425,7 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
             cache[key] = dict(r, cost_usd=0.0)
         for g in r.get("groups") or []:
             members = [passed[k - 1] for k in g]
-            keep = max(members, key=lambda c: (c.get("width") or 0) * (c.get("height") or 0))
+            keep = max(members, key=keep_key)
             for c in members:
                 if c is not keep:
                     c["review"].update(grade="F", pass_=False)

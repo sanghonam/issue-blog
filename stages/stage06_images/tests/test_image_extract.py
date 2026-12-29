@@ -75,8 +75,9 @@ def test_rounds_until_target(tmp_path):
     assert code == 0
     doc = json.loads((out / "images" / "i04_photos.json").read_text(encoding="utf-8"))
     # 1회차 = 검색어 1·2단계를 한 번에 → 목표 5장을 채우면 3단계(2회차) 없이 멈춤 (2026-12-29 속도 개선)
-    assert [r["round"] for r in doc["rounds"]] == [1] and calls == [8]
-    assert len(doc["rounds"][0]["queries"]) == len(ex.se.issue_queries(ISSUE, 1)) + len(ex.se.issue_queries(ISSUE, 2))
+    # 0회차 = 이슈 기사 사진만 검수, 모자라서 1회차(검색어 1·2단계 한 번에) → 목표 5장을 채우면 멈춤
+    assert [r["round"] for r in doc["rounds"]] == [0, 1] and calls == [8]
+    assert len(doc["rounds"][1]["queries"]) == len(ex.se.issue_queries(ISSUE, 1)) + len(ex.se.issue_queries(ISSUE, 2))
     assert doc["passed"] >= 5 and doc["warning"] is None
     assert next(c["note"] for c in doc["candidates"] if "방송 눈물" in c["query"]) == "방송에서 눈물을 보임"
     assert (out / "images" / "i04_passed.jpg").is_file()
@@ -118,3 +119,38 @@ def test_query_plan_used_and_cached(tmp_path):
 def test_clean_text_drops_half_emoji():
     assert se.clean_text("송혜교 응원 \ud83d") == "송혜교 응원 " and se.clean_text(None) == ""
     json.dumps({"c": se.clean_text("a\ud83d")}, ensure_ascii=False).encode("utf-8")  # 저장 가능
+
+
+def test_article_pick_filters_date_and_relevance(tmp_path):
+    """기사 목록 → 날짜 밖·관련 없는 기사 제외 → 사진·설명 점수 상위만."""
+    from stages.stage06_images import article_list as al
+
+    def art(aid, day, cap, n):
+        imgs = "".join(f'<img src="https://imgnews.pstatic.net/image/108/2026/12/{day}/{aid}_00{k}_x.jpg?type=w647">'
+                       f'<em class="img_desc">{cap}</em>' for k in range(n))
+        return (f'<meta property="og:title" content="t{aid}"><div id="comp_news_article">본문 {aid}{imgs}</div>'
+                f'<span class="media_end_head_info_datestamp_time" data-date-time="2026-12-{day} 09:00:00"></span>')
+    pages = {"0000000001": art("0000000001", "29", "이효리 눈물", 2), "0000000002": art("0000000002", "29", "", 4),
+             "0000000004": art("0000000004", "28", "이효리 손톱", 1)}
+    search = " ".join(f"https://n.news.naver.com/mnews/article/108/{a}" for a in pages)
+
+    def text_fn(url, cache):
+        return search if "search.naver" in url else pages.get(url.rsplit("/", 1)[1])
+
+    def call(**kw):  # 2번 기사는 관련 없음
+        return LlmResult(ok=True, data={"related": [k for k in range(1, 9) if k != 2]}, cost_usd=0.0)
+    r = al.pick_articles({"title": "t", "summary": "s", "headline_people": ["이효리"]}, ["q"], "2026-12-29", call, "m", text_fn,
+                         None, top_n=1)
+    status = {a["aid"][-1]: a["status"] for a in r["articles"]}
+    assert r["counts"]["listed"] == 3 and len(r["articles"][0]["photos"]) == 2
+    assert not al.in_date_range("2026-12-01T09:00:00+09:00", "2026-12-29") and al.in_date_range("2026-12-28T09:00:00+09:00", "2026-12-29")
+    assert status["2"] == "관련 없음" and status["1"] == "선택" and status["4"] == "관련·사진 있음(점수 밖)"
+
+
+def test_filter_pages_keeps_related_only():
+    from stages.stage06_images import article_list as al
+    qs = [{"q": "a", "pages": [{"site": "x", "title": "이번 이슈"}, {"site": "y", "title": "검은 수녀들 후기"}]}]
+    out, _, info = al.filter_pages({"title": "t"}, qs, lambda **kw: LlmResult(ok=True, data={"related": [1]}, cost_usd=0.0), "m")
+    assert [p["title"] for p in out[0]["pages"]] == ["이번 이슈"] and info == {"pages": 2, "related": 1}
+    out, _, _ = al.filter_pages({"title": "t"}, qs, lambda **kw: LlmResult(ok=True, data={"kind": "x"}, cost_usd=0.0), "m")
+    assert len(out[0]["pages"]) == 2  # 모델 답이 이상하면 그대로
