@@ -85,7 +85,7 @@ stages/stage02_extract/
 > - [x] Step 1. `claude -p` 호출 모듈 — `feat(stage02): Step 1 claude -p 호출 모듈·llm 설정`
 > - [x] Step 2. 항목 추출 로직 — `feat(stage02): Step 2 배치 추출·검증·캐시`
 > - [x] Step 3. `run.py` CLI + 리포트 — `feat(stage02): Step 3 run CLI·extract_report`
-> - [ ] Step 4. 모델 비교 스모크 (Haiku 5.5 vs Opus 5.5) — `test(stage02): Step 4 모델 비교 스모크`
+> - [x] Step 4. 모델 비교 스모크 (Haiku 5.5 vs Opus 5.5) — `test(stage02): Step 4 모델 비교 스모크`
 
 ### Step 0. 설계 변경 기록·STEP 작성
 - **목표**: LLM 호출을 Claude Code CLI로 바꾼 근거를 설계에 남기고 Stage 2 작업을 STEP으로 나눈다.
@@ -150,13 +150,33 @@ stages/stage02_extract/
   - `python stages/stage02_extract/run.py --date today --model claude-opus-5-5`
   - `python stages/stage02_extract/compare.py --date today --models claude-haiku-5-5 claude-opus-5-5`
 - **완료 조건**:
-  - [ ] 두 모델 모두 전 항목 추출(오류율 기록)
-  - [ ] 비교 결과·결론(기본 모델)을 이 문서 §4에 기록
+  - [x] 두 모델 모두 전 항목 추출(오류율 기록)
+  - [x] 비교 결과·결론(기본 모델)을 이 문서 §4에 기록
 - **커밋**: `test(stage02): Step 4 모델 비교 스모크`
+
+> 해결(2026-12-29): 처음 Opus 5.5 호출이 전부 400(`Claude Code 2.1.114 does not support this model; version 2.1.280 or newer is required`) → `claude update`로 2.1.358 업데이트 후 재실행 성공. 같은 실패에 헛호출 26회가 나간 것은 `fix(stage02)` 커밋(4xx 즉시 중단)으로 막음.
 
 ---
 
 ## 4. 실측 기록
+
+### 모델 비교 (2026-12-29, Step 4) — 입력 98건(뉴스 66 + 블로그 32), batch 8, effort low
+| 항목 | Haiku 5.5 | Opus 5.5 |
+|---|---|---|
+| 성공 | 98/98 | 98/98 |
+| 호출 / 전체 시간 | 12회 / 273초 | 13회 / 221초 |
+| 비용 (CLI 표시 API 환산값) | $0.061 | $1.59 (약 26배) |
+| 출력 토큰 | 61k | 24k |
+| 평균 인물 수 / 인물 빈 항목 | 2.27 / 3 | 2.72 / 1 |
+| 요약에 출처 표현(보도·밝혔다 등) | 80건 | 20건 |
+
+- 일치율(Haiku 기준): event_type 71%, status 77%, importance 완전일치 74%·±1 이내 100%, people Jaccard 0.84, groups 0.92.
+- **status**: 불일치 23건 중 15건이 Haiku `보도` ↔ Opus `공식입장`. 표본 확인 결과 Opus 쪽이 맞음(소속사·방송사 발표, 본인 SNS·방송 발언). Haiku는 기사로 전해지면 일단 `보도`로 둠.
+- **people**: Opus는 본문에 잠깐 언급된 인물까지 넣음(25건에서 더 많음, 예: 임영웅 차트 기사에 다른 가수들). 표기 정규화는 Haiku가 나음(`31기영호`(Opus) vs `영호`(Haiku)). 사람 겹침으로 묶는 Stage 3에는 주변 인물이 많으면 과병합 위험.
+- **event_type**: 불일치 대부분이 분류 목록 공백 때문(차트·기록·기부 → Haiku `기타`, Opus `수상`/`SNS`). 모델보다 enum 설계 문제.
+- **summary**: Haiku가 프롬프트의 "~라는 보도" 지시를 더 잘 따름. Opus는 공식 발표 항목은 단정형으로 씀(틀린 것은 아님).
+- **결론**: 기본 모델은 **Haiku 5.5 유지**(비용 1/26, 속도 비슷, 클러스터링에 유리한 인물 목록). 단 prompt v2에서 ① `공식입장` 판정 기준을 구체화(소속사·방송사 발표, 본인 SNS·방송 발언은 기사로 전해져도 공식입장), ② event_type에 `차트기록`·`기부선행` 추가 검토 후 다시 비교한다. (enum 변경은 DESIGN 수정 필요)
+- 산출물(비커밋): `out/2026-12-29/compare_extract.md`(불일치 61건 표), `compare_extract.json`
 
 - (2026-12-29 Step 3) `run.py --limit 3` 실제 실행: Haiku 5.5 배치 1회(3건) 13.0초, $0.0036, 캐시 생성 17k 토큰.
 
