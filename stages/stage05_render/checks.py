@@ -23,13 +23,15 @@ LINE_OK, LINE_WARN = 20, 22
 # B-6c 가독성 (코드로 볼 수 있는 부분)
 SENT_MAX_LINES = 5
 CONNECT_MAX = 2
-FORMAL_MIN = 0.6         # B-7c: ~습니다 문장 비율 하한 (목표 80%, 한마디·공감 문단 몫을 빼고 60%)          # 한 문장 안에서 ~고/~며/~는데로 끝나는 줄이 3개 이상이면 경고
+FORMAL_MIN = 0.5         # B-7c: ~습니다 문장 비율 하한 (2026-12-29 변경: 반응 문장은 ~네요체 30~40% → 하한 50%)          # 한 문장 안에서 ~고/~며/~는데로 끝나는 줄이 3개 이상이면 경고
 
 _Q_OPEN_CLOSE = '"“”'
 _QUOTE_SPAN = re.compile(r'"([^"]+)"|“([^”]+)”')
-_TAIL = re.compile(r"[\s.!~…🥲😂😭🤣😅🙂😊😢💄✨]+$")
+_EMOJI = "\U0001F300-\U0001FAFF\u2600-\u27BF\uFE0F\u200D"
+_TAIL = re.compile(r"[\s.!~…" + _EMOJI + "]+$")
+_EMOJI_RE = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF]")  # 한 글자씩 셈 (변형 선택자·ZWJ 제외)
 _SENT_END = re.compile(r"((?<![마보])다|요|죠|까|ㅋ)$")  # '때마다'·'글보다'는 문장 끝이 아니다 (2026-12-29 오탐)
-_FIRST_PERSON = re.compile(r"(네요|더랬죠|군요|텐데요|나 봅니다|나봅니다|겠죠|ㅋㅋ|🥲|😂|😭|🤣)[\s.!~]*$")
+_FIRST_PERSON = re.compile(r"(네요|더랬죠|군요|텐데요|더라고요|같아요|거예요|나 봅니다|나봅니다|겠죠|ㅋㅋ|ㅠㅠ)[\s.!~" + _EMOJI + "]*$")
 _PLAIN_END = re.compile(r"(?<!니)다$|(함|임|음)$")  # ~다(~니다 제외)·음슴체로 끝나는 문장
 _PRONOUN = re.compile(r"(?:^|\s)(그녀[는가의를도]?|그는|그가|그의|그를|그에게)(?=\s|$)")
 _LINE_PERIOD = re.compile(r"(?<!\.)\.$")  # 줄 끝 마침표 한 개 (말줄임 '..'은 허용)
@@ -122,7 +124,7 @@ def body_check(draft: dict[str, Any], material: dict[str, Any]) -> dict[str, Any
 
     # B-6 1인칭 한마디: 2~4번 (+ 공감 문단 몫, 약 400자당 1개)
     fp = sum(1 for _, b in paras for s in sentences(b.get("lines") or []) if _FIRST_PERSON.search(s[-1].strip()))
-    fp_max = 4 + chars // 400
+    fp_max = 5 + chars // 300  # 2026-12-29: 반응 문장 ~네요체 허용으로 상한을 올림
     if fp < 2 or fp > fp_max:
         items.append(_item("B-6", "W", f"1인칭 한마디 {fp}번 (기준 2~{fp_max}번)"))
 
@@ -158,9 +160,15 @@ def body_check(draft: dict[str, Any], material: dict[str, Any]) -> dict[str, Any
     formal = sum(1 for _, t in ends if re.search(r"니다$", t))
     if ends and formal / len(ends) < FORMAL_MIN:
         items.append(_item("B-7c", "W", f"~습니다 문장 {formal}/{len(ends)} ({formal * 100 // len(ends)}%, 기준 {int(FORMAL_MIN * 100)}% 이상)"))
-    for k, t in ends:
-        if re.search(r"(어요|아요|예요|이에요|였어요|했어요|해요)$", t):
-            items.append(_item("B-7c", "W", f"~어요체 문장(~습니다로): …{t[-15:]}", k))
+    # (2026-12-29 사용자 결정: 반응 문장은 ~어요·~네요체 허용 → ~어요체 경고는 없앰)
+
+    # B-6d 이모지: 0개 또는 2~3개, 소제목·따옴표 안에는 없음
+    n_emoji = sum(len(_EMOJI_RE.findall(_outside_quotes(" ".join(b.get("lines") or [])))) for _, b in paras)
+    if n_emoji > 3 or n_emoji == 1:
+        items.append(_item("B-6d", "W", f"이모지 {n_emoji}개 (기준 2~3개, 무거운 이슈는 0개)"))
+    for b in draft.get("blocks") or []:
+        if b.get("type") == "heading" and _EMOJI_RE.search(b.get("text") or ""):
+            items.append(_item("B-6d", "W", f"소제목에 이모지: {b['text']}"))
 
     # B-7b 대명사 대신 이름 (BODY_RULES §3 인물명 반복)
     for k, b in paras:

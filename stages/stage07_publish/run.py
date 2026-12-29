@@ -111,7 +111,7 @@ def build_actions(draft: dict[str, Any]) -> list[dict[str, Any]]:
     - text의 lines는 줄마다 [[글자, 형광펜 여부], ...] (빈 줄은 [])
     - 문단 안은 읽기 단위(문장 끝, 2줄 이상)마다 빈 줄, 문단 사이도 빈 줄
     - 소제목 앞뒤는 빈 줄로 띄움, 마무리 앞 구분선 1개
-    - 맨 끝 출처 링크는 넣지 않음(사진 출처는 사진 설명 칸)"""
+    - 맨 끝 출처 링크와 사진 출처 설명은 넣지 않음(2026-12-29 사용자 결정)"""
     acts: list[dict[str, Any]] = [{"op": "title", "text": draft["title"]}]
     phrases = [h for h in draft.get("highlights") or [] if isinstance(h, str) and h.strip()]
     used: set[str] = set()
@@ -144,10 +144,14 @@ def build_actions(draft: dict[str, Any]) -> list[dict[str, Any]]:
                 acts.append({"op": "text", "lines": segs})
         elif t == "image_slot":
             if b.get("file") and Path(b["file"]).is_file():
-                acts.append({"op": "image", "file": str(b["file"]).replace("\\", "/"), "caption": b.get("credit") or ""})
+                # 사진 출처 설명은 넣지 않는다 (2026-12-29 사용자 결정). 출처는 초안 파일·이미지 이력에만 남음
+                acts.append({"op": "image", "file": str(b["file"]).replace("\\", "/"), "caption": ""})
         elif t == "quote":
             if str(b.get("text") or "").strip():
                 acts.append({"op": "quote", "text": b["text"].strip()})
+        elif t == "sticker":
+            if b.get("mood") and b["mood"] != "무거움":
+                acts.append({"op": "sticker", "mood": b["mood"]})
         # sources(참고 기사·블로그 링크)는 글에 넣지 않는다 (2026-12-29 사용자 결정). 초안 파일에는 기록으로 남음
         # 사진 출처는 사진 설명 칸에 따로 들어감
     return acts

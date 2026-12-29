@@ -16,7 +16,7 @@ import re
 from pathlib import Path
 from typing import Any, Callable
 
-PROMPT_VERSION = "writer-v9"  # v7: 사진 용도(이번 장면·인물 사진) / v8: 분위기 반대 사진 피하기 / v9: 소제목·형광펜 구절
+PROMPT_VERSION = "writer-v10"  # v7: 사진 용도(이번 장면·인물 사진) / v8: 분위기 반대 사진 피하기 / v9: 소제목·형광펜 구절
 MAX_BODY_PHOTOS = 9  # 사진 목표 10장 = 대표 1 + 본문 9 (BODY_RULES §4)
 ROOT = Path(__file__).resolve().parents[2]
 RULE_FILES = ("docs/TITLE_RULES.md", "docs/BODY_RULES.md")
@@ -52,7 +52,12 @@ BASE_INSTRUCTIONS = """너는 네이버 연예 블로그 글을 쓰는 작가다
    - 원문 사실을 연결한 해석(대비·뜻밖의 지점·앞뒤 연결)을 도입 끝 1줄, 전개 중간 1~2번, 마무리 1줄 의견으로 넣는다
    - 기사 순서를 따라가지 말고 관점이 드러나게 장면을 묶는다. 발언은 핵심 2~3개만 큰따옴표, 나머지는 풀어 쓴다
    - 대명사(그, 그녀) 대신 이름을 쓰고, 줄 끝에 마침표를 찍지 않는다
-   - 관점 문장도 기본은 ~습니다. ~어요·~했어요체는 쓰지 않고, ~네요·~죠는 한마디에만(관점을 넣느라 감정 문장을 늘리지 않는다)
+   - 말투(2026-12-29 변경: 너무 딱딱하지 않게): 사실·발언 전달은 ~습니다. 글쓴이 반응·공감·의견 문장은 ~네요·~더라고요·~죠·~같아요로
+     부드럽게 쓴다(전체 문장의 30~40%). 반말·음슴체는 쓰지 않는다
+11. 이모지 2~3개: 글쓴이 반응 줄 끝에만 붙인다. 자리는 도입 끝 줄, 감정이 터지는 장면 뒤 반응 줄, 마무리 의견 줄 중에서 고른다.
+   소제목·큰따옴표 발언·사실 문장(숫자·날짜·순위)에는 넣지 않는다. 분위기에 맞는 것을 이 중에서만: 😊 😂 😢 😭 😮 ✨ 👏 💕 💅 🙏 👍 (최근 이모지 🥲·🤍는 오래된 PC에서 네모로 보임). tone이 heavy이면 0개
+12. 스티커 1개: mood에 글 분위기를 고르고, sticker_after에 스티커를 넣을 자리를 정한다(가장 감정이 큰 전개 블록 번호 1부터, 또는 0 = 마무리 뒤).
+   tone이 heavy이면 mood는 무거움(스티커 없음)
 
 출력 필드
 - title_candidates: 정확히 4개. 제목 규칙 §4 표의 1순위·2순위 타입 1개씩, T2 1개(조건이 안 되면 다른 타입), 자유 1개. tone이 heavy이면 4개 모두 T8.
@@ -66,9 +71,12 @@ BASE_INSTRUCTIONS = """너는 네이버 연예 블로그 글을 쓰는 작가다
     - 소제목 바로 앞 블록은 문장을 닫고 끝낸다(~텐데요·~는데요 같은 여운으로 끝내지 않는다)
 - highlights: 형광펜으로 칠할 핵심 구절 2~4개. 각 구절은 lines 한 줄 안에 **글자 그대로** 있는 부분(4~15자). 발언 핵심·숫자·반전 지점
 - outro_lines: 마무리 2~3문장을 줄로 끊은 목록
+- mood: 감동·웃음·놀람·응원·설렘·무거움 중 하나 (스티커 고르기용)
+- sticker_after: 스티커 자리. 전개 블록 번호(1부터) 또는 0(마무리 뒤)
 - tags: 2~5개, 인물명·프로그램명 포함, # 없이"""
 
 LINES = {"type": "array", "items": {"type": "string"}}
+MOODS = ["감동", "웃음", "놀람", "응원", "설렘", "무거움"]
 WRITER_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -100,9 +108,12 @@ WRITER_SCHEMA: dict[str, Any] = {
         },
         "outro_lines": LINES,
         "highlights": {"type": "array", "items": {"type": "string"}},
+        "mood": {"type": "string", "enum": MOODS},
+        "sticker_after": {"type": "integer"},
         "tags": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["title_candidates", "label", "main_image_note", "intro_lines", "sections", "outro_lines", "highlights", "tags"],
+    "required": ["title_candidates", "label", "main_image_note", "intro_lines", "sections", "outro_lines", "highlights",
+                 "mood", "sticker_after", "tags"],
     "additionalProperties": False,
 }
 
@@ -222,6 +233,9 @@ def assemble_draft(data: dict[str, Any], material: dict[str, Any], *, date: str,
     intro = _clean_lines(data.get("intro_lines"))
     if intro:
         blocks.append({"type": "paragraph", "role": "intro", "lines": intro})
+    mood = data.get("mood") if data.get("mood") in MOODS else None
+    sticker = mood if mood and mood != "무거움" else None
+    n_sec = 0
     for sec in data.get("sections") or []:
         if not isinstance(sec, dict):
             continue
@@ -243,9 +257,15 @@ def assemble_draft(data: dict[str, Any], material: dict[str, Any], *, date: str,
         lines = _clean_lines(sec.get("lines"))
         if lines:
             blocks.append({"type": "paragraph", "role": "body", "lines": lines})
+        n_sec += 1
+        if sticker and data.get("sticker_after") == n_sec:
+            blocks.append({"type": "sticker", "mood": sticker})
+            sticker = None
     outro = _clean_lines(data.get("outro_lines"))
     if outro:
         blocks.append({"type": "paragraph", "role": "outro", "lines": outro})
+    if sticker:  # sticker_after가 0이거나 범위 밖이면 마무리 뒤
+        blocks.append({"type": "sticker", "mood": sticker})
     refs = material.get("references") or {}
     items = [{"text": f"{r['source']} 기사", "url": r.get("url")} for r in refs.get("news") or []] + \
             [{"text": f"{r['source']} 글", "url": r.get("url")} for r in refs.get("blogs") or []]
@@ -262,6 +282,7 @@ def assemble_draft(data: dict[str, Any], material: dict[str, Any], *, date: str,
         "label": label,
         "blocks": blocks,
         "highlights": _highlights(data.get("highlights"), blocks),
+        "mood": mood,
         "tags": tags[:5],
         "model": model,
         "prompt_version": PROMPT_VERSION,
@@ -328,6 +349,8 @@ def render_markdown(draft: dict[str, Any], base_dir: str | Path | None = None) -
             out.append(f"[이미지: {b['note']}]" + (" ← 대표" if b.get("main") else ""))
         elif b["type"] == "quote":
             out.append(f"> {b['text']}")
+        elif b["type"] == "sticker":
+            out.append(f"[스티커: {b['mood']}]")
         elif b["type"] == "heading":
             out.append(f"### {b['text']}")
         elif b["type"] == "paragraph":

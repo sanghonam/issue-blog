@@ -168,7 +168,15 @@ def test_formal_style_ratio():
     d = draft_of(["이효리가 모델이었어요"], ["결승은 최민석이 이겼어요"], ["그레이스 안은 2위였습니다"])
     r = ck.body_check(d, MATERIAL)
     reasons = [i["reason"] for i in r["items"] if i["id"] == "B-7c"]
-    assert any("기준 60%" in x for x in reasons) and sum("어요체" in x for x in reasons) == 2
+    assert any("기준 50%" in x for x in reasons) and not any("어요체" in x for x in reasons)  # 2026-12-29: ~어요체는 반응 문장에 허용
+
+
+def test_emoji_count():
+    one = ck.body_check(draft_of(["이효리가 울었습니다 🥲"], ["결승이었습니다"]), MATERIAL)
+    two = ck.body_check(draft_of(["이효리가 울었습니다 🥲"], ["저도 울컥했네요 🤍"]), MATERIAL)
+    four = ck.body_check(draft_of(["울었습니다 🥲😢"], ["울컥했네요 🤍✨"]), MATERIAL)
+    got = lambda r: [i["reason"] for i in r["items"] if i["id"] == "B-6d"]
+    assert got(one) and not got(two) and got(four)
 
 
 def test_head_quote_formats():

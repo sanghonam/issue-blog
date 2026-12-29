@@ -20,7 +20,7 @@ def test_build_actions_order(tmp_path):
     ]}
     acts = run.build_actions(draft)
     assert [a["op"] for a in acts] == ["title", "image", "quote", "text"]  # 출처 링크는 넣지 않음
-    assert acts[1]["caption"] == "사진=TV리포트" and "\\" not in acts[1]["file"]
+    assert acts[1]["caption"] == "" and "\\" not in acts[1]["file"]  # 사진 출처 설명은 넣지 않음
     assert acts[3]["lines"] == [[["첫 줄", False]], [["둘째 줄", False]], [], [["다음 문단", False]]]  # 빈 줄 정리, 문단 사이 빈 줄 하나
 
 
@@ -54,3 +54,8 @@ def test_chunks_break_at_sentence_end():
     draft = {"title": "t", "blocks": [{"type": "heading", "text": "소제목"}, {"type": "paragraph", "lines": lines}]}
     acts = run.build_actions(draft)
     assert [len(x) for x in acts[2]["lines"]] == [1, 1, 0, 1, 1, 1]
+
+
+def test_sticker_action_skips_heavy():
+    acts = run.build_actions({"title": "t", "blocks": [{"type": "sticker", "mood": "감동"}, {"type": "sticker", "mood": "무거움"}]})
+    assert [a for a in acts if a["op"] == "sticker"] == [{"op": "sticker", "mood": "감동"}]

@@ -29,7 +29,14 @@ const SEL = {
   bgYellow: 'css:button.se-color-palette[data-color="#fff593"] >> nth=0',
   bgNone: "css:button.se-color-palette-no-color >> nth=0",
   dividerBtn: 'role:button[name="구분선 추가"]',
+  stickerBtn: "css:.se-toolbar button[data-name=sticker]",
+  stickerTab: 'css:.se-sidebar-container-sticker .se-tab-button:has-text("motion2d_01")',
+  stickerItem: (i) => `css:.se-sidebar-container-sticker .se-sidebar-element-sticker[data-index="${i}"]`,
+  stickerClose: "css:.se-sidebar-container-sticker .se-sidebar-close-button",
+  compAlignCenter: "css:button[data-name=align][data-value=center]",
 };
+// 분위기 → 기본 스티커 묶음 motion2d_01의 번호(data-index, 0부터). 같은 분위기 안에서는 무작위로 번갈아 씀 (2026-12-29 화면 보고 고름)
+const STICKERS = { 감동: [5, 3], 웃음: [4, 15], 놀람: [2, 12, 20], 응원: [1, 8], 설렘: [6, 9] };
 const TYPE_DELAY = [40, 160];     // 글자 사이 ms
 const SPACE_DELAY = [80, 240];    // 띄어쓰기 뒤 ms
 const LINE_PAUSE = [300, 900];    // 줄 끝 Enter 뒤 ms
@@ -181,6 +188,24 @@ try {
         await enter();
         if (a.blank_after) await enter();  // 소제목 아래 빈 줄 (사용자: 소제목이 구분되게)
         await ensureCenter();
+      } else if (a.op === "sticker") {
+        const pool = STICKERS[a.mood];
+        if (pool) {
+          if ((await lastKind()) !== "text") await goEnd();
+          await page.click(SEL.stickerBtn, { label: "스티커 창 열기" });
+          await page.waitForSelector(SEL.stickerItem(0), { timeout: 10000 }).catch(() => {});
+          await page.click(SEL.stickerTab, { label: "기본 스티커 묶음" }).catch(() => {});
+          await sleep(500);
+          const idx = pool[Math.floor(Math.random() * pool.length)];
+          await page.click(SEL.stickerItem(idx), { label: "스티커 고르기" });
+          await sleep(1200);
+          await page.click(SEL.stickerClose, { label: "스티커 창 닫기" });
+          await page.click("css:.se-component.se-sticker img >> nth=-1", { label: "넣은 스티커 누르기" }).catch(() => {});
+          await page.click(SEL.compAlignCenter, { label: "스티커 가운데" }).catch(() => {});
+          result.sticker = { mood: a.mood, index: idx };
+          await goEnd();
+          await ensureCenter();
+        }
       } else if (a.op === "divider") {
         await page.click(SEL.dividerBtn, { label: "구분선 넣기" });
         await sleep(600);
@@ -252,12 +277,13 @@ try {
       const comps = [...d.querySelectorAll(".se-component")];
       return {
         title: d.querySelector(".se-documentTitle")?.innerText.trim(),
-        kinds: comps.slice(1).map((c) => (c.className.match(/se-(text|image|quotation|oglink|sectionTitle|horizontalLine)\b/) || [])[1] || "?"),
+        kinds: comps.slice(1).map((c) => (c.className.match(/se-(text|image|quotation|oglink|sectionTitle|horizontalLine|sticker)\b/) || [])[1] || "?"),
         notCenter: [...d.querySelectorAll(".se-component.se-text .se-text-paragraph, .se-component.se-sectionTitle .se-text-paragraph")]
           .filter((p) => p.innerText.trim() && !p.className.includes("align-center")).map((p) => p.innerText.trim().slice(0, 20)),
         marks: [...d.querySelectorAll(".se-highlight")].map((e) => e.innerText.trim()),
         headings: [...d.querySelectorAll(".se-component.se-sectionTitle")].map((e) => ({ text: e.innerText.trim(), bold: !!e.querySelector("b") })),
         boldBody: [...d.querySelectorAll(".se-component.se-text b")].map((e) => e.innerText.trim().slice(0, 20)),
+        stickers: [...d.querySelectorAll(".se-component.se-sticker")].map((c) => c.innerHTML.match(/se-section-align-(\w+)|align-(\w+)/)?.[0] || "?"),
         captions: [...d.querySelectorAll(".se-component.se-image .se-caption")].map((c) => c.innerText.trim()),
       };
     });
