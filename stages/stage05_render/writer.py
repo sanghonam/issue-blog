@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 from typing import Any, Callable
 
-PROMPT_VERSION = "writer-v1"
+PROMPT_VERSION = "writer-v2"
 ROOT = Path(__file__).resolve().parents[2]
 RULE_FILES = ("docs/TITLE_RULES.md", "docs/BODY_RULES.md")
 TITLE_TYPES = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8"]
@@ -30,6 +30,7 @@ BASE_INSTRUCTIONS = """너는 네이버 연예 블로그 글을 쓰는 작가다
 5. 인물을 비난하거나 추측하지 않는다. 1인칭 한마디는 글쓴이의 가벼운 반응만 쓴다.
 6. 이미지는 넣지 않는다. 대신 각 전개 블록에 필요한 장면/사진 설명(image_note)만 쓴다.
 7. 인사말, 블로그 소개, 공감·댓글·구독 부탁을 쓰지 않는다. 출처 줄은 코드가 붙이므로 쓰지 않는다.
+8. 제목은 이 이슈를 모르는 사람이 제목만 보고 누가·어디서·무엇을 했는지 알 수 있어야 한다(제목 규칙 §1-1). 방송·작품 이슈는 프로그램·작품 이름을 넣는다.
 
 출력 필드
 - title_candidates: 정확히 4개. 제목 규칙 §4 표의 1순위·2순위 타입 1개씩, T2 1개(조건이 안 되면 다른 타입), 자유 1개. tone이 heavy이면 4개 모두 T8.
