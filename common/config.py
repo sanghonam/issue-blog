@@ -38,7 +38,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     # LLM 호출 — Claude Code CLI `claude -p` (DESIGN §4.4, 2026-12-29)
     "llm": {
         "extract_model": "claude-haiku-5-5",
-        "merge_model": "claude-opus-5-5",
+        "merge_model": "claude-haiku-5-5",
         "writer_model": "claude-opus-5-5",
         "qa_model": "claude-haiku-5-5",
         "effort": "low",

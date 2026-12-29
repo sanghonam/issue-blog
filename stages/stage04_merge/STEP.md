@@ -55,7 +55,7 @@ stages/stage04_merge/
 > - [x] Step 0. 선별 방식 변경 기록·STEP 작성 — `docs(stage04): 화제성 관문·비율 슬롯 선별로 설계 변경·STEP 작성`
 > - [x] Step 1. LLM 병합·검증·이슈 조립 — `feat(stage04): Step 1 LLM 병합·검증·이슈 조립`
 > - [x] Step 2. 점수·비율 선별 — `feat(stage04): Step 2 Heat·Opportunity·비율 선별`
-> - [ ] Step 3. `run.py` CLI + 실데이터·모델 비교 — `feat(stage04): Step 3 run CLI·merge_report·모델 비교`
+> - [x] Step 3. `run.py` CLI + 실데이터·모델 비교 — `feat(stage04): Step 3 run CLI·merge_report·모델 비교`
 
 ### Step 0. 선별 방식 변경 기록·STEP 작성
 - **목표**: 단순 합산 → 화제성 관문 + 비율 슬롯으로 바꾼 근거를 남기고, `max_issues_in_post`를 `posts_per_day`로 바꾼다.
@@ -102,13 +102,27 @@ stages/stage04_merge/
   - `python stages/stage04_merge/run.py --date 2026-12-29 --model claude-haiku-5-5`
   - `python stages/stage04_merge/run.py --date 2026-12-29 --model claude-opus-5-5`
 - **완료 조건**:
-  - [ ] 테스트 통과
-  - [ ] Haiku·Opus 병합 결과·비용 비교와 merge_model 결정 (§4에 기록)
-  - [ ] 단순 합산 vs 관문 방식 선별 결과 비교 (§4에 기록)
+  - [x] 테스트 통과
+  - [x] Haiku·Opus 병합 결과·비용 비교와 merge_model 결정 (§4에 기록)
+  - [x] 단순 합산 vs 관문 방식 선별 결과 비교 (§4에 기록)
 - **커밋**: `feat(stage04): Step 3 run CLI·merge_report·모델 비교`
 
 ---
 
 ## 4. 실측 기록
 
-- (작성 예정)
+- (2026-12-29 Step 3) 입력: 클러스터 62개 (Stage 3, 98건). 기준 시각 = 수집 종료 09:36. 편수 5 → 후보 풀 20, 대표 2, 나머지 3.
+- **병합 모델 비교** (LLM 1회 호출)
+
+  | 모델 | 이슈 수 | 병합 쌍 | 보정 | 비용 | 시간 |
+  |---|---|---|---|---|---|
+  | Haiku 5.5 | 59 | 3 | 0 | $0.013 | 57s |
+  | Opus 5.5 | 59 | 3 (Haiku와 동일) | 0 | $0.417 | 87s |
+
+  - 병합 쌍: 임영웅 연말 기부 + 장관 표창, 이찬원 전국노래자랑 + 관련 글, 오나라 2건
+  - 결론: 결과가 같으므로 원칙대로 **merge_model = Haiku**로 확정 (DESIGN §4.4, sources.yaml)
+- **선별 결과** (Haiku): ① 송혜교·수지 VIP 시사회 [anchor] ② 옥순·영호 폭로전 [anchor] ③ 이효리 손가락 사고 고백 ④ 이서진 SBS 연예대상 후보 ⑤ 공효진 뉴욕 귀국
+  - 단순 합산(6:4)도 오늘은 같은 5개를 고름 — 오늘은 진입 기회가 높은 이슈가 거의 없어(대부분 0~22점) 역전이 일어나지 않음
+- **발견한 문제 (다음에 고칠 것)**
+  - 뉴스 66건 중 30건의 시각이 날짜만(`T00:00:00`) 있어 Velocity 0 → 많이 본 뉴스 1위(아일릿 원희)도 화제성 45.5로 풀 하위. 원인: Stage 1이 랭킹 API의 날짜만 있는 값을 기사 본문의 정확한 시각으로 덮어쓰지 않음(`news.py` 보강 조건이 "값이 없을 때만")
+  - 임영웅 300주 1위(9건)는 '공감 많은' 1위에만 있어 Reach 10점 → 화제성 44로 선별 밖. 공감 채널 가중치(10)가 많이 본(40)보다 크게 낮은 설계 탓

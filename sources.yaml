@@ -53,7 +53,7 @@ settings:
     body_top_n: 15
   llm:                              # Claude Code CLI(claude -p) 역할별 모델 (docs/DESIGN.md §4.4)
     extract_model: claude-haiku-5-5 # ① 글별 추출 (대량·단순)
-    merge_model: claude-opus-5-5    # ② 클러스터 최종 병합
+    merge_model: claude-haiku-5-5   # ② 클러스터 최종 병합 (12-29 비교 후 확정)
     writer_model: claude-opus-5-5   # ③ 본문 작성
     qa_model: claude-haiku-5-5      # ④ 팩트체크
     effort: low                     # low | medium | high | xhigh | max

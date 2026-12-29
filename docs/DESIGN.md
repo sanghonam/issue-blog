@@ -200,7 +200,7 @@ CLAUDE_BIN=                              # (선택) claude 실행 파일 경로.
 settings:
   llm:
     extract_model: claude-haiku-5-5   # ① Extractor (대량·단순)
-    merge_model: claude-opus-5-5      # ② Merger
+    merge_model: claude-haiku-5-5     # ② Merger (2026-12-29 비교 후 확정)
     writer_model: claude-opus-5-5     # ③ Writer
     qa_model: claude-haiku-5-5        # ④ QA
     effort: low                       # claude --effort (low|medium|high|xhigh|max)
@@ -209,7 +209,8 @@ settings:
 ```
 - **모델 선택 원칙 (2026-12-29 결정)**: 같은 입력으로 Haiku와 Opus를 비교해서 결과에 큰 차이가 없으면 저렴한 모델(Haiku)을 쓴다. 차이가 최종 글 품질에 결정적이면 Opus를 쓴다. 새 LLM 역할을 만들 때마다 `compare.py` 방식으로 비교한 뒤 정한다.
   - ① 추출: **Haiku** — 2026-12-29 비교에서 Opus는 비용이 약 26배였고 차이는 `status`(공식입장↔보도) 판정 정도. Haiku의 오류는 공식입장을 보도로 낮춰 잡는 쪽이라 글이 단정적으로 써지는 위험은 없음 (STEP02 §4)
-  - ② 병합·③ 작성: 잠정 **Opus** (글 품질에 직결). Stage 4·5 구현 시 비교 후 확정
+  - ② 병합: **Haiku** (확정 2026-12-29). 12-29 클러스터 62개로 비교 — Haiku·Opus가 같은 3쌍을 병합(임영웅 기부+장관 표창, 이찬원 전국노래자랑, 오나라), 보정 0건. 비용 $0.013 vs $0.42. 이슈 제목은 Opus가 조금 더 구체적이지만 최종 포스트 제목은 ③에서 다시 쓰므로 차이가 결정적이지 않음
+  - ③ 작성: 잠정 **Opus** (글 품질에 직결). Stage 5 구현 시 비교 후 확정
   - ④ QA: 잠정 Haiku
 - 모델은 **역할별로 `settings.llm.*_model`에 정의**(비밀값이 아니므로 `.env`가 아닌 `sources.yaml`). 실행 시 `--model`로 덮어쓸 수 있음(모델 비교용).
 - 호출 형태: `claude -p --model M --effort E --tools "" --no-session-persistence --output-format json --system-prompt S --json-schema J`, 사용자 메시지는 stdin.
@@ -702,7 +703,7 @@ settings:
 - ①은 해시 캐시(`data/cache/extract/`)로 같은 글 재호출 금지, ②③④ 결과도 `out/{date}/llm/`에 저장해 단계별 재실행 시 재호출 방지
 - 시스템 프롬프트는 날짜·데이터 없이 고정(프로바이더 프롬프트 캐싱 활용), 가변 데이터는 user 메시지에만
 - JSON 스키마 강제 + `max_tokens` 제한 + temperature(①0.1, ②0.2, ③0.5, ④0)
-- 모델 라우팅: 대량 단순 작업(①④)은 저렴한 모델, 품질이 중요한 ②③만 상위 모델
+- 모델 라우팅: 대량 단순 작업(①②④)은 저렴한 모델, 품질이 중요한 ③만 상위 모델 (②는 2026-12-29 비교 후 Haiku로 변경)
 - 점수·정렬·링크 조립·본문 템플릿 렌더는 LLM 없이 코드로
 
 **품질 관리**
