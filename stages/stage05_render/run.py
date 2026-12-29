@@ -29,8 +29,9 @@ if str(ROOT) not in sys.path:
 from common.config import KST, load_config, resolve_date  # noqa: E402
 from common.jsonl import read_jsonl, write_json  # noqa: E402
 from common.llm import call_claude, find_claude_bin  # noqa: E402
+from stages.stage05_render.distance import rewrite_flagged  # noqa: E402
 from stages.stage05_render.material import backfill_news_bodies, build_material, index_by_url  # noqa: E402
-from stages.stage05_render.writer import build_system_prompt, photos_from_extract, render_markdown, write_post  # noqa: E402
+from stages.stage05_render.writer import body_stats, build_system_prompt, photos_from_extract, render_markdown, write_post  # noqa: E402
 
 FetchFn = Callable[[str, str], Any]
 
@@ -119,6 +120,11 @@ def run_render(config: Any, args: argparse.Namespace, call_fn: Callable[..., Any
         if not args.no_photos and photos_path.is_file():
             material["photos"] = photos_from_extract(json.loads(photos_path.read_text(encoding="utf-8")))
         draft, info = write_post(material, bound, model=model, effort=effort, date=date_iso, system_prompt=system)
+        if draft is not None:  # 원문 거리(B-17): 원문 표현을 그대로 옮긴 문단만 1회 다시 쓰기 (2026-12-29)
+            draft, dist = rewrite_flagged(draft, material, bound, model=model, effort=effort)
+            draft.setdefault("checks", {})["source_distance"] = {k: dist[k] for k in ("before", "after", "rewritten", "kept", "error")}
+            draft["stats"] = body_stats(draft)
+            info["cost_usd"] += dist["cost_usd"]
         total_cost += info["cost_usd"]
         write_json(raw_dir / f"{issue['id']}.json", {"material": material, **info})
         name = f"{int(issue.get('post_order') or 0):02d}_{issue['id']}"

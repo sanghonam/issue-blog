@@ -251,6 +251,12 @@ def render_markdown(draft: dict[str, Any], base_dir: str | Path | None = None) -
     if ph:
         out.append(f"> 사진 {len(ph['used'])}/{ph['given']}장 사용" + (f" · 안 쓴 사진 {ph['unused']}" if ph["unused"] else "")
                    + (f" · ⚠ {'; '.join(ph['issues'])}" if ph["issues"] else ""))
+    sd = (draft.get("checks") or {}).get("source_distance")
+    if sd:  # 원문 거리(B-17)
+        b, f = sd["before"], sd["after"]
+        out.append(f"> 원문 거리 {f['grade']} · 원문 그대로 {f['copied_chars']}/{f['narrative_chars']}자"
+                   + (f" (다시 쓰기 전 {b['copied_chars']}자, 문단 {len(sd['rewritten'])}개 다시 씀)" if sd["rewritten"] else "")
+                   + (f" · 남은 구절: {' / '.join(r for x in f['flagged'] for r in x['runs'])}" if f["flagged"] else ""))
     out += ["", "**제목 후보**", ""]
     for k, c in enumerate(draft["title_candidates"], start=1):
         extra = f" — 숨긴 답: {c['hidden_answer']}" if c.get("hidden_answer") else ""
