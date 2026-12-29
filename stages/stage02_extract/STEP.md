@@ -86,6 +86,7 @@ stages/stage02_extract/
 > - [x] Step 2. 항목 추출 로직 — `feat(stage02): Step 2 배치 추출·검증·캐시`
 > - [x] Step 3. `run.py` CLI + 리포트 — `feat(stage02): Step 3 run CLI·extract_report`
 > - [x] Step 4. 모델 비교 스모크 (Haiku 5.5 vs Opus 5.5) — `test(stage02): Step 4 모델 비교 스모크`
+> - [x] Step 5. 추출 프롬프트 v2 — `feat(stage02): Step 5 추출 프롬프트 v2`
 
 ### Step 0. 설계 변경 기록·STEP 작성
 - **목표**: LLM 호출을 Claude Code CLI로 바꾼 근거를 설계에 남기고 Stage 2 작업을 STEP으로 나눈다.
@@ -156,9 +157,40 @@ stages/stage02_extract/
 
 > 해결(2026-12-29): 처음 Opus 5.5 호출이 전부 400(`Claude Code 2.1.114 does not support this model; version 2.1.280 or newer is required`) → `claude update`로 2.1.358 업데이트 후 재실행 성공. 같은 실패에 헛호출 26회가 나간 것은 `fix(stage02)` 커밋(4xx 즉시 중단)으로 막음.
 
+### Step 5. 추출 프롬프트 v2
+- **목표**: Step 4 비교에서 드러난 두 문제(`공식입장` 과소 판정, 분류 목록 공백)를 프롬프트로 고치고 Haiku로 다시 확인한다.
+- **파일**: `stages/stage02_extract/extract.py`, `stages/stage02_extract/tests/test_extract.py`, `docs/DESIGN.md`(event_type·status 기준), 이 문서
+- **구현 내용**:
+  - `PROMPT_VERSION = "extract-v2"` (캐시 자동 무효화)
+  - event_type에 `차트기록`·`시청률`·`기부선행` 추가, 각 분류의 짧은 정의를 프롬프트에 명시
+  - status 판정 기준을 예시와 함께 구체화 (소속사·방송사 발표, 본인 SNS·방송 발언 → `공식입장`)
+  - people: 글의 주인공·상대방·사건 당사자만. 지나가며 언급된 인물(출연진 나열, 비교 대상 등)은 넣지 않음. 프로그램 기수 같은 접두어 없이 이름만
+- **검증**:
+  - `python -m pytest stages/stage02_extract/tests -q`
+  - v1 결과를 `extracted.claude-haiku-5-5-v1.jsonl`로 보관 후 `python stages/stage02_extract/run.py --date 2026-12-29 --model claude-haiku-5-5`
+  - `python stages/stage02_extract/compare.py --date 2026-12-29 --models claude-opus-5-5 claude-haiku-5-5-v1 claude-haiku-5-5`
+- **완료 조건**:
+  - [x] 테스트 통과
+  - [x] Haiku v2 98건 추출, `기타` 비율 감소·Opus 대비 status 일치율 변화를 §4에 기록
+- **커밋**: `feat(stage02): Step 5 추출 프롬프트 v2`
+
 ---
 
 ## 4. 실측 기록
+
+### 프롬프트 v2 (2026-12-29, Step 5) — Haiku 5.5, 같은 입력 98건. Opus는 다시 돌리지 않음(v1 결과를 참고용으로만 사용)
+| 항목 | Haiku v1 | Haiku v2 | (참고) Opus v1 |
+|---|---|---|---|
+| 성공 / 시간 / 비용 | 98 / 273초 / $0.061 | 98 / 277초 / $0.058 | 98 / 221초 / $1.59 |
+| `기타` 분류 | 20 | **3** | 15 |
+| `공식입장` | 7 | 43 | 19 |
+| 평균 인물 수 / 빈 항목 | 2.27 / 3 | **1.48** / 5 | 2.72 / 1 |
+
+- **분류**: `기타` 20 → 3. 새 분류 사용 `차트기록` 12, `기부선행` 6, `시청률` 3. 남은 `기타`는 쿠바 공습(연예 무관)·입시 합격·시상식 후보 1건.
+- **status**: Step 4에서 Opus가 맞았던 15건 중 12건을 v2가 `공식입장`으로 바로잡음. v2는 추가로 본인 SNS 게시물·방송 고백 기사 약 27건을 `공식입장`으로 판정 — v2 규칙("본인이 SNS·방송에서 직접 밝힌 내용")대로이며, Opus(v1 규칙)는 이를 `보도`로 둠. 정의가 바뀐 것이라 Opus 대비 일치율(77% → 64%)은 품질 지표로 쓰지 않음.
+- **people**: 주변 인물이 빠져 평균 2.27 → 1.48. 31기 기수 접두어 없이 `옥순`·`영호`로 통일. 빈 항목 5건은 프로그램·방송사 중심 기사(시청률·KBS 투표 논란 등)라 당사자가 없음 — Stage 3에서 `works`·제목 키워드로 보완.
+- **결론**: v2 채택 (`PROMPT_VERSION = extract-v2`). Opus 재실행은 하지 않음(추출 모델은 Haiku 확정, DESIGN §4.4).
+- **Stage 5 주의**: 분쟁·논란 글의 `공식입장`은 "한쪽 당사자의 주장"이다(예: 옥순·영호 SNS 폭로). 본문 작성 시 `event_type`이 논란·법적분쟁이면 "~라고 주장했다"로 쓴다.
 
 ### 모델 비교 (2026-12-29, Step 4) — 입력 98건(뉴스 66 + 블로그 32), batch 8, effort low
 | 항목 | Haiku 5.5 | Opus 5.5 |

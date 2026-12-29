@@ -178,3 +178,13 @@ def test_non_retryable_failure_aborts_remaining_calls():
     assert stats.aborted and "400" in stats.aborted
     assert stats.errors == 3 and all(r["extract_error"] and "400" in r["error"] for r in records)
     assert stats.retried_items == 0
+
+
+def test_prompt_v2_categories_and_status_rules():
+    assert ex.PROMPT_VERSION == "extract-v2"
+    for cat in ("차트기록", "시청률", "기부선행"):
+        assert cat in ex.EVENT_TYPES and f"  - {cat}: " in ex.SYSTEM_PROMPT
+    assert ex.EVENT_TYPES[-1] == "기타" and len(ex.EVENT_TYPES) == len(set(ex.EVENT_TYPES)) == 26
+    assert "기사로 전해졌어도 출처가 당사자 쪽이면 공식입장" in ex.SYSTEM_PROMPT
+    assert "지나가며 언급된 인물" in ex.SYSTEM_PROMPT
+    assert ex.normalize_record({"event_type": "차트기록"})["event_type"] == "차트기록"
