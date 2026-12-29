@@ -1,0 +1,61 @@
+# Stage 06 images — STEP 진행표
+
+> 설계: `docs/DESIGN.md` §5 Stage 6 (2026-12-29 변경: 편당 여러 장·공식 채널 우선·크롭/리사이즈·SQLite 이력)
+
+---
+
+### Step 0. 설계 정리
+- **목표**: 이미지 출처·가공·저장 방식을 문서로 확정.
+- **파일**: `docs/DESIGN.md`, 이 파일
+- **완료 조건**:
+  - [x] 출처 우선순위(공식 SNS → 프로그램 공식 채널 → 위키미디어), 쓰지 않을 곳 기록
+  - [x] 저장: `official_accounts.yaml`(계정) + `data/images.db`(이미지 이력) 스키마 기록
+- **커밋**: `docs(stage06): 이미지 출처·가공·저장 설계 + STEP`
+
+### Step 1. 저장소 — 공식 계정 목록·이미지 DB
+- **목표**: 계정 목록을 읽고, 이미지 후보·승인·사용 이력을 SQLite에 저장/조회.
+- **파일**: `official_accounts.yaml`(빈 틀 + 예시 주석), `stages/stage06_images/store.py`, `tests/test_image_store.py`
+- **구현 내용**:
+  - `load_accounts()`: 인물·그룹·프로그램 → 플랫폼별 핸들, `is_official(platform, handle)`
+  - `ImageStore(path)`: 테이블 생성, `add_candidate()`(sha256 중복 무시), `set_status()`, `approved_for(subject)`, `record_use()`, `used_in(date, issue_id)`
+- **검증**: `python -m pytest stages/stage06_images -q`
+- **완료 조건**:
+  - [ ] 같은 파일 두 번 넣으면 1건, 승인 사진 인물별 조회, 같은 글 중복 사용 방지 테스트 통과
+- **커밋**: `feat(stage06): Step 1 공식 계정 목록·이미지 DB`
+
+### Step 2. 검색 쿼리 생성
+- **목표**: 이슈별로 인물·프로그램 공식 채널을 찾는 검색어/URL 생성.
+- **파일**: `stages/stage06_images/queries.py`, `tests/test_image_queries.py`
+- **구현 내용**: 인물·그룹 + 프로그램(works) 기준 쿼리, 등록 계정이 있으면 계정 URL 직접, 승인된 기존 사진이 있으면 재사용 후보로 먼저 표시 → `out/{date}/image_queries.json`
+- **완료 조건**:
+  - [ ] 이효리 편: 인물 쿼리 + `저스트 메이크업`·쿠팡플레이 쿼리가 나온다
+- **커밋**: `feat(stage06): Step 2 이미지 검색 쿼리`
+
+### Step 3. 후보 수집 (ego-browser) — 이효리 편 시험
+- **목표**: 검색 → 공식 계정 판정 → 후보 이미지 저장·DB 기록.
+- **파일**: `ego/collect_images.mjs`, `stages/stage06_images/run.py`
+- **구현 내용**: 게시물 간 2~3초 간격, 이슈당 후보 상한, 인스타 로그인 필요 시 중단하고 사용자에게 인계(로그인은 사용자가 직접)
+- **완료 조건**:
+  - [ ] 이효리 편 후보 수와 출처를 §4에 기록, 사용자가 확인
+- **커밋**: `feat(stage06): Step 3 공식 채널 이미지 후보 수집`
+
+### Step 4. 선택·가공·배치
+- **목표**: 사람이 고른 사진을 크롭·리사이즈해 초안 이미지 자리에 넣고 캡션에 출처.
+- **파일**: `stages/stage06_images/place.py`, `tests/test_image_place.py`
+- **구현 내용**: 대표 1:1, 본문 가로형(예: 4:3)으로 중앙 기준 크롭 + 너비 맞춤(Pillow). 좌우반전 없음. `drafts/*.json`의 `image_slot`에 `file`·`credit` 채움, `image_uses` 기록
+- **완료 조건**:
+  - [ ] 이효리 편 초안에 이미지가 배치된 미리보기 확인
+- **커밋**: `feat(stage06): Step 4 이미지 크롭·배치`
+
+### Step 5. 이미지 자리 개수 규칙 확정
+- **목표**: Step 3 실측으로 BODY_RULES·Writer의 이미지 자리 수(현재 8~15)를 고친다.
+- **파일**: `docs/BODY_RULES.md`, `stages/stage05_render/writer.py`
+- **커밋**: `docs: 이미지 자리 수를 실측 기준으로 조정`
+
+---
+
+## 4. 측정 기록
+
+## 5. 열린 문제
+- 인스타그램 로그인·차단 정책 — 하루 수십 건 수준으로 제한
+- 프로그램 공식 채널 목록을 `official_accounts.yaml`에 어떻게 쌓을지(프로그램 type 추가)
