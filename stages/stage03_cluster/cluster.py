@@ -18,7 +18,7 @@ from typing import Any
 GROUP_EVENTS = {"컴백", "신곡", "앨범", "작품출연", "예능", "행사", "수상", "광고화보"}
 ETC_EVENT = "기타"
 MAX_SUBJECTS = 3
-SUMMARY_FIELDS = ("id", "source_type", "title", "url", "source", "published_at", "rank", "event_type", "status", "importance", "summary")
+SUMMARY_FIELDS = ("id", "source_type", "title", "url", "source", "published_at", "rank", "channels", "event_type", "status", "importance", "summary", "key_facts")
 
 
 # ---------------------------------------------------------------------------

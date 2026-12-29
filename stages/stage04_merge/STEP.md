@@ -53,7 +53,7 @@ stages/stage04_merge/
 
 > 진행표 (끝난 STEP만 `[x]`, 체크 전에 검증 명령 실제 실행):
 > - [x] Step 0. 선별 방식 변경 기록·STEP 작성 — `docs(stage04): 화제성 관문·비율 슬롯 선별로 설계 변경·STEP 작성`
-> - [ ] Step 1. LLM 병합·검증·이슈 조립 — `feat(stage04): Step 1 LLM 병합·검증·이슈 조립`
+> - [x] Step 1. LLM 병합·검증·이슈 조립 — `feat(stage04): Step 1 LLM 병합·검증·이슈 조립`
 > - [ ] Step 2. 점수·비율 선별 — `feat(stage04): Step 2 Heat·Opportunity·비율 선별`
 > - [ ] Step 3. `run.py` CLI + 실데이터·모델 비교 — `feat(stage04): Step 3 run CLI·merge_report·모델 비교`
 
@@ -73,10 +73,11 @@ stages/stage04_merge/
   - 시스템 프롬프트: "같은 실제 사건이면 하나의 이슈로. 같은 인물이라도 다른 사건이면 합치지 말 것. 모든 클러스터는 정확히 하나의 이슈에." + 이슈 제목·2문장 요약·핵심 포인트·status·headline_people·importance
   - `validate_issues(resp, clusters)`: 모르는 id 무시, 중복 배정은 첫 이슈만, 빠진 클러스터는 단독 이슈로 추가, title 60자·summary 300자 컷, enum 보정
   - `fallback_issues(clusters)`: LLM 실패 시 클러스터 = 이슈
+  - Stage 3 `items[]`에 `channels`·`key_facts`를 추가(채널별 순위·Substance 계산용)
   - `assemble_issue(...)`: 소속 클러스터의 항목 합쳐 `sources[]`, 서로 다른 블로그 수·언론사 수, `max_news_rank`, 채널, 시간 범위
 - **검증**: `python -m pytest stages/stage04_merge/tests -q`
 - **완료 조건**:
-  - [ ] 정상 병합·모르는 id·중복 배정·누락 클러스터·길이 컷·LLM 실패 폴백 테스트 통과
+  - [x] 정상 병합·모르는 id·중복 배정·누락 클러스터·길이 컷·LLM 실패 폴백 테스트 통과
 - **커밋**: `feat(stage04): Step 1 LLM 병합·검증·이슈 조립`
 
 ### Step 2. 점수·비율 선별
