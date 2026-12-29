@@ -1,0 +1,374 @@
+{
+ "date": "2026-12-29",
+ "note": "Claude가 사진을 보고 정함(2026-12-29 사용자: 자동화라 판단은 Claude가). 애매한 사진은 '안 씀' — 사진이 충분하면 굳이 쓰지 않는다. 중복(같은 원본)은 둘 다 '씀', 중복 묶기는 따로 본다. use='자료'는 사진이 부족할 때만 쓰는 사진이라 맞음·틀림 어느 쪽으로도 세지 않는다",
+ "issues": {
+  "i02": [
+   {
+    "n": 1,
+    "sha256": "a41abe4718a8e01285ec675cf4fd2b3bb2bcd09f31b3eba0724e1dbaef944c1c",
+    "site": "뉴스엔",
+    "use": false,
+    "why": "뉴스엔 워터마크"
+   },
+   {
+    "n": 2,
+    "sha256": "14ca1854d045cee04f9aa991636fc74ca13a7f88325636be8b2b1a5fe9493529",
+    "site": "뉴스엔",
+    "use": true,
+    "why": "시사회 스크린(본인 스토리)"
+   },
+   {
+    "n": 3,
+    "sha256": "24cbe23e70bb40e1486285248b75c0de70d4c3d49c32f3b912d3dfd676429099",
+    "site": "뉴스엔",
+    "use": true,
+    "why": "시사회장 송혜교(본인 스토리)"
+   },
+   {
+    "n": 4,
+    "sha256": "b44ba4080f9dfb49f958c7b1730cb4093bbe542b5ca99397af8c28b03c269888",
+    "site": "뉴스엔",
+    "use": false,
+    "why": "주인공이 안 보이는 단체 무대 사진(애매 → 사진 충분하면 뺌)"
+   },
+   {
+    "n": 5,
+    "sha256": "230a82bc536d77c1030c9a53865d7051ce1d6c99524b7ecd952c96b737010e4e",
+    "site": "스타뉴스",
+    "use": "자료",
+    "why": "둘이 찍은 옛 셀카: 사진 부족할 때만 자료 사진"
+   },
+   {
+    "n": 6,
+    "sha256": "e0ed7fe69634754d807bbef8e1d4d343ae407b0bfc0fca4d05f53e9ca79f137b",
+    "site": "스타뉴스",
+    "use": true,
+    "why": "스토리+조용히 도착"
+   },
+   {
+    "n": 7,
+    "sha256": "c40a9d48a0439e555a7e7261d6f8ebaf3a988ad1815204fd6fd636e52aee99f2",
+    "site": "마이데일리",
+    "use": true,
+    "why": "mydaily 워터마크 → 가장자리라 잘라서 씀"
+   },
+   {
+    "n": 8,
+    "sha256": "c4ec08a459f440c52a92778881993df9a986687a1a14b92ebfacc08ac3620fb9",
+    "site": "스포츠조선",
+    "use": false,
+    "why": "스포츠조선 워터마크"
+   },
+   {
+    "n": 9,
+    "sha256": "f01815aed73ba8339e85854e8484df98e5a85cf35e77895c6a0370840f0c8d14",
+    "site": "스포츠조선",
+    "use": true,
+    "why": "스토리 두 컷"
+   },
+   {
+    "n": 10,
+    "sha256": "1634c1925b7fce5b769568db4eb04fd3dd70b5c2464f21f880dd6a89d916a97a",
+    "site": "스포츠조선",
+    "use": false,
+    "why": "콜라주"
+   },
+   {
+    "n": 11,
+    "sha256": "f65d7a94bf77473fb28f1355d05f6c5f45496af7779da504396b93aed892a299",
+    "site": "일간스포츠",
+    "use": true,
+    "why": "스토리 두 컷"
+   },
+   {
+    "n": 12,
+    "sha256": "09b0268a3dfcd9c99219b173f004a6271d95c9d2836a7ce4a62753fcf6aedbcf",
+    "site": "chosun.com",
+    "use": false,
+    "why": "포스터"
+   },
+   {
+    "n": 13,
+    "sha256": "08a618aa0954347ed184d509b9a474526dc3bb16699760f660e4ed652389d457",
+    "site": "jemin.com",
+    "use": false,
+    "why": "썸네일 문구"
+   },
+   {
+    "n": 14,
+    "sha256": "b91d567c7a7b6da8bbc825513aaee1ceacd5cc94a7687f10270db3c0e6426c7b",
+    "site": "chosun.com",
+    "use": true,
+    "why": "스토리+셀카"
+   },
+   {
+    "n": 15,
+    "sha256": "a922d6ab2fd64cf1dc552f9014b76326cfcb4a5ae011f3f7157105c7a24216d9",
+    "site": "spotvnews.co.kr",
+    "use": true,
+    "why": "구석 매체 로고 → 가장자리라 잘라서 씀"
+   },
+   {
+    "n": 16,
+    "sha256": "239cc15bff711601f4abb736744bff2fd13d0ab19c4a19a9958ada9a0518a7c4",
+    "site": "instagram.com",
+    "use": false,
+    "why": "카드뉴스"
+   },
+   {
+    "n": 17,
+    "sha256": "ddc62cc484400423e43cc415f97a6065474f10ba949d6fd721136940c30f58c5",
+    "site": "chosun.com",
+    "use": true,
+    "why": "스토리 두 컷"
+   },
+   {
+    "n": 18,
+    "sha256": "92cdb08eda344859ec8601e99cd1dc4fc10906ddd821404d1f6a1ccbc66ff6fe",
+    "site": "koreadaily.com",
+    "use": false,
+    "why": "썸네일 문구"
+   },
+   {
+    "n": 19,
+    "sha256": "41d9fc6b0448ad6e12e98bc55cdf8d26b7ca073dcf9d54abeafac84c1b13cac6",
+    "site": "youtube.com",
+    "use": false,
+    "why": "카드뉴스"
+   },
+   {
+    "n": 20,
+    "sha256": "6338538fac7db85a1b92b6df7953996ad1305fa8ba52dce61cadadc3cc634af4",
+    "site": "youtube.com",
+    "use": false,
+    "why": "썸네일 문구"
+   },
+   {
+    "n": 21,
+    "sha256": "354ea1ee3f90d2df4db9657bce8373a4a1c2b25cf952a7f3f8d7420aa2e7a803",
+    "site": "youtube.com",
+    "use": false,
+    "why": "썸네일 문구"
+   },
+   {
+    "n": 22,
+    "sha256": "1863c23dc5866dd44b846bcfd16dab8d88d5affa1d8b5fe9805156f7c00248ff",
+    "site": "chosun.com",
+    "use": false,
+    "why": "다른 장면(영화 간담회, 송혜교 없음)"
+   }
+  ],
+  "i04": [
+   {
+    "n": 1,
+    "sha256": "62ae49810ffba0ba30e08029d40306743a429811a3d0309e399a030df43d33f1",
+    "site": "매일경제",
+    "use": false,
+    "why": "옛 화보(다른 장면)"
+   },
+   {
+    "n": 2,
+    "sha256": "301025393c5adef4d06930cbeaefcfa39e7c31edd63154e7680aa411e31a6670",
+    "site": "매일경제",
+    "use": true,
+    "why": "우는 장면"
+   },
+   {
+    "n": 3,
+    "sha256": "95b8b38bad6d53f023a71ad963b3c7014e014cc34552ee0f3f098ebffe29f1e5",
+    "site": "매일경제",
+    "use": false,
+    "why": "관계없는 사진"
+   },
+   {
+    "n": 4,
+    "sha256": "5a226a4c24e7c80eb297b9961e69ade461e4e9bf84088b2825c49d6ba674b141",
+    "site": "텐아시아",
+    "use": true,
+    "why": "우는 장면 두 컷"
+   },
+   {
+    "n": 5,
+    "sha256": "9becf8652c917ce4c4382e1f7a2e1e3cd6208ab138162a17df67538516e6a618",
+    "site": "텐아시아",
+    "use": false,
+    "why": "긴 이어 붙인 이미지"
+   },
+   {
+    "n": 6,
+    "sha256": "e55d4e746d0420abfbfd0fefeaf8e23d9f800e3b40c37ec1ece1c2e314936ff6",
+    "site": "스타뉴스",
+    "use": true,
+    "why": "우는 장면+자막"
+   },
+   {
+    "n": 7,
+    "sha256": "7c4408b1095d1a4968cd89c082faca9fcac6a4d3f10776d6326d365c16a2b0d5",
+    "site": "스타뉴스",
+    "use": true,
+    "why": "손톱 이야기 두 컷"
+   },
+   {
+    "n": 8,
+    "sha256": "a4b043286ef5f698a2b890b83d5b0556a1a0fbe4786b49835514a3f62d97f5cc",
+    "site": "코메디닷컴",
+    "use": false,
+    "why": "잡지 표지"
+   },
+   {
+    "n": 9,
+    "sha256": "185474b6a66c577f96877abfe25287c261d94e053af99cda13abd2b640d1b8d2",
+    "site": "코메디닷컴",
+    "use": true,
+    "why": "손톱 장식 클로즈업"
+   },
+   {
+    "n": 10,
+    "sha256": "1649b7f3aecb904048f3668a17962cee04d549f3e2067e892cf197d90f01c8ee",
+    "site": "TV리포트",
+    "use": false,
+    "why": "옛 사진(다른 장면)"
+   },
+   {
+    "n": 11,
+    "sha256": "e36ae19ee836c15135f27817d34b3ff425272e0905e633ed0a161f0c140dccdd",
+    "site": "TV리포트",
+    "use": true,
+    "why": "우는 장면"
+   },
+   {
+    "n": 12,
+    "sha256": "634b6d4be90074303fb965849cd46128873ca89a77f1a73ec1843cef34006e90",
+    "site": "TV리포트",
+    "use": true,
+    "why": "손톱 이야기"
+   },
+   {
+    "n": 13,
+    "sha256": "7398a91b1a67080f843553477942caee299281dcd66146137173e6d77347bd20",
+    "site": "TV리포트",
+    "use": true,
+    "why": "손톱 이야기"
+   },
+   {
+    "n": 14,
+    "sha256": "339ba7fc485631914f9b492cf1a31b851da29f6220a2a1e7ef5496cfb8ff3c74",
+    "site": "instagram.com",
+    "use": false,
+    "why": "카드뉴스"
+   },
+   {
+    "n": 15,
+    "sha256": "4ab05f785f7d4b663a939960f22ecb87a7fc9cf594e00d33867362209ca015d2",
+    "site": "instagram.com",
+    "use": false,
+    "why": "카드뉴스"
+   },
+   {
+    "n": 16,
+    "sha256": "b2fb9d23eb292ff3b5ab19e20e57ff964b9aa5d8e5b672aac20c5144897cc9a1",
+    "site": "instagram.com",
+    "use": false,
+    "why": "다른 사람 카드뉴스"
+   },
+   {
+    "n": 17,
+    "sha256": "b1495e84f2427c7b8ac6788a314a85b0ced7752418e663c76baecf582084be8d",
+    "site": "x.com",
+    "use": false,
+    "why": "9컷 콜라주"
+   },
+   {
+    "n": 18,
+    "sha256": "b34440ef769abd89b476d1aef5de1f214566670cf316c245dd35f493ff40c34c",
+    "site": "wikitree.co.kr",
+    "use": true,
+    "why": "우는 장면"
+   },
+   {
+    "n": 19,
+    "sha256": "0a327d34ecea9d4f629e139a82ed91f7ac3106badc9642d246d5bb98e2aca8d9",
+    "site": "newsen.com",
+    "use": true,
+    "why": "손톱+우는 장면"
+   },
+   {
+    "n": 20,
+    "sha256": "38d65ae69506f3e379ad96b9c6dd21ebbbacc22f234635ca6b387281ec7b226c",
+    "site": "insight.co.kr",
+    "use": true,
+    "why": "두 컷"
+   },
+   {
+    "n": 21,
+    "sha256": "e65d38970a9da3db702362b711a8b0efee5c2870c1897d817bee378f1510abff",
+    "site": "xportsnews.com",
+    "use": true,
+    "why": "손가락+우는 장면"
+   },
+   {
+    "n": 22,
+    "sha256": "3695070977e63294b172a6f7328d4c384ddf973fe1fa1cbe74190a5dcba5e779",
+    "site": "instagram.com",
+    "use": false,
+    "why": "다른 사람 카드뉴스"
+   },
+   {
+    "n": 23,
+    "sha256": "d3e82baabacea9084c967657605afb46fbb1080d766f5fcbafb3b38bc7df35b3",
+    "site": "youtube.com",
+    "use": false,
+    "why": "카드뉴스"
+   },
+   {
+    "n": 24,
+    "sha256": "3a18d9d23200915ec8d63d82fadbcc958aff437ec0cba1783e6a31422c048118",
+    "site": "youtube.com",
+    "use": false,
+    "why": "썸네일 문구"
+   },
+   {
+    "n": 25,
+    "sha256": "8b6d300e2d979f27863d2e893332e34717b36e06248828f2a6cc06fa9f535f6c",
+    "site": "youtube.com",
+    "use": false,
+    "why": "다른 사람"
+   },
+   {
+    "n": 26,
+    "sha256": "fad9bbe4acf18c9d851c06f79fee4df1e1633477015e40ef733e3cb250d13510",
+    "site": "instagram.com",
+    "use": false,
+    "why": "포스터"
+   },
+   {
+    "n": 27,
+    "sha256": "9fba0ef8349ca7d486f7cabfccdbc8a8491746bcf27d80a50e0faa08f4ee1b75",
+    "site": "instagram.com",
+    "use": false,
+    "why": "얹은 제목 글자"
+   },
+   {
+    "n": 28,
+    "sha256": "b5152e00715763741c59bd9e2eb0d0136af173d23ac519cde8dec20be509ba56",
+    "site": "wikitree.co.kr",
+    "use": true,
+    "why": "출연자 반응+이효리"
+   },
+   {
+    "n": 29,
+    "sha256": "a1707ebda19e55e20e407d99d3e701e87ec5806699ed7061b7e6cda31aeecb70",
+    "site": "sportschosun.com",
+    "use": false,
+    "why": "스포츠조선 워터마크"
+   },
+   {
+    "n": 30,
+    "sha256": "4235769c2ce1df7ced7e1cdb4c4fd8e42e816d2b8b303ea29992b8895000bb4e",
+    "site": "m.youtube.com",
+    "use": false,
+    "why": "잡지 표지·썸네일"
+   }
+  ]
+ }
+}
