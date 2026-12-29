@@ -1,6 +1,6 @@
 # 글 제목 규칙서 (Stage 5 render · ③ Writer · `title_check()`)
 
-> 작성 2026-12-29. 근거: [홈판 노출 블로그 제목 분석](research/title_analysis_2026-12-29.md) (연예 블로그 `dearwinterrain` 300개, 경제 블로그 `simusimuchig11` 300개).
+> 작성 2026-12-29. 근거: [홈판 노출 블로그 제목 분석](research/title_analysis/report_2026-12-29.md) (연예 블로그 `dearwinterrain` 300개, 경제 블로그 `simusimuchig11` 300개). §2 세부 타입 수치는 `research/title_analysis/scripts/hook_subtypes.py`로 다시 계산할 수 있다.
 > 수치는 연예 블로그 기준 **평균 공감 / 평균 댓글**이다 (전체 평균 36.9 / 5.8).
 > 이 문서는 ③ Writer 프롬프트와 `title_check()` 코드가 그대로 따르는 기준이다. 바꿀 때는 날짜와 근거를 함께 적는다.
 
