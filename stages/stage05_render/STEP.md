@@ -104,6 +104,7 @@ stages/stage05_render/
 - **커밋**: `feat(stage05): Step 2 Writer 호출·미리보기·1편 시험 작성`
 
 ### Step 3. 제목·본문 검사·재작성
+> 2026-12-29 사용자 결정: 제목·본문·사진 모두 검수 단계를 둔다(사진은 Stage 6 Step 3b). 이 Step이 제목·본문 검수다.
 - **파일**: `stages/stage05_render/checks.py`, `stages/stage05_render/tests/test_checks.py`
 - **구현 내용**:
   - `title_check(candidate, issue)`: TITLE_RULES §1-1 맥락 규칙(방송·작품 이슈의 프로그램명, 이름 없는 `결승서`류) + §3 금지 규칙·status별 어미·heavy면 T8만·T2 답 숨김 확인 → 탈락 사유 또는 §6-4 점수

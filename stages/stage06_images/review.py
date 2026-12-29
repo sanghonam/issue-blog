@@ -1,0 +1,204 @@
+# -*- coding: utf-8 -*-
+"""Stage 06 Step 3b — 사진 검수 (인물은 설명 글로, 장면은 모델로).
+
+설계: stages/stage06_images/STEP.md Step 3b (2026-12-29 사용자 결정: 제목·본문·사진 모두 검수)
+
+- 인물: 모델은 얼굴로 누구인지 판별하지 않는다 → 사진 alt·캡션에 주인공 이름이 있으면 통과,
+  설명 글이 있는데 주인공 이름이 없으면 탈락(다른 인물 사진), 설명 글이 없으면 '확인 안 됨'(장면 검사로 넘김).
+  프로그램 포스터 검색어로 찾은 사진은 인물 확인을 하지 않는다.
+- 장면: Haiku에 사진 + 이미지 자리 메모를 주고 종류·사람 수·메모와 맞는지 판정 → 카드뉴스·콜라주·'아님'은 탈락.
+
+사용법:
+    python stages/stage06_images/review.py --date 2026-12-29 --only i04
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any, Callable
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from stages.stage06_images.store import Accounts, ImageStore, load_accounts, norm_name  # noqa: E402
+
+PROMPT_VERSION = "image-review-v2"
+KINDS = ["방송화면", "현장사진", "포스터", "화보", "셀카", "카드뉴스", "콜라주", "기타"]
+SCENE = ["맞음", "일부", "아님", "판단불가"]
+REJECT_KINDS = {"카드뉴스", "콜라주"}
+SYSTEM = """너는 연예 블로그 사진 검수자다. 사진 1장과 그 사진을 넣을 자리의 메모를 받는다.
+사진 속 인물이 누구인지 이름으로 판별하지 않는다(얼굴로 신원을 추정하지 않는다). 보이는 것만 판단한다.
+- kind: 방송화면(방송 자막·로고가 있는 화면 캡처) / 현장사진(무대·행사 사진) / 포스터 / 화보 / 셀카 / 카드뉴스(글자가 큰 요약 이미지) / 콜라주(여러 장을 붙임) / 기타
+- people: 보이는 사람 수(대략)
+- scene_match: 메모의 장면과 맞는가. 맞음 / 일부(분위기·장소는 맞지만 동작은 다름) / 아님 / 판단불가
+- visible_text: 사진 안에 보이는 글자(자막·로고·이름표·잡지 문구)를 그대로 옮겨 적는다. 없으면 빈 문자열
+- desc: 사진 설명 한 줄(인물 이름 없이, 예: "마이크를 든 여성이 눈물을 닦는 방송 화면")"""
+SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "kind": {"type": "string", "enum": KINDS},
+        "people": {"type": "integer"},
+        "scene_match": {"type": "string", "enum": SCENE},
+        "visible_text": {"type": "string"},
+        "desc": {"type": "string"},
+    },
+    "required": ["kind", "people", "scene_match", "visible_text", "desc"],
+    "additionalProperties": False,
+}
+# 출처 표기뿐인 설명 글(인물 정보 없음): "사진=쿠팡플레이", "쿠팡플레이 공식 계정 캡처", "방송 화면 캡처" 등
+CREDIT_WORDS = re.compile(r"사진|출처|제공|캡처|캡쳐|화면|공식|계정|방송|유튜브|인스타그램|SNS|=|/|\.|ⓒ|©")
+OTHER_ROLE = re.compile(r"진행자|MC|출연자|심사위원|게스트|배우|가수|모델")
+
+
+def is_credit_only(cap: str) -> bool:
+    if len(cap) > 40:
+        return False
+    rest = CREDIT_WORDS.sub(" ", cap)
+    return len("".join(rest.split())) <= 8 and not OTHER_ROLE.search(cap)
+
+
+def names_of(name: str, accounts: Accounts) -> list[str]:
+    acc = accounts.get(name)
+    return [n for n in [name, *((acc or {}).get("aliases") or [])] if len(norm_name(n)) >= 2]
+
+
+def person_check(candidate: dict[str, Any], main: str, accounts: Accounts) -> tuple[str, str]:
+    """('pass'|'fail'|'unknown'|'skip', 사유)."""
+    if candidate.get("slot") == "program":
+        return "skip", "프로그램 사진(인물 확인 생략)"
+    cap = " ".join(str(candidate.get("caption") or "").split())
+    if any(norm_name(n) in norm_name(cap) for n in names_of(main, accounts)):
+        return "pass", f"설명 글에 '{main}' 있음"
+    if len(cap) >= 4 and not is_credit_only(cap):
+        return "fail", f"설명 글에 '{main}' 없음: {cap[:50]}"
+    return "unknown", "설명 글 없음(인물 확인 안 됨)"
+
+
+def slot_notes(draft: dict[str, Any]) -> list[str]:
+    return [b.get("note") or "" for b in draft.get("blocks") or [] if b.get("type") == "image_slot"]
+
+
+def note_for(candidate: dict[str, Any], notes: list[str], main: str, program: str | None) -> str:
+    slot = candidate.get("slot")
+    if slot == "program":
+        return f"'{program or '프로그램'}'의 포스터·로고 등 프로그램 대표 이미지"
+    if slot == 0:
+        return f"대표 이미지: {main}이(가) 잘 보이는 사진(1~2명)"
+    try:
+        return notes[int(slot)] or "본문 이미지"
+    except (ValueError, IndexError, TypeError):
+        return "본문 이미지"
+
+
+def scene_check(candidate: dict[str, Any], note: str, call_fn: Callable[..., Any], model: str) -> dict[str, Any]:
+    res = call_fn(system=SYSTEM, user=f"이미지 자리 메모: {note}", schema=SCHEMA, model=model, effort="low",
+                  images=[candidate["file"]])
+    if not res.ok or not isinstance(res.data, dict):
+        return {"ok": False, "error": res.error, "cost_usd": res.cost_usd or 0.0}
+    return {"ok": True, **{k: res.data.get(k) for k in ("kind", "people", "scene_match", "visible_text", "desc")},
+            "cost_usd": res.cost_usd or 0.0}
+
+
+def text_has_name(text: str, main: str, accounts: Accounts) -> bool:
+    t = norm_name(text or "")
+    return bool(t) and any(norm_name(n) in t for n in names_of(main, accounts))
+
+
+def decide(person: tuple[str, str], scene: dict[str, Any], slot: Any) -> tuple[str, list[str]]:
+    """등급 'P'(통과) / 'W'(사람 확인 필요: 주인공인지 글로 확인 안 됨) / 'F'(탈락)."""
+    reasons = [person[1]]
+    if not scene.get("ok"):
+        reasons.append(f"장면 검사 실패: {scene.get('error')}")
+        return "F", reasons
+    grade = {"pass": "P", "skip": "P", "unknown": "W", "fail": "F"}[person[0]]
+    kind, match, people = scene.get("kind"), scene.get("scene_match"), scene.get("people") or 0
+    reasons.append(f"{kind}, {people}명, 메모와 {match}: {scene.get('desc')}")
+    if kind in REJECT_KINDS:
+        grade = "F"
+        reasons.append(f"{kind}는 쓰지 않음")
+    if match == "아님":
+        grade = "F"
+    if slot != "program" and people == 0:
+        grade = "F"
+        reasons.append("사람이 없음")
+    return grade, reasons
+
+
+def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue: dict[str, Any], accounts: Accounts,
+                      call_fn: Callable[..., Any], model: str) -> tuple[list[dict[str, Any]], float]:
+    main = (issue.get("headline_people") or issue.get("people") or [""])[0]
+    program = (issue.get("works") or [None])[0]
+    notes = slot_notes(draft)
+    cost = 0.0
+    out = []
+    for c in cands:
+        person = person_check(c, main, accounts)
+        note = note_for(c, notes, main, program)
+        if person[0] == "fail":  # 인물이 틀리면 모델을 부르지 않는다
+            grade, reasons, scene = "F", [person[1]], {}
+        else:
+            scene = scene_check(c, note, call_fn, model)
+            cost += scene.get("cost_usd") or 0.0
+            if person[0] == "unknown" and text_has_name(scene.get("visible_text") or "", main, accounts):
+                person = ("pass", f"사진 속 글자에 '{main}' 있음")
+            grade, reasons = decide(person, scene, c.get("slot"))
+        out.append(dict(c, review={"grade": grade, "pass": grade == "P", "person": person[0], "note": note,
+                                   "reasons": reasons,
+                                   **{k: scene.get(k) for k in ("kind", "people", "scene_match", "visible_text", "desc")}}))
+    return out, cost
+
+
+def main(argv: list[str] | None = None, *, call_fn: Callable[..., Any] | None = None) -> int:
+    from common.config import load_config, resolve_date
+    from common.jsonl import write_json
+    from common.llm import call_claude
+    from stages.stage06_images.search import contact_sheet
+
+    ap = argparse.ArgumentParser(prog="stage06_review", description="이미지 후보 검수")
+    ap.add_argument("--date", default="today")
+    ap.add_argument("--only", action="append", required=True)
+    ap.add_argument("--model", default=None, help="기본: settings.llm.qa_model")
+    ap.add_argument("--out-dir", default=None)
+    ap.add_argument("--accounts", default=None)
+    ap.add_argument("--images-dir", default=None)
+    args = ap.parse_args(argv)
+    date_iso = resolve_date(args.date).iso_date
+    out_dir = (Path(args.out_dir) if args.out_dir else ROOT / "out") / date_iso
+    try:
+        model = args.model or (load_config().settings.get("llm") or {}).get("qa_model") or "claude-haiku-5-5"
+    except Exception:  # noqa: BLE001
+        model = args.model or "claude-haiku-5-5"
+    issues = {i["id"]: i for i in json.loads((out_dir / "issues.json").read_text(encoding="utf-8")).get("issues") or []}
+    accounts = load_accounts(args.accounts)
+    store = ImageStore(args.images_dir) if args.images_dir else ImageStore()
+    code = 0
+    for iid in args.only:
+        path = out_dir / "images" / f"{iid}_search.json"
+        drafts = sorted((out_dir / "drafts").glob(f"*_{iid}.json"))
+        if not path.is_file() or not drafts or iid not in issues:
+            print(f"{iid}: 검색 결과·초안·이슈 중 없는 것이 있음", file=sys.stderr)
+            code = 2
+            continue
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        draft = json.loads(drafts[0].read_text(encoding="utf-8"))
+        reviewed, cost = review_candidates(doc["candidates"], draft, issues[iid], accounts, call_fn or call_claude, model)
+        for c in reviewed:
+            if c["review"]["grade"] == "F" and c["sha256"] in store.images:
+                store.set_status(c["sha256"], "rejected")
+        doc.update(candidates=reviewed, review={"model": model, "prompt_version": PROMPT_VERSION, "cost_usd": round(cost, 6)})
+        write_json(path, doc)
+        contact_sheet(reviewed, out_dir / "images" / f"{iid}_sheet.jpg")
+        n = {g: sum(c["review"]["grade"] == g for c in reviewed) for g in "PWF"}
+        print(f"{iid}: 통과 {n['P']} / 확인 필요 {n['W']} / 탈락 {n['F']} (${cost:.4f})")
+        for c in reviewed:
+            mark = {"P": "통과", "W": "확인", "F": "탈락"}[c["review"]["grade"]]
+            print(f"  {c['n']:>2}. {mark} {c['site']} — " + " / ".join(c["review"]["reasons"]))
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

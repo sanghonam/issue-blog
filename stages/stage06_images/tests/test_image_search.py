@@ -54,7 +54,7 @@ def test_best_match_picks_thumbnail_lookalike(tmp_path):
     im, dist = se.best_match(thumb, [other, same])
     assert im is same and dist <= se.MATCH_MAX
     assert se.best_match(thumb, [other]) [0] is None  # 닮은 게 없으면 버림
-    assert se.best_match(None, [other, same])[0] is other  # 썸네일 없으면 첫 사진(og:image)
+    assert se.best_match(None, [other, same])[0] is None  # 썸네일 없으면 확인 불가 → 버림
 
 
 def test_main_registers_and_makes_sheet(tmp_path):

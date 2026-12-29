@@ -67,15 +67,28 @@ for (const item of plan.queries) {
         await page.goto(h.url);
         const found = await page.evaluate(() => {
           const og = document.querySelector("meta[property='og:image']")?.content || "";
-          const imgs = [...document.querySelectorAll("img")]
+          // 사진 설명 글: alt + figcaption(또는 바로 다음 짧은 글) — 사진 속 인물을 이름으로 확인하는 데 쓴다
+          const caption = (i) => {
+            const fig = i.closest("figure");
+            let cap = fig?.querySelector("figcaption")?.innerText || "";
+            if (!cap) {
+              let el = i.closest("div, span, p, td") || i.parentElement;
+              const next = el?.nextElementSibling;
+              if (next && next.innerText && next.innerText.length < 300) cap = next.innerText;
+            }
+            return [i.alt || "", cap].join(" ").replace(/\s+/g, " ").trim().slice(0, 300);
+          };
+          const all = [...document.querySelectorAll("img")];
+          const imgs = all
             .filter((i) => i.naturalWidth >= 500 && i.naturalHeight / i.naturalWidth > 0.4 && !/\.(png|gif|svg)(\?|$)/i.test(i.src))
-            .map((i) => ({ src: i.currentSrc || i.src, width: i.naturalWidth, height: i.naturalHeight }));
+            .map((i) => ({ src: i.currentSrc || i.src, width: i.naturalWidth, height: i.naturalHeight, caption: caption(i) }));
+          const ogImg = all.find((i) => og && (i.src === og || (i.currentSrc || "").split("?")[0] === og.split("?")[0]));
           const title = document.querySelector("meta[property='og:title']")?.content || document.title;
-          return { og, imgs, title };
+          return { og, ogCaption: ogImg ? caption(ogImg) : "", imgs, title };
         });
         rec.title = (found.title || rec.title).slice(0, 120);
         const list = [];
-        if (found.og) list.push({ src: found.og, width: null, height: null });
+        if (found.og) list.push({ src: found.og, width: null, height: null, caption: found.ogCaption });
         list.push(...found.imgs);
         for (const im of list) {
           if (rec.images.length >= (plan.per_page || 3)) break;
@@ -86,7 +99,7 @@ for (const item of plan.queries) {
           try {
             const r = await fetch(im.src, { headers: { referer: h.url, "user-agent": "Mozilla/5.0" } });
             const buf = Buffer.from(await r.arrayBuffer());
-            if (r.ok && buf.length > 8000) { await fs.writeFile(file, buf); rec.images.push({ file, src: im.src, width: im.width, height: im.height }); }
+            if (r.ok && buf.length > 8000) { await fs.writeFile(file, buf); rec.images.push({ file, src: im.src, width: im.width, height: im.height, caption: im.caption || "" }); }
           } catch { /* 이미지 하나 실패는 건너뜀 */ }
         }
       } catch (e) {

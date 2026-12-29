@@ -1,0 +1,73 @@
+# -*- coding: utf-8 -*-
+"""Stage 06 Step 3b 테스트: 사진 검수(설명 글 인물 확인·모델 장면 판정) — 가짜 LLM."""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from common.llm import LlmResult, image_message, last_result_line  # noqa: E402
+from stages.stage06_images import review as rv  # noqa: E402
+from stages.stage06_images.store import Accounts  # noqa: E402
+
+ISSUE = {"headline_people": ["이효리"], "works": ["저스트 메이크업"]}
+DRAFT = {"blocks": [{"type": "image_slot", "note": "대표"}, {"type": "image_slot", "note": "소감 중 눈물을 보이는 이효리"}]}
+ACC = Accounts([{"name": "이효리", "aliases": ["Lee Hyori"]}])
+
+
+def scene(kind="방송화면", people=1, match="맞음", text=""):
+    def fn(**kw):
+        assert kw["images"] and kw["model"] == "m"
+        return LlmResult(ok=True, data={"kind": kind, "people": people, "scene_match": match, "visible_text": text,
+                                        "desc": "d"}, cost_usd=0.001)
+    return fn
+
+
+def test_person_check_by_caption():
+    assert rv.person_check({"slot": 1, "caption": "가수 이효리가 눈물을 보였다"}, "이효리", ACC)[0] == "pass"
+    assert rv.person_check({"slot": 1, "caption": "Lee Hyori at the finale"}, "이효리", ACC)[0] == "pass"
+    st, why = rv.person_check({"slot": 0, "caption": "진행자 임윤아가 결승 무대에서 진행하고 있다"}, "이효리", ACC)
+    assert st == "fail" and "임윤아" in why
+    assert rv.person_check({"slot": 1, "caption": "사진=쿠팡플레이"}, "이효리", ACC)[0] == "unknown"
+    assert rv.person_check({"slot": 1, "caption": "쿠팡플레이 공식 계정 캡처"}, "이효리", ACC)[0] == "unknown"
+    assert rv.person_check({"slot": 1, "caption": ""}, "이효리", ACC)[0] == "unknown"
+    assert rv.person_check({"slot": "program", "caption": "임윤아"}, "이효리", ACC)[0] == "skip"
+
+
+def test_review_rules():
+    cands = [
+        {"n": 1, "slot": 0, "caption": "진행자 임윤아", "file": "a.jpg"},        # 다른 인물 → 모델 호출 없이 탈락
+        {"n": 2, "slot": 1, "caption": "이효리 눈물", "file": "b.jpg"},          # 통과
+        {"n": 3, "slot": "program", "caption": "", "file": "c.jpg"},             # 포스터, 사람 0명이어도 통과
+    ]
+    out, cost = rv.review_candidates(cands, DRAFT, ISSUE, ACC, scene(), "m")
+    assert [c["review"]["grade"] for c in out] == ["F", "P", "P"]
+    assert out[0]["review"]["kind"] is None and cost == 0.002
+    assert out[1]["review"]["note"] == "소감 중 눈물을 보이는 이효리"
+    card, _ = rv.review_candidates([cands[1]], DRAFT, ISSUE, ACC, scene(kind="카드뉴스"), "m")
+    assert not card[0]["review"]["pass"] and "카드뉴스는 쓰지 않음" in card[0]["review"]["reasons"]
+    miss, _ = rv.review_candidates([cands[1]], DRAFT, ISSUE, ACC, scene(match="아님"), "m")
+    assert not miss[0]["review"]["pass"]
+    nobody, _ = rv.review_candidates([cands[1]], DRAFT, ISSUE, ACC, scene(people=0), "m")
+    assert not nobody[0]["review"]["pass"]
+    # 설명 글이 없으면 통과가 아니라 '사람 확인 필요'(W) — 다른 인물 단독 사진이 이렇게 통과했었다
+    nocap = {"n": 4, "slot": 0, "caption": "", "file": "d.jpg"}
+    w, _ = rv.review_candidates([nocap], DRAFT, ISSUE, ACC, scene(match="판단불가"), "m")
+    assert w[0]["review"]["grade"] == "W" and not w[0]["review"]["pass"]
+    # 사진 속 글자(자막·이름표)에 주인공 이름이 있으면 통과
+    p, _ = rv.review_candidates([nocap], DRAFT, ISSUE, ACC, scene(text="JUST Lee Hyori"), "m")
+    assert p[0]["review"]["grade"] == "P"
+
+
+def test_image_message_and_result_line(tmp_path):
+    from PIL import Image
+
+    f = tmp_path / "x.jpg"
+    Image.new("RGB", (2000, 1000), "red").save(f)
+    msg = image_message("hi", [str(f)])
+    assert '"type": "image"' in msg and msg.endswith("\n") and '"text": "hi"' in msg
+    out = '{"type":"system"}\n{"type":"assistant"}\n{"type":"result","is_error":false,"result":"ok"}\n'
+    assert last_result_line(out) == '{"type":"result","is_error":false,"result":"ok"}'

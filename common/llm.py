@@ -81,8 +81,9 @@ def build_command(
     schema: dict[str, Any] | None,
     model: str,
     effort: str | None = None,
+    stream: bool = False,
 ) -> list[str]:
-    """claude -p 명령 인자 리스트 (셸을 거치지 않음)."""
+    """claude -p 명령 인자 리스트 (셸을 거치지 않음). stream=True면 stream-json 입출력(이미지 입력용)."""
     cmd = [
         bin_path,
         "-p",
@@ -92,10 +93,12 @@ def build_command(
         "",
         "--no-session-persistence",
         "--output-format",
-        "json",
+        "stream-json" if stream else "json",
         "--system-prompt",
         system,
     ]
+    if stream:
+        cmd += ["--input-format", "stream-json", "--verbose"]
     if effort:
         cmd += ["--effort", effort]
     if schema is not None:
@@ -159,6 +162,35 @@ def parse_cli_output(stdout: str, model: str) -> LlmResult:
     return LlmResult(ok=True, data=data, **base)
 
 
+def image_message(text: str, images: list[str], max_side: int = 768) -> str:
+    """stream-json 입력 1줄: 이미지(긴 변 max_side로 줄인 JPEG, base64) + 텍스트."""
+    import base64
+    import io
+
+    from PIL import Image
+
+    content: list[dict[str, Any]] = []
+    for path in images:
+        with Image.open(path) as im:
+            im = im.convert("RGB")
+            im.thumbnail((max_side, max_side))
+            buf = io.BytesIO()
+            im.save(buf, "JPEG", quality=80)
+        content.append({"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
+                                                    "data": base64.b64encode(buf.getvalue()).decode("ascii")}})
+    content.append({"type": "text", "text": text})
+    return json.dumps({"type": "user", "message": {"role": "user", "content": content}}, ensure_ascii=False) + "\n"
+
+
+def last_result_line(stdout: str) -> str:
+    """stream-json 출력에서 마지막 result 이벤트 줄(= json 출력과 같은 모양)."""
+    for line in reversed(stdout.splitlines()):
+        line = line.strip()
+        if line.startswith("{") and '"type":"result"' in line.replace(" ", ""):
+            return line
+    return ""
+
+
 Runner = Callable[..., subprocess.CompletedProcess]
 
 
@@ -172,21 +204,30 @@ def call_claude(
     timeout: float = DEFAULT_TIMEOUT_SEC,
     bin_path: str | None = None,
     runner: Runner = subprocess.run,
+    images: list[str] | None = None,
 ) -> LlmResult:
-    """claude -p 1회 호출. 어떤 실패도 예외 없이 LlmResult(ok=False)로 돌려준다."""
+    """claude -p 1회 호출. 어떤 실패도 예외 없이 LlmResult(ok=False)로 돌려준다.
+    images: 이미지 파일 경로 목록 — 있으면 stream-json으로 이미지와 user 텍스트를 함께 보낸다."""
     bin_path = bin_path or find_claude_bin()
     if not bin_path:
         return LlmResult(ok=False, model=model, retryable=False,
                          error="claude 실행 파일을 찾을 수 없습니다 (CLAUDE_BIN 설정 또는 Claude Code 설치 필요)")
 
-    cmd = build_command(bin_path, system=system, schema=schema, model=model, effort=effort)
+    cmd = build_command(bin_path, system=system, schema=schema, model=model, effort=effort, stream=bool(images))
+    if images:
+        try:
+            payload = image_message(user, images).encode("utf-8")
+        except OSError as e:
+            return LlmResult(ok=False, model=model, retryable=False, error=f"이미지 읽기 실패: {e}")
+    else:
+        payload = user.encode("utf-8")
     started = time.monotonic()
     # 프로젝트 CLAUDE.md/AGENTS.md가 프롬프트에 섞이지 않도록 프로젝트 밖 임시 폴더에서 실행
     with tempfile.TemporaryDirectory(prefix="issue_blog_llm_") as workdir:
         try:
             proc = runner(
                 cmd,
-                input=user.encode("utf-8"),
+                input=payload,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 cwd=workdir,
@@ -199,6 +240,8 @@ def call_claude(
 
     stdout = (proc.stdout or b"").decode("utf-8", errors="replace").strip()
     stderr = (proc.stderr or b"").decode("utf-8", errors="replace").strip()
+    if images and stdout:
+        stdout = last_result_line(stdout)
     if stdout:
         result = parse_cli_output(stdout, model)
         if proc.returncode != 0 and result.ok:

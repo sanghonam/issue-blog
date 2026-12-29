@@ -101,8 +101,8 @@ def best_match(thumb: str | None, images: list[dict[str, Any]]) -> tuple[dict[st
     if not images:
         return None, None
     th = dhash(thumb) if thumb else None
-    if th is None:
-        return images[0], None
+    if th is None:  # 구글 썸네일이 없으면 어느 사진인지 확인할 수 없다 → 버림 (사용자 결정 2026-12-29)
+        return None, None
     scored = [(bin(th ^ h).count("1"), im) for im in images if (h := dhash(im["file"])) is not None]
     if not scored:
         return None, None
@@ -143,7 +143,7 @@ def register(results: dict[str, Any], issue: dict[str, Any], store: ImageStore, 
                 if any(c["sha256"] == row["sha256"] for c in cands):
                     continue
                 cands.append({"n": len(cands) + 1, "sha256": row["sha256"], "file": row["file"], "slot": q["slot"],
-                              "match_dist": im.get("match_dist"),
+                              "match_dist": im.get("match_dist"), "caption": im.get("caption") or "",
                               "query": q["q"], "site": p["site"], "page_url": p["page_url"], "page_title": p.get("title"),
                               "width": w, "height": h})
     return cands
@@ -170,7 +170,11 @@ def contact_sheet(cands: list[dict[str, Any]], path: Path, cell: int = 300, cols
                 sheet.paste(im, (x + (cell - im.width) // 2, y + 5 + (cell - 10 - im.height) // 2))
         except OSError:
             pass
-        draw.text((x + 6, y + cell), f"{c['n']}. {c['site'][:22]} · {c['width']}x{c['height']}", fill="black", font=font)
+        rv = c.get("review")
+        grade = None if rv is None else rv.get("grade") or ("P" if rv.get("pass") else "F")
+        mark = {None: "", "P": "O ", "W": "? ", "F": "X "}[grade]
+        color = {None: "black", "P": "black", "W": "darkorange", "F": "red"}[grade]
+        draw.text((x + 6, y + cell), f"{mark}{c['n']}. {c['site'][:22]} · {c['width']}x{c['height']}", fill=color, font=font)
     path.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(path, quality=85)
     return path
