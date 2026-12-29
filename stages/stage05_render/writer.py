@@ -249,7 +249,8 @@ def body_stats(draft: dict[str, Any]) -> dict[str, Any]:
 def render_markdown(draft: dict[str, Any], base_dir: str | Path | None = None) -> str:
     """base_dir: 미리보기 .md가 놓일 폴더 — 사진 경로를 그 기준 상대 경로로."""
     out = [f"# {draft['title']}", ""]
-    out.append(f"> 초안 · {draft['date']} · {draft['issue_id']} · 모델 {draft.get('model')} · 제목 검사 전(임시 제목 = 1번 후보)")
+    ts = {"unchecked": "제목 검사 전(임시 제목 = 1번 후보)", "checked": "제목 검사 통과 최고점", "fallback": "⚠ 제목 폴백"}
+    out.append(f"> 초안 · {draft['date']} · {draft['issue_id']} · 모델 {draft.get('model')} · {ts.get(draft.get('title_status'), '')}")
     st = draft.get("stats") or body_stats(draft)
     out.append(f"> 글자 {st['chars_no_space']}자(공백 제외) · 줄 {st['lines']} · 최대 줄 {st['max_line']}자 · "
                f"이미지 자리 {st['image_slots']} · 전개 {st['sections']}블록 · 따옴표 줄 {int(st['quote_line_ratio'] * 100)}%")
@@ -257,6 +258,14 @@ def render_markdown(draft: dict[str, Any], base_dir: str | Path | None = None) -
     if ph:
         out.append(f"> 사진 {len(ph['used'])}/{ph['given']}장 사용" + (f" · 안 쓴 사진 {ph['unused']}" if ph["unused"] else "")
                    + (f" · ⚠ {'; '.join(ph['issues'])}" if ph["issues"] else ""))
+    rv = draft.get("review")
+    if rv:  # 검수 결과 맨 위 (REVIEW_RULES §6-4)
+        n_f = sum(1 for i in rv["items"] if i["grade"] == "F")
+        n_w = sum(1 for i in rv["items"] if i["grade"] == "W")
+        head = {"P": "통과", "W": "경고", "F": "실패(발행 보류)"}[rv["grade"]]
+        out.append(f"> **검수: {head}** · 실패 {n_f} · 경고 {n_w}")
+        for i in rv["items"]:
+            out.append(f"> - {'❌' if i['grade'] == 'F' else '⚠'} {i['id']} {i['reason']}")
     sd = (draft.get("checks") or {}).get("source_distance")
     if sd:  # 원문 거리(B-17)
         b, f = sd["before"], sd["after"]
@@ -266,7 +275,10 @@ def render_markdown(draft: dict[str, Any], base_dir: str | Path | None = None) -
     out += ["", "**제목 후보**", ""]
     for k, c in enumerate(draft["title_candidates"], start=1):
         extra = f" — 숨긴 답: {c['hidden_answer']}" if c.get("hidden_answer") else ""
-        out.append(f"{k}. [{c['type']}] {c['text']} ({len(c['text'])}자){extra}")
+        mark = "✅ " if c["text"] == draft["title"] and draft.get("title_status") == "checked" else ""
+        score = f" · {c['score']}점" if c.get("score") is not None else ""
+        why = f" · 탈락: {'; '.join(c['rejected'])}" if c.get("rejected") else ""
+        out.append(f"{k}. {mark}[{c['type']}] {c['text']} ({len(c['text'])}자{score}){why}{extra}")
     out += ["", "---", ""]
     for b in draft["blocks"]:
         if b["type"] == "image_slot" and b.get("file"):

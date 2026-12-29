@@ -29,9 +29,9 @@ if str(ROOT) not in sys.path:
 from common.config import KST, load_config, resolve_date  # noqa: E402
 from common.jsonl import read_jsonl, write_json  # noqa: E402
 from common.llm import call_claude, find_claude_bin  # noqa: E402
-from stages.stage05_render.distance import rewrite_flagged  # noqa: E402
+from stages.stage05_render.fix import review_post  # noqa: E402
 from stages.stage05_render.material import backfill_news_bodies, build_material, index_by_url  # noqa: E402
-from stages.stage05_render.writer import body_stats, build_system_prompt, photos_from_extract, render_markdown, write_post  # noqa: E402
+from stages.stage05_render.writer import build_system_prompt, photos_from_extract, render_markdown, write_post  # noqa: E402
 
 FetchFn = Callable[[str, str], Any]
 
@@ -44,6 +44,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--only", action="append", default=None, help="이 이슈 id만 (여러 번 가능)")
     p.add_argument("--no-backfill", action="store_true", help="뉴스 본문 보강(기사 페이지 요청) 생략")
     p.add_argument("--no-photos", action="store_true", help="Stage 6 사진 목록 없이(이미지 자리 메모 방식)")
+    p.add_argument("--no-review", action="store_true", help="검수·고치기 생략 (초안만)")
     p.add_argument("--sources", default=None)
     p.add_argument("--out-dir", default=None)
     p.add_argument("--cache-dir", default=None)
@@ -76,6 +77,7 @@ def run_render(config: Any, args: argparse.Namespace, call_fn: Callable[..., Any
     date_iso = resolve_date(args.date).iso_date
     llm = config.settings.get("llm") or {}
     model = args.model or llm.get("writer_model")
+    qa_model = llm.get("qa_model") or model
     effort = args.effort or llm.get("effort")
     timeout = float(llm.get("timeout_sec") or 300)
     out_root = Path(args.out_dir) if args.out_dir else config.root / "out"
@@ -120,11 +122,11 @@ def run_render(config: Any, args: argparse.Namespace, call_fn: Callable[..., Any
         if not args.no_photos and photos_path.is_file():
             material["photos"] = photos_from_extract(json.loads(photos_path.read_text(encoding="utf-8")))
         draft, info = write_post(material, bound, model=model, effort=effort, date=date_iso, system_prompt=system)
-        if draft is not None:  # 원문 거리(B-17): 원문 표현을 그대로 옮긴 문단만 1회 다시 쓰기 (2026-12-29)
-            draft, dist = rewrite_flagged(draft, material, bound, model=model, effort=effort)
-            draft.setdefault("checks", {})["source_distance"] = {k: dist[k] for k in ("before", "after", "rewritten", "kept", "error")}
-            draft["stats"] = body_stats(draft)
-            info["cost_usd"] += dist["cost_usd"]
+        review_log: list[dict[str, Any]] = []
+        if draft is not None and not args.no_review:  # 검수: 원문 거리 → 본문 검사·고치기 → 제목 (REVIEW_RULES, 2026-12-29)
+            draft, rv = review_post(draft, material, bound, writer_model=model, qa_model=qa_model, effort=effort)
+            info["cost_usd"] += rv["cost_usd"]
+            review_log = rv["log"]
         total_cost += info["cost_usd"]
         write_json(raw_dir / f"{issue['id']}.json", {"material": material, **info})
         name = f"{int(issue.get('post_order') or 0):02d}_{issue['id']}"
@@ -133,7 +135,8 @@ def run_render(config: Any, args: argparse.Namespace, call_fn: Callable[..., Any
         if draft is not None:
             write_json(drafts_dir / f"{name}.json", draft)
             (drafts_dir / f"{name}.md").write_text(render_markdown(draft, drafts_dir), encoding="utf-8")
-            row.update(title=draft["title"], stats=draft["stats"], file=f"{drafts_dir.name}/{name}.md")
+            row.update(title=draft["title"], stats=draft["stats"], file=f"{drafts_dir.name}/{name}.md",
+                       review=(draft.get("review") or {}).get("grade"), review_log=review_log)
             print(f"  {name}: {draft['title']} ({draft['stats']['chars_no_space']}자, {row['sec']}s)")
         else:
             print(f"  {name}: 실패 — {info['error']}", file=sys.stderr)

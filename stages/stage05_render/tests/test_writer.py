@@ -100,7 +100,7 @@ def test_run_writes_drafts_with_backfill(tmp_path):
         fetched.append((o, a))
         return {"body_text": '이효리는 "지금도 손톱 없어"라고 했다'}, None
 
-    code = run_mod.main(["--date", DATE, "--out-dir", str(tmp_path / "out")], call_fn=fake, fetch_fn=fetch)
+    code = run_mod.main(["--date", DATE, "--out-dir", str(tmp_path / "out"), "--no-review"], call_fn=fake, fetch_fn=fetch)
     assert code == 0 and len(calls) == 1 and fetched == [("1", "a")]
     assert "지금도 손톱 없어" in calls[0]["user"]  # 보강된 본문이 Writer 입력에 들어감
     draft = json.loads((out / "drafts" / "01_i04.json").read_text(encoding="utf-8"))
