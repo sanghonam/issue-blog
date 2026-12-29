@@ -83,7 +83,7 @@ stages/stage02_extract/
 > 진행표 (끝난 STEP만 `[x]`, 체크 전에 검증 명령 실제 실행):
 > - [x] Step 0. 설계 변경 기록·STEP 작성 — `docs(stage02): Claude Code 호출로 설계 변경·STEP 작성`
 > - [x] Step 1. `claude -p` 호출 모듈 — `feat(stage02): Step 1 claude -p 호출 모듈·llm 설정`
-> - [ ] Step 2. 항목 추출 로직 — `feat(stage02): Step 2 배치 추출·검증·캐시`
+> - [x] Step 2. 항목 추출 로직 — `feat(stage02): Step 2 배치 추출·검증·캐시`
 > - [ ] Step 3. `run.py` CLI + 리포트 — `feat(stage02): Step 3 run CLI·extract_report`
 > - [ ] Step 4. 모델 비교 스모크 (Haiku 5.5 vs Opus 5.5) — `test(stage02): Step 4 모델 비교 스모크`
 
@@ -122,7 +122,7 @@ stages/stage02_extract/
   - 항목 단위 캐시 읽기/쓰기, 캐시 적중 항목은 호출에서 제외
 - **검증**: `python -m pytest stages/stage02_extract/tests -q` (가짜 LLM 함수 주입)
 - **완료 조건**:
-  - [ ] 정규화·누락 재시도·에러 표시·캐시 적중 시 호출 0회 테스트 통과
+  - [x] 정규화·누락 재시도·에러 표시·캐시 적중 시 호출 0회 테스트 통과
 - **커밋**: `feat(stage02): Step 2 배치 추출·검증·캐시`
 
 ### Step 3. `run.py` CLI + 리포트
