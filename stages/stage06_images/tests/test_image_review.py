@@ -190,17 +190,49 @@ def test_thumbnail_caption_overlay_rejected(tmp_path):
 def test_person_photo_option():
     """I-3b: 장면이 달라도 주인공 1명이 글로 확인되면 인물 사진으로 통과(옵션). 여러 명·확인 안 됨은 그대로 탈락."""
     base = {"ok": True, "kind": "현장사진", "people": 1, "scene_match": "아님", "visible_text": "", "desc": "레드카펫", "watermark": "없음"}
-    assert rv.decide(("caption", "c"), base, 1)[0] == "F"  # 기본은 지금처럼 탈락
-    grade, reasons = rv.decide(("caption", "c"), base, 1, person_photos=True)
+    assert rv.decide(("caption", "설명 글의 주인공이 '이효리'"), base, 1)[0] == "F"  # 기본은 지금처럼 탈락
+    grade, reasons = rv.decide(("caption", "설명 글의 주인공이 '이효리'"), base, 1, person_photos=True)
     assert grade == "P" and any("인물 사진" in r for r in reasons)
-    assert rv.decide(("caption", "c"), dict(base, people=3), 1, person_photos=True)[0] == "F"
+    assert rv.decide(("caption", "설명 글의 주인공이 '이효리'"), dict(base, people=3), 1, person_photos=True)[0] == "F"
     assert rv.decide(("unknown", "u"), base, 1, person_photos=True)[0] == "F"
-    assert rv.decide(("caption", "c"), dict(base, kind="카드뉴스"), 1, person_photos=True)[0] == "F"
+    assert rv.decide(("caption", "설명 글의 주인공이 '이효리'"), dict(base, kind="카드뉴스"), 1, person_photos=True)[0] == "F"
 
 
 def test_person_photo_excludes_magazine_cover_not_photoshoot():
     """잡지 표지·포스터는 뜬금없어 빼고, 표지 글씨 없는 화보는 인물 사진으로 쓴다 (2026-12-29 사용자)."""
     base = {"ok": True, "people": 1, "scene_match": "아님", "visible_text": "", "desc": "d", "watermark": "없음"}
-    assert rv.decide(("caption", "c"), dict(base, kind="화보"), 1, person_photos=True)[0] == "P"
-    assert rv.decide(("caption", "c"), dict(base, kind="포스터"), 1, person_photos=True)[0] == "F"
-    assert rv.decide(("caption", "c"), dict(base, kind="잡지표지", scene_match="맞음"), 1, person_photos=True)[0] == "F"
+    assert rv.decide(("caption", "설명 글의 주인공이 '이효리'"), dict(base, kind="화보"), 1, person_photos=True)[0] == "P"
+    assert rv.decide(("caption", "설명 글의 주인공이 '이효리'"), dict(base, kind="포스터"), 1, person_photos=True)[0] == "F"
+    assert rv.decide(("caption", "설명 글의 주인공이 '이효리'"), dict(base, kind="잡지표지", scene_match="맞음"), 1, person_photos=True)[0] == "F"
+
+
+def test_title_subject_other_person_rejected(tmp_path):
+    """제목에 이름이 '들어 있어도' 제목의 주인공이 다른 사람이면 쓰지 않는다 (2026-12-29 최민석 기사 사진)."""
+    f = tmp_path / "a.jpg"
+    from PIL import Image
+    Image.new("RGB", (600, 750), "gray").save(f)
+    cand = {"n": 1, "file": str(f), "slot": 1, "query": "q", "width": 600, "height": 750, "origin": "google",
+            "caption": "이효리의 두 얼굴 그려낸 최민석…'저스트 메이크업2' 정상에"}
+    seen = {}
+
+    def fake(subject):
+        def fn(system, user, schema, model, effort, images=None, **kw):
+            seen["user"] = user
+            if "overlay" in schema["properties"]:
+                data = {"found": "없음", "overlay": "없음", "where": "", "text": ""}
+            elif "same_scene" in schema["properties"]:
+                data = {"same_scene": "같음", "target": 1, "reason": "r"}
+            else:
+                data = {"kind": "화보", "people": 1, "scene_match": "아님", "visible_text": "", "watermark": "없음",
+                        "desc": "금발 인물 사진", "title_subject": subject}
+            return LlmResult(ok=True, data=data, text="", model=model, usage={}, cost_usd=0.001, duration_ms=1, error=None, raw={})
+        return fn
+
+    issue = {"headline_people": ["이효리"], "title": "t"}
+    out, _ = rv.review_candidates([cand], {}, issue, {}, fake("최민석"), "m", person_photos=True)
+    assert out[0]["review"]["grade"] == "F" and "최민석" in out[0]["review"]["reasons"][0]
+    assert "최민석" in seen["user"]  # 제목이 모델에 전달됨
+    out, _ = rv.review_candidates([cand], {}, issue, {}, fake("이효리"), "m", person_photos=True)
+    assert out[0]["review"]["grade"] == "P" and out[0]["review"]["use"] == "인물"
+    out, _ = rv.review_candidates([cand], {}, issue, {}, fake(""), "m", person_photos=True)
+    assert out[0]["review"]["grade"] == "F"  # 주인공을 알 수 없으면 다른 장면 사진으로 쓰지 않음

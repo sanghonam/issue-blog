@@ -26,13 +26,13 @@ if str(ROOT) not in sys.path:
 
 from stages.stage06_images.store import Accounts, ImageStore, load_accounts, norm_name  # noqa: E402
 
-PROMPT_VERSION = "image-review-v7"  # v7: 잡지표지 종류 추가
+PROMPT_VERSION = "image-review-v8"  # v7: 잡지표지 / v8: 제목 주인공(title_subject)
 KINDS = ["방송화면", "현장사진", "포스터", "잡지표지", "화보", "셀카", "카드뉴스", "콜라주", "기타"]
 SCENE = ["맞음", "일부", "아님", "판단불가"]
 REJECT_KINDS = {"카드뉴스", "콜라주", "포스터", "잡지표지"}  # 잡지표지: 제호·표지 문구가 사진 위에 인쇄됨 (2026-12-29 사용자)
 PERSON_KINDS = {"방송화면", "현장사진", "셀카", "화보"}  # 인물 사진으로 쓸 수 있는 종류. 화보도 괜찮고, 잡지 표지·포스터만 뜬금없어 뺀다 (2026-12-29 사용자)
 WATERMARKS = ["없음", "구석로고", "워터마크"]  # 다른 언론사 워터마크가 겹친 사진은 탈락 (사용자 결정 2026-12-29)
-SYSTEM = """너는 연예 블로그 사진 검수자다. 사진 1장과 그 사진을 넣을 자리의 메모를 받는다.
+SYSTEM = """너는 연예 블로그 사진 검수자다. 사진 1장과 그 사진을 넣을 자리의 메모, 사진이 실린 글의 제목·설명을 받는다.
 사진 속 인물이 누구인지 이름으로 판별하지 않는다(얼굴로 신원을 추정하지 않는다). 보이는 것만 판단한다.
 - kind: 방송화면(방송 화면 캡처. 같은 방송의 2컷을 나란히 둔 분할 화면도 방송화면) / 현장사진(무대·행사 사진) / 포스터 / 잡지표지(잡지 제호·표지 문구가 사진 위에 인쇄된 표지) / 화보(잡지·광고용 연출 사진, 표지 글씨 없음) / 셀카
   / 카드뉴스(큰 제목 글씨가 화면의 1/4 이상을 덮은 썸네일·요약 이미지, 재생 버튼이 얹힌 영상 썸네일) / 콜라주(서로 다른 사진 3장 이상을 붙임) / 기타
@@ -41,7 +41,10 @@ SYSTEM = """너는 연예 블로그 사진 검수자다. 사진 1장과 그 사�
 - visible_text: 사진 안에 보이는 글자(자막·로고·이름표·잡지 문구)를 그대로 옮겨 적는다. 없으면 빈 문자열
 - watermark: 사진 위에 얹힌 표시. 없음 / 구석로고(방송사·채널 로고가 화면 구석에 작게, 예: 모서리의 'coupang play')
   / 워터마크(언론사·사이트 이름이나 로고가 사진 가운데·인물 위에 반투명하게 겹쳐 찍힘. 작아도 사진 본문 위에 겹치면 워터마크)
-- desc: 사진 설명 한 줄(인물 이름 없이, 예: "마이크를 든 여성이 눈물을 닦는 방송 화면")"""
+- desc: 사진 설명 한 줄(인물 이름 없이, 예: "마이크를 든 여성이 눈물을 닦는 방송 화면")
+- title_subject: 글 제목·설명이 주로 누구에 대한 것인지(그 글의 주인공) 이름 하나. 사진이 아니라 글을 읽고 정한다.
+  예: "이효리의 두 얼굴 그려낸 최민석…'저스트 메이크업2' 정상에" → 최민석 (이효리는 꾸밈말) / "수지가 말하는 선배 송혜교" → 수지
+  / "이효리, 손톱 사고 고백에 눈물" → 이효리. 주인공이 여럿이 똑같이 나오거나 알 수 없으면 빈 문자열"""
 SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -51,8 +54,9 @@ SCHEMA: dict[str, Any] = {
         "visible_text": {"type": "string"},
         "watermark": {"type": "string", "enum": WATERMARKS},
         "desc": {"type": "string"},
+        "title_subject": {"type": "string"},
     },
-    "required": ["kind", "people", "scene_match", "visible_text", "watermark", "desc"],
+    "required": ["kind", "people", "scene_match", "visible_text", "watermark", "desc", "title_subject"],
     "additionalProperties": False,
 }
 # 출처 표기뿐인 설명 글(인물 정보 없음): "사진=쿠팡플레이", "쿠팡플레이 공식 계정 캡처", "방송 화면 캡처" 등
@@ -110,11 +114,13 @@ def note_for(candidate: dict[str, Any], notes: list[str], main: str, program: st
 
 
 def scene_check(candidate: dict[str, Any], note: str, call_fn: Callable[..., Any], model: str) -> dict[str, Any]:
-    res = call_fn(system=SYSTEM, user=f"이미지 자리 메모: {note}", schema=SCHEMA, model=model, effort="low",
-                  images=[candidate["file"]])
+    cap = " ".join(str(candidate.get("caption") or "").split())[:200]
+    res = call_fn(system=SYSTEM, user=f"이미지 자리 메모: {note}\n사진이 실린 글의 제목·설명: {cap or '(없음)'}", schema=SCHEMA,
+                  model=model, effort="low", images=[candidate["file"]])
     if not res.ok or not isinstance(res.data, dict):
         return {"ok": False, "error": res.error, "cost_usd": res.cost_usd or 0.0}
-    return {"ok": True, **{k: res.data.get(k) for k in ("kind", "people", "scene_match", "visible_text", "watermark", "desc")},
+    return {"ok": True, **{k: res.data.get(k) for k in ("kind", "people", "scene_match", "visible_text", "watermark", "desc",
+                                                        "title_subject")},
             "cost_usd": res.cost_usd or 0.0}
 
 
@@ -165,8 +171,19 @@ def pick_refs(reviewed: list[dict[str, Any]], cand: dict[str, Any]) -> list[dict
 def is_person_photo(person: tuple[str, str], scene: dict[str, Any]) -> bool:
     """인물 사진(I-3b, 2026-12-29 사용자 결정): 장면은 이번 이슈와 다르지만, 주인공 이름이 설명 글·사진 속 글자로 확인되고
     주인공 혼자 나온 사진. 글을 이해하는 데 방해되지 않으면 인물 소개·근황 문단에 쓴다."""
-    return (person[0] in ("pass", "caption") and scene.get("scene_match") == "아님" and (scene.get("people") or 0) == 1
+    subject_ok = person[0] == "pass" or person[1].startswith("설명 글의 주인공이")  # 제목 주인공이 확인된 경우만 (2026-12-29)
+    return (subject_ok and person[0] in ("pass", "caption") and scene.get("scene_match") == "아님" and (scene.get("people") or 0) == 1
             and scene.get("kind") in PERSON_KINDS)
+
+
+def subject_check(person: tuple[str, str], subject: str, main: str, accounts: Accounts) -> tuple[str, str]:
+    """설명 글(기사 제목)의 주인공이 다른 사람이면 탈락. 예: "이효리의 두 얼굴 그려낸 최민석…" → 최민석 기사 → 이효리 편에 안 씀.
+    (2026-12-29 사용자 결정: 주인공이 다르면 쓰지 않는다. 이름이 들어 있다는 이유만으로 최민석 사진이 통과했었다)"""
+    if not subject.strip():
+        return person
+    if any(norm_name(n) in norm_name(subject) or norm_name(subject) in norm_name(n) for n in names_of(main, accounts)):
+        return ("caption", f"설명 글의 주인공이 '{main}'")
+    return ("fail", f"설명 글의 주인공이 '{subject}'(다른 사람)라 쓰지 않음")
 
 
 def decide(person: tuple[str, str], scene: dict[str, Any], slot: Any, person_photos: bool = False) -> tuple[str, list[str]]:
@@ -275,11 +292,13 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
                 cache.pop(key, None)
             if person[0] == "unknown" and text_has_name(scene.get("visible_text") or "", main, accounts):
                 person = ("pass", f"사진 속 글자에 '{main}' 있음")
+            elif person[0] == "caption":  # 제목에 이름이 '들어 있는지'가 아니라 제목의 '주인공'이 누구인지 (2026-12-29)
+                person = subject_check(person, scene.get("title_subject") or "", main, accounts)
             grade, reasons = decide(person, scene, c.get("slot"), person_photos)
         use = "인물" if grade == "P" and scene.get("scene_match") == "아님" else "장면"
         out.append(dict(c, review={"grade": grade, "pass": grade == "P", "person": person[0], "note": note,
                                    "reasons": reasons, "use": use,
-                                   **{k: scene.get(k) for k in ("kind", "people", "scene_match", "visible_text", "watermark", "desc")}}))
+                                   **{k: scene.get(k) for k in ("kind", "people", "scene_match", "visible_text", "watermark", "desc", "title_subject")}}))
     # 2차: 기준 사진과 같은 장면인지 비교
     #  - 설명 글에 인물 정보 없음(W) → 같음 통과 / 다름 탈락
     #  - 구글 결과 중 기사 설명 글로만 확인된 사진(P) → 다름이면 '확인 필요'로 내림
