@@ -54,7 +54,7 @@ stages/stage04_merge/
 > 진행표 (끝난 STEP만 `[x]`, 체크 전에 검증 명령 실제 실행):
 > - [x] Step 0. 선별 방식 변경 기록·STEP 작성 — `docs(stage04): 화제성 관문·비율 슬롯 선별로 설계 변경·STEP 작성`
 > - [x] Step 1. LLM 병합·검증·이슈 조립 — `feat(stage04): Step 1 LLM 병합·검증·이슈 조립`
-> - [ ] Step 2. 점수·비율 선별 — `feat(stage04): Step 2 Heat·Opportunity·비율 선별`
+> - [x] Step 2. 점수·비율 선별 — `feat(stage04): Step 2 Heat·Opportunity·비율 선별`
 > - [ ] Step 3. `run.py` CLI + 실데이터·모델 비교 — `feat(stage04): Step 3 run CLI·merge_report·모델 비교`
 
 ### Step 0. 선별 방식 변경 기록·STEP 작성
@@ -84,13 +84,14 @@ stages/stage04_merge/
 - **파일**: `stages/stage04_merge/score.py`, `stages/stage04_merge/tests/test_score.py`
 - **구현 내용**:
   - Heat(Reach·Spread·Velocity·Substance − 감점), Opportunity(초기 급상승·블로그 우위·싱싱함·랭킹 상승 − 포화·공통 감점) — DESIGN 표 그대로, 계산 못 하는 항목은 0
+  - 날짜만 있는 기사 시각(`T00:00:00`, 12-29 뉴스 66건 중 30건)은 경과 시간 계산에서 제외
   - 트렌드 키워드 매칭, 전날 이슈와 인물 겹침으로 신규 판정
   - `select_issues(issues, N, candidate_ratio, anchor_ratio, pick_weights)`: 풀 → 대표 → 나머지, `role`·`selected`·`post_order`
 - **검증**: `python -m pytest stages/stage04_merge/tests -q`
 - **완료 조건**:
-  - [ ] 점수 항목별 테스트(순위 환산·출처 수 상한·감점)
-  - [ ] 화제성 낮고 진입 기회 높은 이슈가 풀 밖이면 선별되지 않는 테스트
-  - [ ] N=5/10/20에서 풀·대표 자리 수가 비율대로 나오는 테스트
+  - [x] 점수 항목별 테스트(순위 환산·출처 수 상한·감점)
+  - [x] 화제성 낮고 진입 기회 높은 이슈가 풀 밖이면 선별되지 않는 테스트
+  - [x] N=5/10/20에서 풀·대표 자리 수가 비율대로 나오는 테스트
 - **커밋**: `feat(stage04): Step 2 Heat·Opportunity·비율 선별`
 
 ### Step 3. `run.py` CLI + 실데이터·모델 비교

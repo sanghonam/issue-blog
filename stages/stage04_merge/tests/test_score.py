@@ -1,0 +1,105 @@
+# -*- coding: utf-8 -*-
+"""Stage 04 Step 2 테스트: Heat·Opportunity·비율 선별."""
+from __future__ import annotations
+
+import sys
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from common.config import KST  # noqa: E402
+from stages.stage04_merge import score as sc  # noqa: E402
+
+NOW = datetime(2026, 12, 29, 10, 0, tzinfo=KST)
+
+
+def iss(**over):
+    d = {"cluster_ids": ["c01"], "title": "t", "headline_people": ["옥순"], "people": ["옥순", "영호"], "groups": [],
+         "works": ["나는 솔로"], "statuses": {"보도": 1}, "importance": 3, "max_key_facts": 3, "item_count": 2,
+         "blog_count": 1, "news_count": 1, "channel_best_rank": {}, "item_times": ["2026-12-29T09:00:00+09:00"]}
+    d.update(over)
+    return d
+
+
+def test_rank_score():
+    assert sc.rank_score(1) == 1 and sc.rank_score(30) == 1 / 30 and sc.rank_score(31) == 0 and sc.rank_score(None) == 0
+    assert sc.rank_score(1, size=20) == 1
+
+
+def test_trend_match_and_first_seen():
+    kws = [{"rank": 2, "keyword": "나는솔로 31기 옥순 영호와 갈등"}, {"rank": 9, "keyword": "옥순 근황"}]
+    assert sc.trend_match(iss(), kws) == (2, "나는솔로 31기 옥순 영호와 갈등")
+    assert sc.trend_match(iss(people=["A"], headline_people=["A"], works=[]), kws) == (None, None)  # 1글자 토큰은 무시
+    assert sc.is_first_seen(iss(), None) is True
+    assert sc.is_first_seen(iss(), [{"people": ["영호"]}]) is False
+    assert sc.is_first_seen(iss(), [{"people": ["임영웅"]}]) is True
+
+
+def test_heat_parts():
+    i = sc.score_issue(iss(channel_best_rank={"most_viewed": 1, "sympathy": 1}, blog_count=5, news_count=6,
+                           statuses={"공식입장": 2, "보도": 1}, importance=5), now=NOW)
+    b = i["heat_breakdown"]
+    assert b["reach"] == 40                      # 40+10 → 상한 40
+    assert b["spread"] == 25                     # 블로그 15(상한) + 언론사 10(상한)
+    assert b["velocity"] == 12 + 2               # 1시간 전 12 + 최근 3h 1건 2
+    assert b["substance"] == 15                  # (5-1)*2 + 5 + 2 = 15
+    assert i["heat"] == 94 and i["momentum"] == "신규"
+    assert "entertain_most_viewed" in i["signals"] and "blog" in i["signals"]
+
+
+def test_penalties_and_date_only_times():
+    i = sc.score_issue(iss(statuses={"루머": 1}, item_count=1, item_times=["2026-12-27T09:00:00+09:00"]), now=NOW)
+    assert set(i["flags"]) == {"rumor", "single_source", "stale"} and i["heat_breakdown"]["penalty"] == 25
+    j = sc.score_issue(iss(item_times=["2026-12-29T00:00:00+09:00"]), now=NOW)  # 날짜만 → 경과시간 모름
+    assert j["latest_age_hours"] is None and j["heat_breakdown"]["velocity"] == 0 and "stale" not in j["flags"]
+
+
+def test_opportunity_parts():
+    rising = sc.score_issue(iss(channel_best_rank={"five_minutes": 1}, blog_count=3, news_count=1), now=NOW)
+    ob = rising["opportunity_breakdown"]
+    assert ob["early"] == 20 and ob["blog_edge"] == 18.8 and ob["fresh"] == 20 and ob["saturation"] == 0
+    assert rising["momentum"] == "급상승"
+    hot = sc.score_issue(iss(channel_best_rank={"most_viewed": 3, "five_minutes": 1}, news_count=6, blog_count=0), now=NOW)
+    hb = hot["opportunity_breakdown"]
+    assert hb["early"] == 0 and hb["saturation"] == -30 and hb["blog_edge"] == 0
+
+
+def test_slot_counts_by_ratio():
+    assert sc.slot_counts(5, 4, 0.4) == (20, 2)
+    assert sc.slot_counts(10, 4, 0.4) == (40, 4)
+    assert sc.slot_counts(20, 4, 0.4) == (80, 8)
+    assert sc.slot_counts(1, 4, 0.1) == (4, 1)
+    assert sc.slot_counts(0, 4, 0.4) == (0, 0)
+
+
+def _scored(name, heat, opp, early=0.0, news=1, blogs=1):
+    return {"title": name, "heat": heat, "opportunity": opp, "news_count": news, "blog_count": blogs,
+            "heat_breakdown": {"reach": heat / 2}, "opportunity_breakdown": {"early": early}, "latest_age_hours": 1.0}
+
+
+def test_low_heat_high_opportunity_outside_pool_is_not_selected():
+    issues = [_scored("hot", 80, 10), _scored("warm", 60, 20), _scored("cool", 50, 30), _scored("niche", 30, 90, blogs=3, news=0)]
+    # 단순 합산이면 niche(54)가 hot(52)을 앞선다
+    assert [i["title"] for i in sc.simple_sum_pick(issues, 2)] == ["niche", "hot"]
+    final, info = sc.select_issues(issues, 1, {"candidate_ratio": 3, "anchor_ratio": 0.4})
+    assert info["pool_size"] == 3 and info["anchor_slots"] == 1
+    sel = [i for i in final if i["selected"]]
+    assert [i["title"] for i in sel] == ["hot"]
+    niche = next(i for i in final if i["title"] == "niche")
+    assert niche["in_pool"] is False and niche["selected"] is False and niche["role"] == "niche"
+
+
+def test_select_orders_anchor_then_pick_score_and_ids():
+    issues = [_scored(f"h{k}", 90 - k * 5, k * 10, early=1.0 if k == 4 else 0.0) for k in range(8)]
+    final, info = sc.select_issues(issues, 5, {"candidate_ratio": 1.4, "anchor_ratio": 0.4})
+    assert info["pool_size"] == 7 and info["anchor_slots"] == 2 and info["other_slots"] == 3
+    sel = [i for i in final if i["selected"]]
+    assert [i["title"] for i in sel[:2]] == ["h0", "h1"] and all(i["role"] == "anchor" for i in sel[:2])
+    # 나머지는 풀(h2~h6) 안에서 0.6*heat+0.4*opp 순: h6=60, h5=59, h4=58, h3=57, h2=56
+    assert [i["title"] for i in sel[2:]] == ["h6", "h5", "h4"] and sel[4]["role"] == "rising"
+    assert [i["post_order"] for i in sel] == [1, 2, 3, 4, 5]
+    assert final[0]["id"] == "i01" and final[5]["title"] == "h7"  # 풀 밖이지만 비선별 중 pick_score 1위(61)
+    assert final[5]["in_pool"] is False and final[5]["selected"] is False and final[-1]["title"] == "h2"
