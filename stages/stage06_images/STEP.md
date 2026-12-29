@@ -1,6 +1,6 @@
 # Stage 06 images — STEP 진행표
 
-> 설계: `docs/DESIGN.md` §5 Stage 6 (2026-12-29 변경: 편당 여러 장·공식 채널 우선·크롭/리사이즈·SQLite 이력)
+> 설계: `docs/DESIGN.md` §5 Stage 6 (2026-12-29 변경: 편당 여러 장·공식 채널 우선·크롭/리사이즈·JSONL 이력)
 
 ---
 
@@ -9,19 +9,19 @@
 - **파일**: `docs/DESIGN.md`, 이 파일
 - **완료 조건**:
   - [x] 출처 우선순위(공식 SNS → 프로그램 공식 채널 → 위키미디어), 쓰지 않을 곳 기록
-  - [x] 저장: `official_accounts.yaml`(계정) + `data/images.db`(이미지 이력) 스키마 기록
+  - [x] 저장: `official_accounts.yaml`(계정) + `data/images/index.jsonl`·`uses.jsonl`(이미지 이력) 형식 기록
 - **커밋**: `docs(stage06): 이미지 출처·가공·저장 설계 + STEP`
 
-### Step 1. 저장소 — 공식 계정 목록·이미지 DB
-- **목표**: 계정 목록을 읽고, 이미지 후보·승인·사용 이력을 SQLite에 저장/조회.
+### Step 1. 저장소 — 공식 계정 목록·이미지 이력
+- **목표**: 계정 목록을 읽고, 이미지 후보·승인·사용 이력을 JSONL에 저장/조회.
 - **파일**: `official_accounts.yaml`(빈 틀 + 예시 주석), `stages/stage06_images/store.py`, `tests/test_image_store.py`
 - **구현 내용**:
   - `load_accounts()`: 인물·그룹·프로그램 → 플랫폼별 핸들, `is_official(platform, handle)`
-  - `ImageStore(path)`: 테이블 생성, `add_candidate()`(sha256 중복 무시), `set_status()`, `approved_for(subject)`, `record_use()`, `used_in(date, issue_id)`
+  - `ImageStore(dir)`: index·uses 읽기, `add_candidate()`(sha256 중복 무시), `set_status()`, `approved_for(subject)`, `record_use()`, `used_in(date, issue_id)`
 - **검증**: `python -m pytest stages/stage06_images -q`
 - **완료 조건**:
   - [ ] 같은 파일 두 번 넣으면 1건, 승인 사진 인물별 조회, 같은 글 중복 사용 방지 테스트 통과
-- **커밋**: `feat(stage06): Step 1 공식 계정 목록·이미지 DB`
+- **커밋**: `feat(stage06): Step 1 공식 계정 목록·이미지 이력`
 
 ### Step 2. 검색 쿼리 생성
 - **목표**: 이슈별로 인물·프로그램 공식 채널을 찾는 검색어/URL 생성.

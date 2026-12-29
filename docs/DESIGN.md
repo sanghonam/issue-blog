@@ -619,10 +619,9 @@ settings:
 > - **글 1편에 이미지 여러 장**(목표 3~6장): 대표 1장 + 본문 이미지 자리. 공식 채널에서 이슈에 맞는 사진은 편당 3~6장이 현실적 한계라, Stage 5 이미지 자리 수(8~15)는 이 결과를 보고 다시 정한다.
 > - **가져오는 곳 우선순위**: ① 인물·소속사 공식 SNS ② 프로그램·방송사·OTT 공식 채널(인스타·유튜브·프로그램 페이지의 홍보 이미지) ③ 위키미디어 공용(CC). 뉴스 기사 사진·다른 블로그 방송 캡처는 쓰지 않는다(저작권 신고 위험이 가장 큼).
 > - **가공**: 블로그 규격에 맞춘 크롭·크기 조정만(대표 1:1, 본문 가로형). 좌우반전은 하지 않는다. 캡션에 출처 표기.
-> - **저장**: 공식 계정 목록은 `official_accounts.yaml`(사람이 고치기 쉽고 커밋). 이미지 이력은 **SQLite `data/images.db`**(비커밋) — 날짜를 넘어 쌓아서 같은 인물이 다시 나오면 승인된 사진을 재사용하고, 같은 사진(해시) 중복 저장·같은 글 중복 사용을 막는다.
->   - `accounts`는 yaml이 원본, db에는 넣지 않는다
->   - `images(id, sha256, file, source_url, post_url, platform, handle, official, subjects, program, credit, width, height, status[candidate/approved/rejected], found_at)`
->   - `image_uses(image_id, date, issue_id, slot, crop, file)` — 어느 글 어느 자리에 썼는지
+> - **저장**: 공식 계정 목록은 `official_accounts.yaml`(사람이 고치기 쉽고 커밋). 이미지 이력은 **JSONL 파일 2개**(비커밋) — 다른 단계와 같은 형식이고 직접 열어볼 수 있다. 하루 25장 안팎이라 DB가 필요한 규모가 아니다(SQLite 검토 후 보류, 수만 건을 넘거나 조회가 느려지면 다시 검토).
+>   - `data/images/index.jsonl`: 사진 1장 = 1줄 `{sha256, file, source_url, post_url, platform, handle, official, subjects, program, credit, width, height, status(candidate/approved/rejected), found_at}` — 같은 해시는 저장하지 않음, 같은 인물이 다시 나오면 approved 사진을 재사용 후보로
+>   - `data/images/uses.jsonl`: `{sha256, date, issue_id, slot, crop, file}` — 어느 글 어느 자리에 썼는지, 한 글 안 중복 사용 방지
 > - 진행표: `stages/stage06_images/STEP.md`
 
 **(a) `image_queries.py` (코드)**
