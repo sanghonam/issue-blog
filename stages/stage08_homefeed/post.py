@@ -20,7 +20,6 @@ SPAN = re.compile(r"<span([^>]*)>(.*?)</span>", re.S)
 TAG = re.compile(r"<[^>]+>")
 NEUTRAL_COLORS = {"#000000", "#111111", "#141414", "#191919", "#222222", "#333333", "#444444", "#555555",
                   "#666666", "#777777", "#888888", "#999999", "#ffffff"}
-NEUTRAL_BG = {"#ffffff", ""}
 SOURCE_RE = re.compile(r"출처|사진을?\s*(활용|인용|참고)|이미지를?\s*(활용|인용)|저작권|사진\s*[=:]|ⓒ|©|캡처|캡쳐|제공\s*[=:]?|방송\s*화면|화면\s*캡|via\s|인스타그램|instagram|유튜브\s*채널|공식\s*(SNS|계정)|\bsource\b", re.I)
 RELATED_RE = re.compile(r"같이\s*보면|함께\s*보면|관련\s*글|추천\s*글|이전\s*글|다른\s*글|더\s*보기")
 ASK_RE = re.compile(r"공감|댓글|이웃|구독|좋아요|하트")
@@ -192,13 +191,24 @@ def _position(idx: int, total: int) -> str:
     return "intro" if r < 0.2 else ("outro" if r > 0.8 else "middle")
 
 
+def is_neutral(hex_color: str) -> bool:
+    """흰색·검은색·회색처럼 채도가 거의 없는 색(꾸밈으로 보지 않음). R·G·B 최대-최소 차이 30 미만."""
+    if not hex_color or hex_color in NEUTRAL_COLORS:
+        return True
+    try:
+        r, g, b = (int(hex_color[i:i + 2], 16) for i in (1, 3, 5))
+    except ValueError:
+        return True
+    return max(r, g, b) - min(r, g, b) < 30
+
+
 def _deco_kind(span: dict[str, Any], mode_fs: str) -> list[str]:
     kinds = []
     if span["bold"]:
         kinds.append("bold")
-    if span["color"] and span["color"] not in NEUTRAL_COLORS:
+    if span["color"] and not is_neutral(span["color"]):
         kinds.append("color")
-    if span["bg"] and span["bg"] not in NEUTRAL_BG:
+    if span["bg"] and not is_neutral(span["bg"]):
         kinds.append("highlight")
     if span["fs"] and mode_fs and _fs_num(span["fs"]) > _fs_num(mode_fs):
         kinds.append("bigger")
@@ -338,7 +348,7 @@ def parse_post(page: str) -> dict[str, Any]:
             continue
         whole_bold = all(s["bold"] for s in spans)
         whole_big = mode_fs and all(_fs_num(s["fs"]) > _fs_num(mode_fs) for s in spans)
-        whole_hl = all(s["bg"] and s["bg"] not in NEUTRAL_BG for s in spans)
+        whole_hl = all(s["bg"] and not is_neutral(s["bg"]) for s in spans)
         prev_blank = li == 0 or not lines[li - 1][1]["text"] or lines[li - 1][0] != ci
         if (whole_bold or whole_big) and prev_blank:
             el = "big_line" if whole_big else "bold_line"

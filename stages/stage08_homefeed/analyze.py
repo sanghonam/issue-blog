@@ -35,6 +35,7 @@ from stages.stage08_homefeed.feed import ENTER_DIRECTORY_NAMES  # noqa: E402
 from stages.stage08_homefeed.post import parse_post, title_keywords  # noqa: E402
 
 OWN_BLOGS = {"happy-style", "matguide"}
+OWN_CATEGORIES = {"스타·연예"}  # publish_accounts.yaml의 계정별 카테고리
 GROUPS = ["HF_ENT", "HF_CELEB", "HF_ALL", "SEC", "SEC_TOP", "OWN"]
 GROUP_KO = {"HF_ENT": "홈판 연예 글", "HF_CELEB": "홈판 스타 관련(다른 주제)", "HF_ALL": "홈판 블로그 글 전체",
             "SEC": "주제별 보기(홈판 미노출)", "SEC_TOP": "주제별 TOP", "OWN": "내 블로그"}
@@ -256,10 +257,12 @@ def build_records(data: dict[str, Any]) -> dict[str, Any]:
         if s.get("like") is not None:
             e["like"], e["comment"] = s["like"], s["comment"]  # 마지막 수집값(누적이라 가장 큼)
     likes: dict[tuple[str, int], tuple[int, int]] = {}
+    categories: dict[tuple[str, int], str] = {}
     for b, j in blogs.items():
         for p in j.get("posts") or []:
             if p.get("log_no"):
                 likes[(b, int(p["log_no"]))] = (p.get("like"), p.get("comment"))
+                categories[(b, int(p["log_no"]))] = p.get("category") or ""
 
     recs: dict[tuple[str, int], dict[str, Any]] = {}
     keys = set(hf) | set(sec) | {k for k in posts if k[0] in OWN_BLOGS}
@@ -267,7 +270,7 @@ def build_records(data: dict[str, Any]) -> dict[str, Any]:
         p = posts.get(k)
         if not p:
             continue
-        r = {"blog_id": k[0], "log_no": k[1], **p}
+        r = {"blog_id": k[0], "log_no": k[1], **p, "blog_category": categories.get(k, "")}
         if k in hf:
             h = hf[k]
             r["hf"] = {"exposures": len(h["snapshots"]), "sources": sorted(h["sources"]),
@@ -298,7 +301,9 @@ def assign_groups(recs: dict[tuple[str, int], dict[str, Any]], labels: dict[str,
         r["name_pos"] = name_position(r["title"], r["names"])
         ent = r.get("directory") in ENTER_DIRECTORY_NAMES
         if r["blog_id"] in OWN_BLOGS:
-            g["OWN"].append(r)
+            # 비교군은 파이프라인이 쓴 연예 글만(같은 블로그의 예전 맛집 글 등은 뺀다)
+            if r.get("blog_category") in OWN_CATEGORIES or ent:
+                g["OWN"].append(r)
             continue
         if "hf" in r:
             g["HF_ALL"].append(r)

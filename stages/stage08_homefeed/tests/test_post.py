@@ -87,3 +87,8 @@ def test_ending_style_and_keywords():
 def test_empty_page():
     out = post.parse_post("<html></html>")
     assert out["n_images"] == 0 and out["chars"] == 0 and out["rep_image"] is None
+
+
+def test_neutral_colors_are_not_decoration():
+    assert post.is_neutral("#fcfcfc") and post.is_neutral("#0d0d0d") and post.is_neutral("#242c30")
+    assert not post.is_neutral("#fff8b2") and not post.is_neutral("#ff0010") and not post.is_neutral("#5c3207")
