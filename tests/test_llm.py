@@ -129,7 +129,7 @@ def test_find_claude_bin_priority(tmp_path):
 def test_llm_settings_defaults():
     llm = load_config().settings["llm"]
     assert llm["extract_model"] == "claude-haiku-5-5"
-    assert llm["merge_model"] == "claude-opus-5-5"
+    assert llm["merge_model"] == "claude-haiku-5-5"
     assert llm["batch_size"] == 8
 
 
