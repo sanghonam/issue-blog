@@ -18,6 +18,15 @@ DRAFT = {"blocks": [{"type": "image_slot", "note": "대표"}, {"type": "image_sl
 ACC = Accounts([{"name": "이효리", "aliases": ["Lee Hyori"]}])
 
 
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _one_vote(monkeypatch):
+    """다른 테스트는 호출 횟수를 세므로 장면 판정 한 번만. 다수결은 test_scene_vote에서 따로."""
+    monkeypatch.setattr(rv, "SCENE_VOTES", 1)
+
+
 def scene(kind="방송화면", people=1, match="맞음", text=""):
     def fn(**kw):
         assert kw["images"] and kw["model"] == "m"
@@ -362,3 +371,28 @@ def test_person_photo_two_named_people():
     assert rv.is_person_photo(person, dict(scene, people=1))
     assert rv.is_person_photo(person, dict(scene, kind="기타"), named=2)  # i02 둘이 찍은 사진이 '기타'로 판정됨
     assert not rv.is_person_photo(person, dict(scene, kind="포스터"), named=2)
+
+
+def test_scene_vote_majority():
+    """2번 같으면 끝, 다르면 3번째로 가른다. 셋 다 다르면 장면은 판단불가."""
+    def seq(answers):
+        it = iter(answers)
+        calls = []
+
+        def fn(system, user, schema, model, effort, images=None, **kw):
+            calls.append(1)
+            k, m = next(it)
+            data = {"kind": k, "people": 1, "scene_match": m, "visible_text": "", "watermark": "없음", "desc": f"{k}{m}",
+                    "title_subject": ""}
+            return LlmResult(ok=True, data=data, text="", model=model, usage={}, cost_usd=0.001, duration_ms=1, error=None, raw={})
+        return fn, calls
+    c = {"file": "a.jpg", "caption": ""}
+    fn, calls = seq([("방송화면", "맞음"), ("방송화면", "맞음")])
+    r = rv.scene_vote(c, "n", fn, "m", 3)
+    assert len(calls) == 2 and r["scene_match"] == "맞음"
+    fn, calls = seq([("방송화면", "판단불가"), ("방송화면", "아님"), ("방송화면", "아님")])
+    r = rv.scene_vote(c, "n", fn, "m", 3)
+    assert len(calls) == 3 and r["scene_match"] == "아님" and r["desc"] == "방송화면아님" and abs(r["cost_usd"] - 0.003) < 1e-9
+    fn, calls = seq([("방송화면", "맞음"), ("콜라주", "일부"), ("기타", "아님")])
+    r = rv.scene_vote(c, "n", fn, "m", 3)
+    assert r["scene_match"] == "판단불가"

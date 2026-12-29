@@ -26,7 +26,7 @@ if str(ROOT) not in sys.path:
 
 from stages.stage06_images.store import Accounts, ImageStore, load_accounts, norm_name  # noqa: E402
 
-PROMPT_VERSION = "image-review-v10"  # v9: 가장자리 워터마크 자르기 / v10: 컷 수(panels)
+PROMPT_VERSION = "image-review-v12"  # v11: 장면 판정 다수결 / v12: 본인 스토리 글자는 문구·워터마크 아님
 KINDS = ["방송화면", "현장사진", "포스터", "잡지표지", "화보", "셀카", "카드뉴스", "콜라주", "기타"]
 SCENE = ["맞음", "일부", "아님", "판단불가"]
 REJECT_KINDS = {"카드뉴스", "콜라주", "포스터", "잡지표지"}  # 잡지표지: 제호·표지 문구가 사진 위에 인쇄됨 (2026-12-29 사용자)
@@ -122,6 +122,41 @@ def scene_check(candidate: dict[str, Any], note: str, call_fn: Callable[..., Any
     return {"ok": True, **{k: res.data.get(k) for k in ("kind", "people", "scene_match", "visible_text", "watermark", "desc",
                                                         "title_subject")},
             "cost_usd": res.cost_usd or 0.0}
+
+
+SCENE_VOTES = 3  # 장면 판정을 여러 번 물어 다수결 (2026-12-29: 같은 사진 3번 물으면 50장 중 25장이 종류·장면 판정이 갈렸다)
+
+
+def _majority(values: list[Any], tie: Any) -> Any:
+    from collections import Counter
+
+    top = Counter(values).most_common()
+    return top[0][0] if top and (len(top) == 1 or top[0][1] > top[1][1]) else tie
+
+
+def scene_vote(candidate: dict[str, Any], note: str, call_fn: Callable[..., Any], model: str,
+               votes: int = SCENE_VOTES) -> dict[str, Any]:
+    """장면 판정 다수결. 먼저 2번 묻고 종류·장면 판정이 같으면 끝, 다르면 3번째로 가른다(votes=1이면 한 번만).
+    셋 다 다르면 장면은 '판단불가', 종류는 첫 판정. 결과는 다수 판정과 같은 응답의 설명(desc 등)을 쓴다."""
+    if votes <= 1:
+        return scene_check(candidate, note, call_fn, model)
+    runs = _parallel(lambda _: scene_check(candidate, note, call_fn, model), [0, 1], 2)  # 처음 두 번은 동시에
+    if not runs[0].get("ok") and runs[1].get("ok"):
+        runs.reverse()
+    if not runs[0].get("ok"):
+        return dict(runs[0], cost_usd=sum(r.get("cost_usd") or 0.0 for r in runs))
+    same = lambda a, b: (a.get("kind"), a.get("scene_match")) == (b.get("kind"), b.get("scene_match"))  # noqa: E731
+    if not (runs[1].get("ok") and same(runs[0], runs[1])) and votes >= 3:
+        runs.append(scene_check(candidate, note, call_fn, model))
+    ok = [r for r in runs if r.get("ok")]
+    kind = _majority([r.get("kind") for r in ok], ok[0].get("kind"))
+    match = _majority([r.get("scene_match") for r in ok], "판단불가")
+    pick = next((r for r in ok if r.get("kind") == kind and r.get("scene_match") == match), None) \
+        or next((r for r in ok if r.get("scene_match") == match), ok[0])
+    out = dict(pick, kind=kind, scene_match=match, cost_usd=sum(r.get("cost_usd") or 0.0 for r in runs))
+    if len(ok) > 1:
+        out["votes"] = [(r.get("kind"), r.get("scene_match")) for r in ok]
+    return out
 
 
 def text_has_name(text: str, main: str, accounts: Accounts) -> bool:
@@ -232,6 +267,8 @@ WM_SYSTEM = """너는 사진 재가공 검사자다. 원본 방송 화면·사�
    - 썸네일 문구: 요약·낚시성 문장("~한 이유", "~의 정체", "~가 꺼낸 속마음"), 아주 크고 굵은 글씨, 노랑·흰색 강조,
      화면 밖 검은 여백이나 위·아래 띠에 따로 붙거나 화면의 큰 부분을 덮음. 크기가 1/5 정도여도 이런 문구면 있음.
    - 방송 자막은 아니다: 출연자가 한 말·상황 설명을 영상 화면 안 아래쪽에 작게, 프로그램 글꼴로 넣은 것.
+   - 연예인 본인 SNS 스토리 글자도 아니다: 스토리 화면에 작게 적힌 짧은 말·계정 태그(@아이디)·이모지(예: "아름다운 @skuukzky 🫶").
+     이건 found(워터마크)도 아니다. 사진 출처가 본인 계정이라 그대로 쓴다 (2026-12-29 사용자 결정)
 found/overlay: 있음/없음, where: 위치, text: 읽히는 글자(못 읽으면 빈 문자열)
 edge: 워터마크·문구가 모두 한쪽 가장자리 띠(사진 폭·높이의 1/5 안)에만 있으면 그 방향 — 위/아래/왼쪽/오른쪽/왼쪽위/오른쪽위/왼쪽아래/오른쪽아래.
   가운데·인물 위에 있거나 여러 곳에 흩어져 있으면 가운데. 둘 다 없으면 없음
@@ -389,9 +426,11 @@ def _parallel(fn: Callable[[Any], Any], items: list[Any], workers: int) -> list[
 
 def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue: dict[str, Any], accounts: Accounts,
                       call_fn: Callable[..., Any], model: str, cache: dict[str, Any] | None = None,
-                      workers: int = WORKERS, person_photos: bool = False) -> tuple[list[dict[str, Any]], float]:
+                      workers: int = WORKERS, person_photos: bool = False,
+                      votes: int | None = None) -> tuple[list[dict[str, Any]], float]:
     """cache: 같은 사진·같은 질문의 모델 판정을 다시 부르지 않도록 (추가 검색 회차마다 전체 재검수할 때).
-    workers: 모델을 동시에 부르는 수."""
+    workers: 모델을 동시에 부르는 수. votes: 장면 판정 다수결 횟수(기본 SCENE_VOTES)."""
+    votes = SCENE_VOTES if votes is None else votes
     main = (issue.get("headline_people") or issue.get("people") or [""])[0]
     issue_names = list(dict.fromkeys([*(issue.get("headline_people") or []), *(issue.get("people") or [])])) or [main]
     program = (issue.get("works") or [None])[0]
@@ -408,7 +447,7 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
 
     def run_scene(item: tuple[str, dict[str, Any]]) -> tuple[str, dict[str, Any]]:
         key, c = item
-        return key, scene_check(c, note_for(c, notes, main, program, issue), call_fn, model)
+        return key, scene_vote(c, note_for(c, notes, main, program, issue), call_fn, model, votes)
 
     for key, res in _parallel(run_scene, todo, workers):
         cost += res.get("cost_usd") or 0.0
@@ -424,7 +463,7 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
             grade, reasons, scene = "F", [person[1]], {}
         else:
             key = f"scene|{model}|{PROMPT_VERSION}|{c.get('sha256') or c['file']}|{note}"
-            scene = cache.get(key) or scene_check(c, note, call_fn, model)
+            scene = cache.get(key) or scene_vote(c, note, call_fn, model, votes)
             if not scene.get("ok"):
                 cache.pop(key, None)
             if person[0] == "unknown" and text_has_name(scene.get("visible_text") or "", main, accounts):
