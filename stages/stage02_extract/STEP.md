@@ -84,7 +84,7 @@ stages/stage02_extract/
 > - [x] Step 0. 설계 변경 기록·STEP 작성 — `docs(stage02): Claude Code 호출로 설계 변경·STEP 작성`
 > - [x] Step 1. `claude -p` 호출 모듈 — `feat(stage02): Step 1 claude -p 호출 모듈·llm 설정`
 > - [x] Step 2. 항목 추출 로직 — `feat(stage02): Step 2 배치 추출·검증·캐시`
-> - [ ] Step 3. `run.py` CLI + 리포트 — `feat(stage02): Step 3 run CLI·extract_report`
+> - [x] Step 3. `run.py` CLI + 리포트 — `feat(stage02): Step 3 run CLI·extract_report`
 > - [ ] Step 4. 모델 비교 스모크 (Haiku 5.5 vs Opus 5.5) — `test(stage02): Step 4 모델 비교 스모크`
 
 ### Step 0. 설계 변경 기록·STEP 작성
@@ -133,10 +133,10 @@ stages/stage02_extract/
   - `--model`을 지정하면 출력 파일명에 모델명을 붙임 (`extracted.claude-haiku-5-5.jsonl`)
   - 배치별 입력·응답 원문 `out/{date}/llm/extract/{model}/batch_NNN.json` 저장
   - 리포트: 모델, 항목 수, 배치 수, 성공/오류 수, 캐시 적중, 입력·출력 토큰 합, 비용 합, 소요시간
-  - 종료 코드: 0 = 정상(일부 오류 포함), 2 = 입력 없음·CLI 없음 등 치명적
+  - 종료 코드: 0 = 정상(일부 오류 포함), 2 = 입력 없음·CLI 없음·전 항목 실패(미로그인 등) 치명적
 - **검증**: `python -m pytest stages/stage02_extract/tests -q`
 - **완료 조건**:
-  - [ ] 가짜 LLM으로 CLI 실행 시 출력 파일·리포트 스키마 확인 테스트 통과
+  - [x] 가짜 LLM으로 CLI 실행 시 출력 파일·리포트 스키마 확인 테스트 통과
 - **커밋**: `feat(stage02): Step 3 run CLI·extract_report`
 
 ### Step 4. 모델 비교 스모크 (Haiku 5.5 vs Opus 5.5)
@@ -157,6 +157,8 @@ stages/stage02_extract/
 ---
 
 ## 4. 실측 기록
+
+- (2026-12-29 Step 3) `run.py --limit 3` 실제 실행: Haiku 5.5 배치 1회(3건) 13.0초, $0.0036, 캐시 생성 17k 토큰.
 
 - (2026-12-29 Step 1) `call_claude()`로 실제 호출 성공: 자동 탐색 경로 `%APPDATA%\npm\node_modules\@anthropic-ai\claude-code\bin\claude.exe`, Haiku 5.5 단건 1.4초.
 
