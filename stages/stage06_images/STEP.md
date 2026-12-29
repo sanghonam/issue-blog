@@ -85,7 +85,12 @@
 - **파일**: `stages/stage05_render/writer.py`, `stages/stage05_render/run.py`, 테스트
 - **구현 내용**: 입력에 `photos: [{no, desc, kind, caption}]`, 대표 사진 고정. 스키마 `sections[{photo_no, lines}]`. `image_slot`에 file·credit·desc가 채워진 채로 조립. B-11 검사(없는 번호·중복)
 - **완료 조건**:
+  - [x] Writer 입력에 사진 목록(1번 = 대표 고정), 스키마 `sections[{photo_no, image_note, lines}]`, 같은 장면 연달아 쓰지 않기 지시 (writer-v3)
+  - [x] 조립: 사진 번호 → `image_slot`에 file·credit·desc, 없는 번호·중복·대표 재사용은 사진 없이 글만 남기고 `photos.issues`에 기록(B-11)
+  - [x] 미리보기 .md에 실제 사진(상대 경로)과 출처 표시, `--no-photos`로 예전 방식
+  - [x] `python -m pytest -q` 227 passed
   - [ ] 이효리 편을 처음부터(추출 → 대표 → 글) 다시 만들어 미리보기 확인
+> 대기: 코드까지 완료. 실제 실행(Opus 호출)은 다음 STEP 4에서 사용자 확인 후
 - **커밋**: `feat(stage05): Writer가 확보한 사진 번호로 배치`
 
 ### Step 4. 선택·가공·배치

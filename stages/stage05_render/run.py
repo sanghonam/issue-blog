@@ -30,7 +30,7 @@ from common.config import KST, load_config, resolve_date  # noqa: E402
 from common.jsonl import read_jsonl, write_json  # noqa: E402
 from common.llm import call_claude, find_claude_bin  # noqa: E402
 from stages.stage05_render.material import backfill_news_bodies, build_material, index_by_url  # noqa: E402
-from stages.stage05_render.writer import build_system_prompt, render_markdown, write_post  # noqa: E402
+from stages.stage05_render.writer import build_system_prompt, photos_from_extract, render_markdown, write_post  # noqa: E402
 
 FetchFn = Callable[[str, str], Any]
 
@@ -42,6 +42,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--effort", default=None, help="기본: settings.llm.effort")
     p.add_argument("--only", action="append", default=None, help="이 이슈 id만 (여러 번 가능)")
     p.add_argument("--no-backfill", action="store_true", help="뉴스 본문 보강(기사 페이지 요청) 생략")
+    p.add_argument("--no-photos", action="store_true", help="Stage 6 사진 목록 없이(이미지 자리 메모 방식)")
     p.add_argument("--sources", default=None)
     p.add_argument("--out-dir", default=None)
     p.add_argument("--cache-dir", default=None)
@@ -114,6 +115,9 @@ def run_render(config: Any, args: argparse.Namespace, call_fn: Callable[..., Any
     total_cost = 0.0
     for issue in selected:
         material = build_material(issue, raws, extracted)
+        photos_path = out_dir / "images" / f"{issue['id']}_photos.json"  # Stage 6 이미지 먼저(2026-12-29)
+        if not args.no_photos and photos_path.is_file():
+            material["photos"] = photos_from_extract(json.loads(photos_path.read_text(encoding="utf-8")))
         draft, info = write_post(material, bound, model=model, effort=effort, date=date_iso, system_prompt=system)
         total_cost += info["cost_usd"]
         write_json(raw_dir / f"{issue['id']}.json", {"material": material, **info})
@@ -122,7 +126,7 @@ def run_render(config: Any, args: argparse.Namespace, call_fn: Callable[..., Any
                "error": info["error"], "cost_usd": info["cost_usd"], "sec": round(info["duration_ms"] / 1000, 1)}
         if draft is not None:
             write_json(drafts_dir / f"{name}.json", draft)
-            (drafts_dir / f"{name}.md").write_text(render_markdown(draft), encoding="utf-8")
+            (drafts_dir / f"{name}.md").write_text(render_markdown(draft, drafts_dir), encoding="utf-8")
             row.update(title=draft["title"], stats=draft["stats"], file=f"{drafts_dir.name}/{name}.md")
             print(f"  {name}: {draft['title']} ({draft['stats']['chars_no_space']}자, {row['sec']}s)")
         else:

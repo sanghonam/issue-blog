@@ -122,3 +122,28 @@ def test_image_note_wrapper_is_stripped():
                sections=[{"image_note": "[이미지:손 장면]", "lines": ["a"]}])
     d = wr.assemble_draft(out, MATERIAL, date=DATE, model="m")
     assert d["blocks"][0]["note"] == "대표 — 이효리" and d["blocks"][3]["note"] == "손 장면"
+
+
+def test_photos_placed_by_number():
+    from stages.stage05_render.writer import assemble_draft, photos_from_extract, render_markdown
+
+    doc = {"main": {"n": 5}, "candidates": [
+        {"n": 2, "sha256": "a", "file": "C:/img/a.jpg", "site": "x.com", "review": {"grade": "P", "kind": "방송화면", "desc": "울먹임"}},
+        {"n": 3, "sha256": "b", "file": "C:/img/b.jpg", "credit": "사진=쿠팡플레이", "review": {"grade": "F"}},
+        {"n": 5, "sha256": "c", "file": "C:/img/c.jpg", "site": "mk.co.kr", "review": {"grade": "P", "desc": "눈물"}},
+        {"n": 7, "sha256": "d", "file": "C:/img/d.jpg", "site": "y.com", "review": {"grade": "P", "desc": "손톱"}}]}
+    photos = photos_from_extract(doc)
+    assert [(p["no"], p["n"]) for p in photos] == [(1, 5), (2, 2), (3, 7)]  # 1번 = 대표, 탈락 제외
+    data = {"title_candidates": [{"text": "제목", "type": "T8", "hidden_answer": ""}], "label": "L",
+            "main_image_note": "대표", "intro_lines": ["도입"], "outro_lines": ["끝"], "tags": ["이효리"],
+            "sections": [{"photo_no": 3, "image_note": "손톱", "lines": ["가"]},
+                         {"photo_no": 3, "image_note": "중복", "lines": ["나"]},   # 중복 → 사진 없이 글만
+                         {"photo_no": 1, "image_note": "대표 재사용", "lines": ["다"]},
+                         {"photo_no": 0, "image_note": "", "lines": ["라"]}]}
+    d = assemble_draft(data, {"photos": photos, "references": {}}, date="2026-12-29", model="m")
+    slots = [b for b in d["blocks"] if b["type"] == "image_slot"]
+    assert [s.get("photo_no") for s in slots] == [1, 3] and slots[0]["main"] and slots[0]["credit"] == "사진=mk.co.kr"
+    assert d["photos"]["used"] == [1, 3] and d["photos"]["unused"] == [2] and len(d["photos"]["issues"]) == 2
+    assert sum(b["type"] == "paragraph" for b in d["blocks"]) == 6  # 글은 모두 남음
+    md = render_markdown(d, "C:/img/drafts")
+    assert "![대표](../c.jpg)" in md and "사진 2/3장 사용" in md

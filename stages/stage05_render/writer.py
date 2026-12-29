@@ -4,17 +4,20 @@
 설계: docs/DESIGN.md §5 Stage 5 · 제목 docs/TITLE_RULES.md · 본문 docs/BODY_RULES.md
 
 - 시스템 프롬프트: 고정 지시 + TITLE_RULES.md·BODY_RULES.md 전문 (파일에서 읽음 → 규칙 문서가 곧 프롬프트)
-- user 메시지: 재료 JSON (이슈 정보·원문 발췌·따옴표 발언·key_facts)
+- user 메시지: 재료 JSON (이슈 정보·원문 발췌·따옴표 발언·key_facts) + 확보한 사진 목록(Stage 6, 2026-12-29 이미지 먼저)
+  → Writer는 블록마다 사진 번호를 고르고 그 사진에 맞는 문단을 쓴다. 1번 = 대표 사진(고정)
 - LLM 출력(스키마 강제) → 코드가 블록 순서대로 조립 → 미리보기 .md 렌더
 """
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 from typing import Any, Callable
 
-PROMPT_VERSION = "writer-v2"
+PROMPT_VERSION = "writer-v3"
+MAX_BODY_PHOTOS = 9  # 사진 목표 10장 = 대표 1 + 본문 9 (BODY_RULES §4)
 ROOT = Path(__file__).resolve().parents[2]
 RULE_FILES = ("docs/TITLE_RULES.md", "docs/BODY_RULES.md")
 TITLE_TYPES = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8"]
@@ -28,7 +31,11 @@ BASE_INSTRUCTIONS = """너는 네이버 연예 블로그 글을 쓰는 작가다
 3. 원문 문장을 순서대로 바꿔 쓰지 않는다. 사실을 장면 순서로 다시 구성해 내 글로 쓴다.
 4. 한쪽 주장은 "~라고 주장했습니다" / "~라고 밝혔습니다"로 쓰고, 누가 옳은지 판단하지 않는다.
 5. 인물을 비난하거나 추측하지 않는다. 1인칭 한마디는 글쓴이의 가벼운 반응만 쓴다.
-6. 이미지는 넣지 않는다. 대신 각 전개 블록에 필요한 장면/사진 설명(image_note)만 쓴다.
+6. 사진: 재료에 '사진 목록'이 있으면 각 전개 블록에 photo_no(사진 번호)를 하나 고르고, 그 사진에 보이는 장면에 맞는 문단을 쓴다.
+   - 1번은 대표 사진이라 전개 블록에 쓰지 않는다. 같은 번호를 두 번 쓰지 않는다
+   - 설명이 비슷한 사진(같은 장면)은 연달아 쓰지 말고, 둘 중 하나만 쓰거나 떨어뜨려 쓴다
+   - 전개 블록 수 = 쓸 사진 수(최대 9). 사진이 모자라면 photo_no 0인 블록(사진 없이 글만)을 1~2개 더해도 된다
+   - image_note에는 고른 사진을 한 줄로 적는다. 사진 목록이 없으면 photo_no 0, image_note에 필요한 장면 설명
 7. 인사말, 블로그 소개, 공감·댓글·구독 부탁을 쓰지 않는다. 출처 줄은 코드가 붙이므로 쓰지 않는다.
 8. 제목은 이 이슈를 모르는 사람이 제목만 보고 누가·어디서·무엇을 했는지 알 수 있어야 한다(제목 규칙 §1-1). 방송·작품 이슈는 프로그램·작품 이름을 넣는다.
 
@@ -36,9 +43,9 @@ BASE_INSTRUCTIONS = """너는 네이버 연예 블로그 글을 쓰는 작가다
 - title_candidates: 정확히 4개. 제목 규칙 §4 표의 1순위·2순위 타입 1개씩, T2 1개(조건이 안 되면 다른 타입), 자유 1개. tone이 heavy이면 4개 모두 T8.
   - type: T1~T8, hidden_answer: T2일 때 제목이 숨긴 답(본문에 있는 사실), 아니면 빈 문자열
 - label: 머리 인용구 1줄 (본문 규칙 §2-②의 틀)
-- main_image_note: 대표 이미지 자리 설명
+- main_image_note: 대표 이미지 설명(사진 목록이 있으면 1번 사진 한 줄)
 - intro_lines: 도입 1문단. 한 줄 12~20자로 끊은 줄 목록
-- sections: 전개 블록 8~12개. 각 블록 = image_note 1개 + lines(한 줄 12~20자, 3~5줄)
+- sections: 전개 블록(사진 목록이 있으면 사진 수만큼, 없으면 8~12개). 각 블록 = photo_no + image_note + lines(한 줄 12~20자, 3~5줄)
 - outro_lines: 마무리 2~3문장을 줄로 끊은 목록
 - tags: 2~5개, 인물명·프로그램명 포함, # 없이"""
 
@@ -66,8 +73,8 @@ WRITER_SCHEMA: dict[str, Any] = {
             "type": "array",
             "items": {
                 "type": "object",
-                "properties": {"image_note": {"type": "string"}, "lines": LINES},
-                "required": ["image_note", "lines"],
+                "properties": {"photo_no": {"type": "integer"}, "image_note": {"type": "string"}, "lines": LINES},
+                "required": ["photo_no", "image_note", "lines"],
                 "additionalProperties": False,
             },
         },
@@ -99,6 +106,11 @@ def build_user_message(material: dict[str, Any], post_date: str) -> str:
                                               "headline_people", "people", "groups", "works", "time_range")},
         "핵심 사실": material.get("key_facts") or [],
         "따옴표 발언": [q["text"] for q in material.get("quotes") or []],
+        "사진 목록": [
+            {"번호": p["no"], "종류": p.get("kind"), "설명": p.get("desc"), "사진 속 글자": p.get("visible_text") or "",
+             "기사 사진 설명": p.get("caption") or "", **({"대표": True} if p["no"] == 1 else {})}
+            for p in material.get("photos") or []
+        ],
         "원문 발췌": [
             {"번호": e["n"], "종류": "뉴스" if e["type"] == "news" else "블로그", "출처": e["source"],
              "제목": e["title"], "시각": e["published_at"], "본문": e["text"]}
@@ -127,8 +139,33 @@ def _clean_lines(lines: Any) -> list[str]:
     return [" ".join(str(x).split()) for x in (lines or []) if isinstance(x, str) and x.strip()]
 
 
+def photo_fields(p: dict[str, Any]) -> dict[str, Any]:
+    return {"photo_no": p["no"], "photo_n": p.get("n"), "file": p.get("file"), "credit": p.get("credit"),
+            "sha256": p.get("sha256"), "desc": p.get("desc")}
+
+
+def photos_from_extract(doc: dict[str, Any]) -> list[dict[str, Any]]:
+    """Stage 6 `{issue}_photos.json` → Writer 사진 목록. 1번 = 대표 사진, 나머지는 통과 사진(후보 번호 순)."""
+    passed = [c for c in doc.get("candidates") or [] if (c.get("review") or {}).get("grade") == "P"]
+    main_n = (doc.get("main") or {}).get("n")
+    passed.sort(key=lambda c: c.get("n") != main_n)
+    out = []
+    for k, c in enumerate(passed, start=1):
+        rv = c.get("review") or {}
+        out.append({"no": k, "n": c.get("n"), "sha256": c.get("sha256"), "file": c.get("file"),
+                    "credit": c.get("credit") or f"사진={c.get('site')}", "kind": rv.get("kind"), "desc": rv.get("desc"),
+                    "visible_text": rv.get("visible_text"), "caption": c.get("caption")})
+    return out
+
+
 def assemble_draft(data: dict[str, Any], material: dict[str, Any], *, date: str, model: str | None) -> dict[str, Any]:
-    """LLM 출력 → 블록 목록 (대표 이미지 → 인용구 → 도입 → [이미지+문단]×N → 마무리 → 출처 → 태그)."""
+    """LLM 출력 → 블록 목록 (대표 이미지 → 인용구 → 도입 → [이미지+문단]×N → 마무리 → 출처 → 태그).
+
+    사진 목록이 있으면 image_slot에 사진(file·credit)을 채운다. 없는 번호·중복·대표 재사용은 사진 없이 두고 photo_issues에 남긴다.
+    """
+    photos = {p["no"]: p for p in material.get("photos") or []}
+    used: set[int] = set()
+    issues: list[str] = []
     candidates = [
         {"text": " ".join(str(c.get("text", "")).split()), "type": c.get("type"), "hidden_answer": c.get("hidden_answer") or "",
          "score": None, "rejected": None}
@@ -136,6 +173,9 @@ def assemble_draft(data: dict[str, Any], material: dict[str, Any], *, date: str,
     ]
     label = " ".join(str(data.get("label") or "").split())
     blocks: list[dict[str, Any]] = [{"type": "image_slot", "note": _clean_note(data.get("main_image_note")) or "대표 이미지", "main": True}]
+    if 1 in photos:
+        blocks[0].update(photo_fields(photos[1]))
+        used.add(1)
     if label:
         blocks.append({"type": "quote", "text": label})
     intro = _clean_lines(data.get("intro_lines"))
@@ -144,7 +184,18 @@ def assemble_draft(data: dict[str, Any], material: dict[str, Any], *, date: str,
     for sec in data.get("sections") or []:
         if not isinstance(sec, dict):
             continue
-        blocks.append({"type": "image_slot", "note": _clean_note(sec.get("image_note"))})
+        slot = {"type": "image_slot", "note": _clean_note(sec.get("image_note"))}
+        no = sec.get("photo_no")
+        if photos:
+            if isinstance(no, int) and no in photos and no not in used:
+                slot.update(photo_fields(photos[no]))
+                used.add(no)
+            else:
+                if isinstance(no, int) and no != 0:
+                    issues.append(f"사진 {no}번: " + ("이미 씀" if no in used else "목록에 없음"))
+                slot = None  # 사진 없는 블록은 글만
+        if slot:
+            blocks.append(slot)
         lines = _clean_lines(sec.get("lines"))
         if lines:
             blocks.append({"type": "paragraph", "role": "body", "lines": lines})
@@ -169,6 +220,8 @@ def assemble_draft(data: dict[str, Any], material: dict[str, Any], *, date: str,
         "tags": tags[:5],
         "model": model,
         "prompt_version": PROMPT_VERSION,
+        "photos": {"given": len(photos), "used": sorted(used), "unused": sorted(set(photos) - used), "issues": issues}
+        if photos else None,
     }
 
 
@@ -187,19 +240,28 @@ def body_stats(draft: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def render_markdown(draft: dict[str, Any]) -> str:
+def render_markdown(draft: dict[str, Any], base_dir: str | Path | None = None) -> str:
+    """base_dir: 미리보기 .md가 놓일 폴더 — 사진 경로를 그 기준 상대 경로로."""
     out = [f"# {draft['title']}", ""]
     out.append(f"> 초안 · {draft['date']} · {draft['issue_id']} · 모델 {draft.get('model')} · 제목 검사 전(임시 제목 = 1번 후보)")
     st = draft.get("stats") or body_stats(draft)
     out.append(f"> 글자 {st['chars_no_space']}자(공백 제외) · 줄 {st['lines']} · 최대 줄 {st['max_line']}자 · "
                f"이미지 자리 {st['image_slots']} · 전개 {st['sections']}블록 · 따옴표 줄 {int(st['quote_line_ratio'] * 100)}%")
+    ph = draft.get("photos")
+    if ph:
+        out.append(f"> 사진 {len(ph['used'])}/{ph['given']}장 사용" + (f" · 안 쓴 사진 {ph['unused']}" if ph["unused"] else "")
+                   + (f" · ⚠ {'; '.join(ph['issues'])}" if ph["issues"] else ""))
     out += ["", "**제목 후보**", ""]
     for k, c in enumerate(draft["title_candidates"], start=1):
         extra = f" — 숨긴 답: {c['hidden_answer']}" if c.get("hidden_answer") else ""
         out.append(f"{k}. [{c['type']}] {c['text']} ({len(c['text'])}자){extra}")
     out += ["", "---", ""]
     for b in draft["blocks"]:
-        if b["type"] == "image_slot":
+        if b["type"] == "image_slot" and b.get("file"):
+            rel = Path(os.path.relpath(b["file"], base_dir)).as_posix() if base_dir else b["file"]
+            out.append(f"![{b['note']}]({rel.replace(' ', '%20')})")
+            out.append(f"*{b.get('credit')} · 사진 {b.get('photo_no')}*" + (" ← 대표" if b.get("main") else ""))
+        elif b["type"] == "image_slot":
             out.append(f"[이미지: {b['note']}]" + (" ← 대표" if b.get("main") else ""))
         elif b["type"] == "quote":
             out.append(f"> {b['text']}")
