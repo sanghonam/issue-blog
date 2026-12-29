@@ -77,5 +77,5 @@ def test_rounds_until_target(tmp_path):
     # 1회차 3장 → 목표 5장 미달 → 2회차(출처 페이지 수 늘림)에서 채우고 멈춤
     assert [r["round"] for r in doc["rounds"]] == [1, 2] and calls == [se.PER_QUERY, 8]
     assert doc["rounds"][0]["passed"] < 5 <= doc["passed"] and doc["warning"] is None
-    assert next(c["note"] for c in doc["candidates"] if "과거 손가락" in c["query"]) == "이효리가 과거 손가락 사고 고백"
+    assert next(c["note"] for c in doc["candidates"] if "방송 눈물" in c["query"]) == "방송에서 눈물을 보임"
     assert (out / "images" / "i04_passed.jpg").is_file()
