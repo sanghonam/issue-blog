@@ -35,7 +35,22 @@
   - [x] 마지막 쪽에서 다음 파라미터가 None, 주제별 보기·TOP 응답 둘 다 파싱
 - **커밋**: `feat(stage08): Step 1 홈피드·주제별 보기 응답 파서`
 
-### Step 2. 글 본문 파서 (SE ONE)
+### Step 2. 반복 수집기
+- **목표**: 한 번 실행에 홈피드(비로그인 N세션 + 로그인 1세션) + 주제별 보기 + 새 글 본문·블로그 정보를 모아 `data/homefeed/`에 쌓는다.
+- **파일**: `stages/stage08_homefeed/collect.py`, `stages/stage08_homefeed/ego_feed.mjs`, `tests/test_collect.py`
+- **구현 내용**:
+  - 비로그인 홈피드는 HTTP로, 로그인 홈피드는 ego-browser(`ego_feed.mjs`, 사용자의 ego lite 프로필)로. 로그인이 안 돼 있으면 비로그인만 기록하고 넘어간다
+  - 요청 간격: 같은 호스트 1.5초 이상 + 무작위. 실패는 소스 단위로 격리해 `round_report`에 남긴다
+  - 글 본문·블로그 정보는 캐시(이미 받은 건 다시 받지 않음, 블로그 정보는 하루 1번)
+  - `--loop N --interval 60`: N번 반복(분 간격)
+> 순서 변경(2026-12-30): 수집은 오래 쌓을수록 좋아서 본문 파서보다 먼저 만들어 돌린다. 수집기는 HTML 원본만 저장하므로 파서와 독립.
+- **검증**: `python -m pytest stages/stage08_homefeed -q` + 스모크 `python stages/stage08_homefeed/collect.py --sessions 1 --section-pages 2 --no-login` → `data/homefeed/rounds/{회차}/report.json` 생성
+- **완료 조건**:
+  - [x] 가짜 HTTP로 한 회차를 돌려 스냅샷·주제별 보기·본문 저장, 실패 격리 확인
+  - [x] 실제 스모크 1회 통과 (2026-12-30 01:54 회차: 홈피드 1세션 10쪽·카드 153, 주제별 보기 87, 글 150·블로그 96, 실패 0, 12분)
+- **커밋**: `feat(stage08): Step 2 홈판 반복 수집기`
+
+### Step 3. 글 본문 파서 (SE ONE)
 - **목표**: 글 HTML 하나에서 분석 지표를 뽑는다(텍스트만, 이미지 파일은 받지 않음).
 - **파일**: `stages/stage08_homefeed/post.py`, `tests/test_post.py`, `tests/fixtures/post_*.html`
 - **구현 내용**:
@@ -49,21 +64,7 @@
 - **완료 조건**:
   - [ ] fixture 글에서 컴포넌트·사진·스티커·구분선·소제목·꾸밈 위치가 기대값과 같다
   - [ ] 대표 사진 비율·캡션·출처 표기·내부 링크 판정이 맞다
-- **커밋**: `feat(stage08): Step 2 글 본문 파서`
-
-### Step 3. 반복 수집기
-- **목표**: 한 번 실행에 홈피드(비로그인 N세션 + 로그인 1세션) + 주제별 보기 + 새 글 본문·블로그 정보를 모아 `data/homefeed/`에 쌓는다.
-- **파일**: `stages/stage08_homefeed/collect.py`, `stages/stage08_homefeed/ego_feed.mjs`, `tests/test_collect.py`
-- **구현 내용**:
-  - 비로그인 홈피드는 HTTP로, 로그인 홈피드는 ego-browser(`ego_feed.mjs`, 사용자의 ego lite 프로필)로. 로그인이 안 돼 있으면 비로그인만 기록하고 넘어간다
-  - 요청 간격: 같은 호스트 1.5초 이상 + 무작위. 실패는 소스 단위로 격리해 `round_report`에 남긴다
-  - 글 본문·블로그 정보는 캐시(이미 받은 건 다시 받지 않음, 블로그 정보는 하루 1번)
-  - `--loop N --interval 60`: N번 반복(분 간격)
-- **검증**: `python -m pytest stages/stage08_homefeed -q` + 스모크 `python stages/stage08_homefeed/collect.py --sessions 1 --section-pages 2 --no-login` → `data/homefeed/rounds.jsonl`에 1줄
-- **완료 조건**:
-  - [ ] 가짜 HTTP로 한 회차를 돌려 스냅샷·주제별 보기·본문 저장, 실패 격리 확인
-  - [ ] 실제 스모크 1회 통과
-- **커밋**: `feat(stage08): Step 3 홈판 반복 수집기`
+- **커밋**: `feat(stage08): Step 3 글 본문 파서`
 
 ### Step 4. 분석 집계
 - **목표**: 쌓인 원자료로 보고서 표를 만든다.
