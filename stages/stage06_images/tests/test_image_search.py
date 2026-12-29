@@ -65,6 +65,13 @@ def test_main_registers_and_makes_sheet(tmp_path):
     thumb = _jpg(tmp_path / "t.jpg", (200, 150))
     small = _jpg(tmp_path / "s.jpg", (300, 200))
 
+    art = _jpg(tmp_path / "art.jpg", (900, 700), "r")
+
+    def fake_article(issue, work_dir):
+        return [{"page_url": "https://n.news.naver.com/article/312/1", "site": "텐아시아", "title": "t",
+                 "images": [{"file": art, "src": "https://imgnews/1.jpg", "caption": "이효리가 눈물을 쏟았다./사진제공=쿠팡플레이",
+                             "credit": "사진=쿠팡플레이"}]}]
+
     def fake(plan_path):
         plan = json.loads(Path(plan_path).read_text(encoding="utf-8"))
         raw = {"queries": [{"slot": 0, "q": plan["queries"][0]["q"], "error": None, "pages": [
@@ -76,11 +83,26 @@ def test_main_registers_and_makes_sheet(tmp_path):
         return 0, "ok"
 
     code = se.main(["--date", "2026-12-29", "--only", "i04", "--out-dir", str(tmp_path / "out"),
-                    "--images-dir", str(tmp_path / "img")], script_fn=fake)
+                    "--images-dir", str(tmp_path / "img")], script_fn=fake, article_fn=fake_article)
     assert code == 0
     doc = json.loads((out / "images" / "i04_search.json").read_text(encoding="utf-8"))
-    assert len(doc["candidates"]) == 1 and doc["candidates"][0]["site"] == "newsen.com"  # 400px 미만 제외
-    assert doc["candidates"][0]["file"].startswith(str(tmp_path / "img" / "files").replace("\\", "/"))  # 고른 사진만 보관
+    first, google = doc["candidates"]  # 원문 기사 사진이 맨 앞, 400px 미만 제외
+    assert first["origin"] == "article" and first["slot"] == "article" and "이효리" in first["caption"]
+    assert google["origin"] == "google" and google["site"] == "newsen.com"
+    assert google["file"].startswith(str(tmp_path / "img" / "files").replace("\\", "/"))  # 고른 사진만 보관
     assert (out / "images" / "i04_sheet.jpg").is_file()
-    row = next(iter(ImageStore(tmp_path / "img").images.values()))
-    assert row["credit"] == "사진=newsen.com" and not row["official"]
+    credits = sorted(r["credit"] for r in ImageStore(tmp_path / "img").images.values())
+    assert credits == ["사진=newsen.com", "사진=쿠팡플레이"]
+
+
+def test_parse_naver_article_photos():
+    from stages.stage06_images.article_photos import credit_of, parse_photos
+
+    page = ('<div>[텐아시아]<span class="end_photo_org"><span><span><img alt="" width="647" '
+            'src="https://imgnews.pstatic.net/image/312/a_001.jpg?type=w647"/></span></span>'
+            '<em class="img_desc">이효리가 손가락 사고를 언급하며 눈물을 쏟았다./사진제공=쿠팡플레이</em></span><br/></div>')
+    ph = parse_photos(page)
+    assert ph == [{"src": "https://imgnews.pstatic.net/image/312/a_001.jpg",
+                   "caption": "이효리가 손가락 사고를 언급하며 눈물을 쏟았다./사진제공=쿠팡플레이"}]
+    assert credit_of(ph[0]["caption"], "텐아시아") == "사진=쿠팡플레이"
+    assert credit_of("이효리", "텐아시아") == "사진=텐아시아"

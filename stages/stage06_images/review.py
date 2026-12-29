@@ -26,7 +26,7 @@ if str(ROOT) not in sys.path:
 
 from stages.stage06_images.store import Accounts, ImageStore, load_accounts, norm_name  # noqa: E402
 
-PROMPT_VERSION = "image-review-v2"
+PROMPT_VERSION = "image-review-v3"
 KINDS = ["방송화면", "현장사진", "포스터", "화보", "셀카", "카드뉴스", "콜라주", "기타"]
 SCENE = ["맞음", "일부", "아님", "판단불가"]
 REJECT_KINDS = {"카드뉴스", "콜라주", "포스터"}
@@ -86,6 +86,8 @@ def note_for(candidate: dict[str, Any], notes: list[str], main: str, program: st
     slot = candidate.get("slot")
     if slot == "program":
         return f"'{program or '프로그램'}'의 포스터·로고 등 프로그램 대표 이미지"
+    if slot == "article":
+        return "원문 기사에 실린 사진"
     if slot == 0:
         return f"대표 이미지: {main}이(가) 잘 보이는 사진(1~2명)"
     try:
@@ -106,6 +108,44 @@ def scene_check(candidate: dict[str, Any], note: str, call_fn: Callable[..., Any
 def text_has_name(text: str, main: str, accounts: Accounts) -> bool:
     t = norm_name(text or "")
     return bool(t) and any(norm_name(n) in t for n in names_of(main, accounts))
+
+
+REF_SYSTEM = """너는 연예 블로그 사진 검수자다. 첫 사진은 확인할 후보, 나머지는 같은 인물이라고 확인된 기준 사진이다.
+얼굴로 같은 사람인지 판별하지 않는다. 대신 **같은 장면(같은 방송 녹화·같은 촬영)인지**만 본다:
+같은 옷·액세서리, 같은 머리 모양, 같은 세트·배경·조명, 같은 자막 글씨체·로고 위치.
+- same_scene: 같음(기준 사진 중 **하나라도** 옷·머리·배경이 일치) / 다름(모든 기준 사진과 옷이나 머리가 분명히 다름) / 판단불가
+- target: 같음이면 후보 사진에서 기준 사진과 같은 차림의 사람이 몇 번째인지(왼쪽부터 1), 아니면 0
+- reason: 근거 한 줄(예: "흰 재킷·웨이브 머리·어두운 세트 동일")"""
+REF_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {"same_scene": {"type": "string", "enum": ["같음", "다름", "판단불가"]},
+                   "target": {"type": "integer"}, "reason": {"type": "string"}},
+    "required": ["same_scene", "target", "reason"],
+    "additionalProperties": False,
+}
+MAX_REFS = 3
+MAX_RATIO = 2.0  # 세로/가로 또는 가로/세로가 이보다 크면 여러 컷을 이어 붙인 이미지 (블로그 한 칸에 못 씀)
+
+
+def ratio_ok(c: dict[str, Any]) -> bool:
+    w, h = c.get("width") or 0, c.get("height") or 0
+    return not (w and h) or max(w / h, h / w) <= MAX_RATIO
+
+
+def ref_check(candidate: dict[str, Any], refs: list[dict[str, Any]], call_fn: Callable[..., Any], model: str) -> dict[str, Any]:
+    """후보 1장 + 기준 사진(설명 글로 주인공이 확인된 사진) 최대 3장 → 같은 장면인가."""
+    res = call_fn(system=REF_SYSTEM, user=f"첫 사진이 후보, 뒤의 {len(refs)}장이 기준 사진이다.", schema=REF_SCHEMA,
+                  model=model, effort="low", images=[candidate["file"], *[r["file"] for r in refs]])
+    if not res.ok or not isinstance(res.data, dict):
+        return {"ok": False, "error": res.error, "cost_usd": res.cost_usd or 0.0}
+    return {"ok": True, **res.data, "cost_usd": res.cost_usd or 0.0}
+
+
+def pick_refs(reviewed: list[dict[str, Any]], cand: dict[str, Any]) -> list[dict[str, Any]]:
+    """기준 사진: 설명 글·사진 속 글자로 주인공이 확인된 사진. 원문 기사 사진을 먼저, 같은 검색어 결과를 다음으로."""
+    ok = [c for c in reviewed if c["review"]["person"] == "pass" and c["review"]["grade"] == "P" and c is not cand]
+    ok.sort(key=lambda c: (c.get("origin") != "article", c.get("query") != cand.get("query")))
+    return ok[:MAX_REFS]
 
 
 def decide(person: tuple[str, str], scene: dict[str, Any], slot: Any) -> tuple[str, list[str]]:
@@ -138,6 +178,10 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
     for c in cands:
         person = person_check(c, main, accounts)
         note = note_for(c, notes, main, program)
+        if not ratio_ok(c):  # 모델을 부르지 않고 탈락
+            out.append(dict(c, review={"grade": "F", "pass": False, "person": person[0], "note": note,
+                                       "reasons": [f"비율 {c['width']}x{c['height']}: 여러 컷을 이어 붙인 긴 이미지"]}))
+            continue
         if person[0] == "fail":  # 인물이 틀리면 모델을 부르지 않는다
             grade, reasons, scene = "F", [person[1]], {}
         else:
@@ -149,6 +193,30 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
         out.append(dict(c, review={"grade": grade, "pass": grade == "P", "person": person[0], "note": note,
                                    "reasons": reasons,
                                    **{k: scene.get(k) for k in ("kind", "people", "scene_match", "visible_text", "desc")}}))
+    # 2차: '확인 필요'(설명 글 없음)는 기준 사진과 같은 장면인지 비교 → 같음이면 통과, 다름이면 탈락
+    for c in out:
+        rv = c["review"]
+        if rv["grade"] != "W" or rv["person"] != "unknown":
+            continue
+        refs = pick_refs(out, c)
+        if not refs:
+            rv["reasons"].append("기준 사진 없음(사람 확인)")
+            continue
+        r = ref_check(c, refs, call_fn, model)
+        cost += r.get("cost_usd") or 0.0
+        rv["ref"] = {"refs": [x["n"] for x in refs], **{k: r.get(k) for k in ("same_scene", "target", "reason", "error")}}
+        if not r.get("ok"):
+            rv["reasons"].append(f"기준 사진 비교 실패: {r.get('error')}")
+        elif r["same_scene"] == "같음":
+            rv.update(grade="P", pass_=None, person="ref")
+            rv["reasons"].append(f"기준 사진 {rv['ref']['refs']}와 같은 장면: {r.get('reason')}")
+        elif r["same_scene"] == "다름":
+            rv["grade"] = "F"
+            rv["reasons"].append(f"기준 사진 {rv['ref']['refs']}와 다른 장면(주인공 아님 가능성): {r.get('reason')}")
+        else:
+            rv["reasons"].append(f"기준 사진과 비교 판단불가: {r.get('reason')}")
+        rv.pop("pass_", None)
+        rv["pass"] = rv["grade"] == "P"
     return out, cost
 
 

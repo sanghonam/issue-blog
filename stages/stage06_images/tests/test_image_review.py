@@ -73,3 +73,32 @@ def test_image_message_and_result_line(tmp_path):
     assert '"type": "image"' in msg and msg.endswith("\n") and '"text": "hi"' in msg
     out = '{"type":"system"}\n{"type":"assistant"}\n{"type":"result","is_error":false,"result":"ok"}\n'
     assert last_result_line(out) == '{"type":"result","is_error":false,"result":"ok"}'
+
+
+def test_long_strip_rejected_without_model():
+    strip = {"n": 1, "slot": "article", "caption": "이효리", "file": "x.jpg", "width": 1058, "height": 3390}
+
+    def boom(**kw):
+        raise AssertionError("모델을 부르면 안 됨")
+
+    out, cost = rv.review_candidates([strip], DRAFT, ISSUE, ACC, boom, "m")
+    assert out[0]["review"]["grade"] == "F" and cost == 0
+
+
+def test_reference_scene_check():
+    """설명 글 없는 사진은 원문 기사 사진(주인공 확인됨)과 같은 장면이면 통과, 다른 장면이면 탈락."""
+    ref = {"n": 1, "slot": "article", "origin": "article", "caption": "이효리가 눈물을 쏟았다", "file": "r.jpg"}
+    same = {"n": 2, "slot": 1, "origin": "google", "caption": "", "file": "s.jpg"}
+    other = {"n": 3, "slot": 0, "origin": "google", "caption": "", "file": "o.jpg"}
+
+    def fn(**kw):
+        if kw["schema"] is rv.REF_SCHEMA:
+            assert kw["images"][1] == "r.jpg"  # 기준 사진 = 원문 기사 사진
+            verdict = "같음" if kw["images"][0] == "s.jpg" else "다름"
+            return LlmResult(ok=True, data={"same_scene": verdict, "target": 1, "reason": "x"}, cost_usd=0.002)
+        return scene()(**kw)
+
+    out, _ = rv.review_candidates([ref, same, other], DRAFT, ISSUE, ACC, fn, "m")
+    assert [c["review"]["grade"] for c in out] == ["P", "P", "F"]
+    assert out[1]["review"]["ref"]["refs"] == [1] and out[1]["review"]["pass"]
+    assert out[0]["review"]["note"] == "원문 기사에 실린 사진"

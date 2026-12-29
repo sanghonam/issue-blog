@@ -32,7 +32,8 @@ SCRIPT = ROOT / "ego" / "google_images.mjs"
 MAX_QUERIES = 7
 PER_QUERY = 4  # 쿼리당 출처 페이지 수
 PAGE_CANDIDATES = 8  # 페이지에서 받아 올 사진 수 (이 중 구글 썸네일과 닮은 1장만 남김)
-MATCH_MAX = 12  # dHash 64비트 거리 — 이보다 멀면 구글이 보여 준 사진이 아님
+MATCH_MAX = 12
+DUP_MAX = 6  # 이 거리 이하면 같은 사진으로 본다  # dHash 64비트 거리 — 이보다 멀면 구글이 보여 준 사진이 아님
 # 이미지 메모에서 검색어로 쓸모없는 말
 STOP = {"장면", "모습", "클로즈업", "이미지", "사진", "공식", "스틸", "대표", "정사각형", "포스터", "출처", "표기", "공개분", "내",
         "함께", "선", "한", "채", "속", "이야기하는", "전하다", "보이는", "비춘", "마주한", "준비한"}
@@ -121,30 +122,38 @@ def register(results: dict[str, Any], issue: dict[str, Any], store: ImageStore, 
     from stages.stage06_images.run import image_size
 
     cands = []
+    hashes: list[int] = []
     keep_dir.mkdir(parents=True, exist_ok=True)
     for q in results.get("queries") or []:
         for p in q.get("pages") or []:
-            im, dist = best_match(p.get("thumb"), p.get("images") or [])
-            if im is None:
-                continue
-            kept = keep_dir / Path(im["file"]).name
-            shutil.copyfile(im["file"], kept)
-            im = dict(im, file=str(kept).replace("\\", "/"), match_dist=dist)
-            for im in [im]:
-                w, h = image_size(im["file"])
+            if q["slot"] == "article":  # 원문 기사 사진: 이슈를 가져온 기사 자체라 전부 후보
+                picked = [(im, None) for im in p.get("images") or []]
+            else:
+                im, dist = best_match(p.get("thumb"), p.get("images") or [])
+                picked = [] if im is None else [(im, dist)]
+            for im, dist in picked:
+                h = dhash(im["file"])
+                if h is not None and any(bin(h ^ o).count("1") <= DUP_MAX for o in hashes):
+                    continue  # 거의 같은 사진(원문 기사 사진과 같은 구글 결과 등)은 한 번만 (REVIEW_RULES I-3)
+                kept = keep_dir / (f"{p['site']}_{Path(im['file']).name}" if q["slot"] == "article" else Path(im["file"]).name)
+                shutil.copyfile(im["file"], kept)
+                im = dict(im, file=str(kept).replace("\\", "/"), match_dist=dist)
+                w, ht = image_size(im["file"])
                 if not w or w < 400:
                     continue
+                if h is not None:
+                    hashes.append(h)
                 row, _ = store.add_candidate({
                     "file": im["file"], "source_url": im.get("src"), "post_url": p["page_url"], "platform": "web",
                     "handle": p["site"], "official": False, "subjects": list(issue.get("headline_people") or [])[:2],
-                    "program": (issue.get("works") or [None])[0], "credit": f"사진={p['site']}", "width": w, "height": h,
+                    "program": (issue.get("works") or [None])[0], "credit": im.get("credit") or f"사진={p['site']}", "width": w, "height": ht,
                 })
                 if any(c["sha256"] == row["sha256"] for c in cands):
                     continue
                 cands.append({"n": len(cands) + 1, "sha256": row["sha256"], "file": row["file"], "slot": q["slot"],
                               "match_dist": im.get("match_dist"), "caption": im.get("caption") or "",
                               "query": q["q"], "site": p["site"], "page_url": p["page_url"], "page_title": p.get("title"),
-                              "width": w, "height": h})
+                              "width": w, "height": ht, "origin": "article" if q["slot"] == "article" else "google"})
     return cands
 
 
@@ -179,7 +188,8 @@ def contact_sheet(cands: list[dict[str, Any]], path: Path, cell: int = 300, cols
     return path
 
 
-def main(argv: list[str] | None = None, *, script_fn: Callable[[Path], tuple[int, str]] | None = None) -> int:
+def main(argv: list[str] | None = None, *, script_fn: Callable[[Path], tuple[int, str]] | None = None,
+         article_fn: Callable[[dict[str, Any], Path], list[dict[str, Any]]] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="stage06_search", description="초안 키워드로 구글 이미지 검색")
     ap.add_argument("--date", default="today")
     ap.add_argument("--only", action="append", required=True, help="이슈 id (여러 번 가능)")
@@ -222,6 +232,16 @@ def main(argv: list[str] | None = None, *, script_fn: Callable[[Path], tuple[int
             print(f"{iid}: 검색 결과 없음 (종료 코드 {rc})", file=sys.stderr)
             code = 2
             continue
+        # 원문 기사 사진을 맨 앞에 (사용자 결정 2026-12-29: 원문 기사 사진 + 구글 이미지 검색 둘 다)
+        if article_fn is None:
+            from stages.stage06_images import article_photos as ap_
+
+            html_fn = ap_.default_html(ROOT / "data" / "cache" / "news" / date_iso)
+            article_fn = lambda issue, wd: ap_.collect(issue, wd, html_fn)  # noqa: E731
+        scratch.mkdir(parents=True, exist_ok=True)
+        art = article_fn(issues[iid], scratch)
+        print(f"{iid}: 원문 기사 사진 {sum(len(p['images']) for p in art)}장")
+        raw["queries"] = [{"slot": "article", "q": "원문 기사", "pages": art, "error": None}] + list(raw.get("queries") or [])
         cands = register(raw, issues[iid], store, store.dir / "files" / date_iso)
         write_json(work / f"{iid}_search.json", {"date": date_iso, "issue_id": iid, "queries": queries, "candidates": cands})
         sheet = contact_sheet(cands, work / f"{iid}_sheet.jpg")
