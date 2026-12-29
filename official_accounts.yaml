@@ -1,0 +1,18 @@
+# 공식 계정 목록 (Stage 6 이미지 출처 판정용) — 설계: docs/DESIGN.md §4.2, Stage 6
+#
+# 여기 등록된 계정의 게시물만 "공식"으로 본다. 검색에서 찾은 계정은 사람이 확인한 뒤 추가한다.
+# type: person(인물) / group(그룹) / program(프로그램·방송사·OTT) / agency(소속사)
+# 플랫폼: instagram / x / youtube / weverse / site(공식 웹페이지 URL)
+#
+# 예시:
+# accounts:
+#   - name: 이효리
+#     type: person
+#     instagram: ["핸들"]
+#   - name: 저스트 메이크업
+#     type: program
+#     aliases: ["저스트메이크업"]
+#     instagram: ["핸들"]
+#     site: ["https://..."]
+
+accounts: []

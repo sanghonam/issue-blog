@@ -20,7 +20,8 @@
   - `ImageStore(dir)`: index·uses 읽기, `add_candidate()`(sha256 중복 무시), `set_status()`, `approved_for(subject)`, `record_use()`, `used_in(date, issue_id)`
 - **검증**: `python -m pytest stages/stage06_images -q`
 - **완료 조건**:
-  - [ ] 같은 파일 두 번 넣으면 1건, 승인 사진 인물별 조회, 같은 글 중복 사용 방지 테스트 통과
+  - [x] 같은 파일 두 번 넣으면 1건, 승인 사진 인물별 조회, 같은 글 중복 사용 방지 테스트 통과
+  - [x] `official_accounts.yaml` 빈 목록 + 예시 주석, 핸들 정규화(@·대소문자·끝 /), 별칭·공식 사이트 URL 앞부분 일치
 - **커밋**: `feat(stage06): Step 1 공식 계정 목록·이미지 이력`
 
 ### Step 2. 검색 쿼리 생성
