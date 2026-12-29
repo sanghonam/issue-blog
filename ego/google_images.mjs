@@ -1,12 +1,12 @@
-// Stage 06 — 구글 이미지 검색으로 후보 수집 (ego-browser nodejs 1라운드, 단순 방식)
-// 실행: stages/stage06_images/search.py 가 이 파일 앞에 `const PLAN = "<plan.json 절대경로>";`를 붙여 stdin으로 넘긴다.
+// Stage 06 — 구글 이미지 검색으로 후보 수집 (ego-browser nodejs 1라운드)
+// 실행: stages/stage06_images/search.py·extract.py 가 이 파일 앞에 `const PLAN = "<plan.json 절대경로>";`를 붙여 stdin으로 넘긴다.
 //
-// plan.json: { space, out_dir, results, delay_ms, per_query, per_page,
-//              queries: [{ slot, q }] }
-// 흐름: 쿼리마다 구글 이미지(udm=2) 결과에서 출처 페이지(data-lpage)와 그 결과의 썸네일 상위 per_query개
-//       → 썸네일 저장 → 출처 페이지를 열어 og:image + 본문 큰 사진(jpg/webp, 가로 500px 이상, 배너 비율 제외)을 최대 per_page장 저장
-//       → 어느 사진이 구글이 보여 준 그 사진인지는 Python(search.py)이 썸네일과 비교해 고른다 (같은 기사의 다른 인물 사진 제외)
-// 결과: { queries: [{ slot, q, pages: [{ page_url, site, title, thumb, images: [{ file, src, width, height }] }], error }] }
+// plan.json: { space, out_dir, results, delay_ms, per_query, queries: [{ slot, q }] }
+// 흐름 (2026-12-29 변경, 사용자 결정): 검색 결과에 보이는 그 이미지만 쓴다.
+//   쿼리마다 구글 이미지(udm=2) 결과를 하나씩 눌러 → 오른쪽 미리보기 창에 뜨는 원본 크기 이미지(img.sFlh5c) 주소를 받아 저장.
+//   출처 기사 페이지는 열지 않는다 (예전 방식: 기사를 열고 사진 여러 장을 받아 썸네일과 비교 → 느리고, 썸네일을 못 받으면 버려졌다)
+//   미리보기 이미지를 못 받으면 결과 썸네일(작음)로 대신하고 Python이 크기 기준으로 거른다.
+// 결과: { queries: [{ slot, q, pages: [{ page_url, site, title, direct: true, images: [{ file, src, width, height, caption }] }], error }] }
 
 const fs = await import("node:fs/promises");
 const path = await import("node:path");
@@ -18,21 +18,20 @@ const task = spaces.find((s) => s.name === plan.space) ? await useTaskSpace(plan
 const page = task.page("p1");
 await fs.mkdir(plan.out_dir, { recursive: true });
 
-// 뉴스 사이트가 띄우는 알림 권한 창이 뜨면 공간이 사용자에게 넘어가 수집이 멈춘다 → 열기 전에 그 사이트 알림을 거부로 설정
-const { targetInfo } = await page.cdp("Target.getTargetInfo");
-async function denyPrompts(url) {
-  let origin;
-  try { origin = new URL(url).origin; } catch { return; }
-  for (const name of ["notifications", "geolocation"]) {
-    await page.cdp("Browser.setPermission", { permission: { name }, setting: "denied", origin,
-      browserContextId: targetInfo.browserContextId }).catch(() => {});
-  }
-}
-
 const seenPages = new Set();
 const seenSrc = new Set();
 const results = { queries: [] };
 let n = 0;
+
+async function save(src, referer, file) {
+  const dataUri = /^data:image\/[a-z]+;base64,(.+)$/.exec(src || "");
+  try {
+    const buf = dataUri ? Buffer.from(dataUri[1], "base64")
+      : Buffer.from(await (await fetch(src, { headers: { referer, "user-agent": "Mozilla/5.0" } })).arrayBuffer());
+    if (buf.length > 3000) { await fs.writeFile(file, buf); return true; }
+  } catch { /* 실패는 건너뜀 */ }
+  return false;
+}
 
 for (const item of plan.queries) {
   const row = { slot: item.slot, q: item.q, pages: [], error: null };
@@ -40,81 +39,55 @@ for (const item of plan.queries) {
   try {
     await page.goto("https://www.google.com/search?udm=2&q=" + encodeURIComponent(item.q));
     await page.waitForFunction(() => document.querySelectorAll("div[data-lpage]").length > 0, undefined, { timeout: 10000 }).catch(() => {});
-    const hits = await page.evaluate(() => [...document.querySelectorAll("div[data-lpage][data-docid]")]
-      .map((d) => ({ url: d.getAttribute("data-lpage"), thumb: d.querySelector("img")?.src || "",
-        title: (d.innerText || "").split("\n").filter(Boolean).slice(-2).join(" · ").slice(0, 120) })));
-    const pages = [];
-    for (const h of hits) {
-      const key = (h.url || "").split("#")[0];
+    const total = await page.evaluate(() => document.querySelectorAll("div[data-lpage][data-docid]").length);
+    let taken = 0;
+    for (let k = 0; k < total && taken < (plan.per_query || 5); k++) {
+      const hit = await page.evaluate((k) => {
+        const d = document.querySelectorAll("div[data-lpage][data-docid]")[k];
+        if (!d) return null;
+        d.scrollIntoView({ block: "center" });
+        const img = d.querySelector("img");
+        return { url: d.getAttribute("data-lpage"), thumb: img?.currentSrc || img?.src || "",
+          title: (d.innerText || "").split("\n").filter(Boolean).slice(-2).join(" · ").slice(0, 120) };
+      }, k);
+      const key = (hit?.url || "").split("#")[0];
       if (!key || seenPages.has(key)) continue;
       seenPages.add(key);
-      pages.push(h);
-      if (pages.length >= (plan.per_query || 5)) break;
-    }
-    for (const h of pages) {
-      await sleep(plan.delay_ms || 1500);
-      const rec = { page_url: h.url, site: new URL(h.url).hostname.replace(/^www\./, ""), title: h.title, thumb: null, images: [] };
-      row.pages.push(rec);
+      // 결과를 눌러 미리보기 창을 연다 (같은 화면 오른쪽. 창 안의 '방문' 링크는 누르지 않음 → 새 탭 안 열림)
+      const prev = await page.evaluate(() => document.querySelector("img.sFlh5c[jsname='kn3ccd']")?.src || "");
+      await page.evaluate((k) => document.querySelectorAll("div[data-lpage][data-docid]")[k]?.querySelector("img")?.click(), k);
+      let big = null;
+      for (let t = 0; t < 20 && !big; t++) {  // 미리보기 원본이 뜰 때까지 최대 약 6초
+        await sleep(300);
+        big = await page.evaluate((prev) => {
+          const im = [...document.querySelectorAll("img.sFlh5c")].find((i) => /^https?:/.test(i.src) && !i.src.includes("encrypted-tbn")
+            && i.src !== prev && i.naturalWidth > 0);
+          return im ? { src: im.src, width: im.naturalWidth, height: im.naturalHeight, alt: im.alt || "" } : null;
+        }, prev);
+      }
       const id = String(++n).padStart(3, "0");
-      if (/^https?:/.test(h.thumb)) {
-        try {
-          const r = await fetch(h.thumb);
-          if (r.ok) { rec.thumb = path.join(plan.out_dir, `t_${id}.jpg`).replace(/\\/g, "/"); await fs.writeFile(rec.thumb, Buffer.from(await r.arrayBuffer())); }
-        } catch { /* 썸네일 없으면 비교 없이 og:image만 */ }
-      }
-      try {
-        await denyPrompts(h.url);
-        await page.goto(h.url);
-        const found = await page.evaluate(() => {
-          const og = document.querySelector("meta[property='og:image']")?.content || "";
-          // 사진 설명 글: alt + figcaption(또는 바로 다음 짧은 글) — 사진 속 인물을 이름으로 확인하는 데 쓴다
-          const caption = (i) => {
-            const fig = i.closest("figure");
-            let cap = fig?.querySelector("figcaption")?.innerText || "";
-            if (!cap) {
-              let el = i.closest("div, span, p, td") || i.parentElement;
-              const next = el?.nextElementSibling;
-              if (next && next.innerText && next.innerText.length < 300) cap = next.innerText;
-            }
-            return [i.alt || "", cap].join(" ").replace(/\s+/g, " ").trim().slice(0, 300);
-          };
-          const all = [...document.querySelectorAll("img")];
-          const imgs = all
-            .filter((i) => i.naturalWidth >= 500 && i.naturalHeight / i.naturalWidth > 0.4 && !/\.(png|gif|svg)(\?|$)/i.test(i.src))
-            .map((i) => ({ src: i.currentSrc || i.src, width: i.naturalWidth, height: i.naturalHeight, caption: caption(i) }));
-          const ogImg = all.find((i) => og && (i.src === og || (i.currentSrc || "").split("?")[0] === og.split("?")[0]));
-          const title = document.querySelector("meta[property='og:title']")?.content || document.title;
-          return { og, ogCaption: ogImg ? caption(ogImg) : "", imgs, title };
-        });
-        rec.title = (found.title || rec.title).slice(0, 120);
-        const list = [];
-        // 유튜브 og:image는 작은 썸네일(hqdefault 480px) → 큰 썸네일(maxresdefault 1280px)을 먼저 시도
-        const yt = found.og.match(/^(https:\/\/i\.ytimg\.com\/vi\/[^/]+\/)(hq|sd|mq)default\.jpg/);
-        if (yt) list.push({ src: `${yt[1]}maxresdefault.jpg`, width: null, height: null, caption: found.title || "" });
-        if (found.og) list.push({ src: found.og, width: null, height: null, caption: found.ogCaption || (yt ? found.title || "" : "") });
-        list.push(...found.imgs);
-        for (const im of list) {
-          if (rec.images.length >= (plan.per_page || 3)) break;
-          const base = im.src.split("?")[0];
-          if (!/^https?:/.test(im.src) || seenSrc.has(base)) continue;
-          seenSrc.add(base);
-          const file = path.join(plan.out_dir, `c_${id}_${rec.images.length + 1}.jpg`).replace(/\\/g, "/");
-          try {
-            const r = await fetch(im.src, { headers: { referer: h.url, "user-agent": "Mozilla/5.0" } });
-            const buf = Buffer.from(await r.arrayBuffer());
-            if (r.ok && buf.length > 8000) { await fs.writeFile(file, buf); rec.images.push({ file, src: im.src, width: im.width, height: im.height, caption: im.caption || "" }); }
-          } catch { /* 이미지 하나 실패는 건너뜀 */ }
+      const rec = { page_url: hit.url, site: new URL(hit.url).hostname.replace(/^www\./, ""), title: big?.alt || hit.title,
+        direct: true, images: [] };
+      const src = big?.src || hit.thumb;
+      const base = (src || "").split("?")[0];
+      if (src && !seenSrc.has(base)) {
+        seenSrc.add(base);
+        const file = path.join(plan.out_dir, `g_${id}.jpg`).replace(/\\/g, "/");
+        if (await save(src, hit.url, file)) {
+          rec.images.push({ file, src: src.startsWith("data:") ? "data:thumbnail" : src, width: big?.width || null,
+            height: big?.height || null, caption: big?.alt || hit.title, preview: !!big });
         }
-      } catch (e) {
-        rec.error = String(e?.message || e).slice(0, 200);
       }
+      row.pages.push(rec);
+      taken++;
+      await sleep(plan.delay_ms || 600);
     }
   } catch (e) {
     row.error = String(e?.message || e).slice(0, 300);
   }
-  await sleep(plan.delay_ms || 1500);
+  await sleep(plan.delay_ms || 600);
 }
 
 await fs.writeFile(plan.results, JSON.stringify(results, null, 1), "utf-8");
-console.log(results.queries.map((q) => `[${q.slot}] ${q.q}: 페이지 ${q.pages.length}, 이미지 ${q.pages.reduce((a, p) => a + p.images.length, 0)}${q.error ? ", 오류 " + q.error : ""}`).join("\n"));
+console.log(results.queries.map((q) => `[${q.slot}] ${q.q}: 결과 ${q.pages.length}, 이미지 ${q.pages.reduce((a, p) => a + p.images.length, 0)}${q.error ? ", 오류 " + q.error : ""}`).join("\n"));
 await task.finish({ keep: [] });

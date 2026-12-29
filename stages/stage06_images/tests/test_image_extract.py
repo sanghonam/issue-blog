@@ -58,7 +58,7 @@ def test_rounds_until_target(tmp_path):
         for k, q in enumerate(plan["queries"]):
             f = _jpg(Path(plan["out_dir"]) / f"c{k}.jpg", 3 + r * 10 + k)
             qs.append({"slot": q["slot"], "q": q["q"], "error": None, "pages": [
-                {"page_url": f"https://x/{r}/{k}", "site": "x.com", "title": "t", "thumb": f,
+                {"page_url": f"https://x/{r}/{k}", "site": "x.com", "title": "t", "direct": True,
                  "images": [{"file": f, "src": "s", "caption": "이효리가 울었다"}]}]})
         Path(plan["results"]).write_text(json.dumps({"queries": qs}, ensure_ascii=False), encoding="utf-8")
         return 0, "ok"
@@ -75,7 +75,7 @@ def test_rounds_until_target(tmp_path):
     assert code == 0
     doc = json.loads((out / "images" / "i04_photos.json").read_text(encoding="utf-8"))
     # 1회차 3장 → 목표 5장 미달 → 2회차(출처 페이지 수 늘림)에서 채우고 멈춤
-    assert [r["round"] for r in doc["rounds"]] == [1, 2] and calls == [se.PER_QUERY, 8]
+    assert [r["round"] for r in doc["rounds"]] == [1, 2] and calls == [8, 8]
     assert doc["rounds"][0]["passed"] < 5 <= doc["passed"] and doc["warning"] is None
     assert next(c["note"] for c in doc["candidates"] if "방송 눈물" in c["query"]) == "방송에서 눈물을 보임"
     assert (out / "images" / "i04_passed.jpg").is_file()

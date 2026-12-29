@@ -185,6 +185,8 @@ def register(results: dict[str, Any], issue: dict[str, Any], store: ImageStore, 
         for p in q.get("pages") or []:
             if q["slot"] == "article":  # 원문 기사 사진: 이슈를 가져온 기사 자체라 전부 후보
                 picked = [(im, None) for im in p.get("images") or []]
+            elif p.get("direct"):  # 구글 미리보기 창의 원본 = 검색 결과에 보인 바로 그 사진 (2026-12-29)
+                picked = [(im, None) for im in (p.get("images") or [])[:1]]
             else:
                 im, dist = best_match(p.get("thumb"), p.get("images") or [])
                 picked = [] if im is None else [(im, dist)]
@@ -192,7 +194,9 @@ def register(results: dict[str, Any], issue: dict[str, Any], store: ImageStore, 
                 h = dhash(im["file"])
                 if h is not None and any(bin(h ^ o).count("1") <= DUP_MAX for o in hashes):
                     continue  # 거의 같은 사진(원문 기사 사진과 같은 구글 결과 등)은 한 번만 (REVIEW_RULES I-3)
-                kept = keep_dir / (f"{p['site']}_{Path(im['file']).name}" if q["slot"] == "article" else Path(im["file"]).name)
+                # 보관 파일명: 이슈·회차 폴더·원래 이름 (회차마다 c_005_1.jpg 같은 이름이 다시 나와 덮어쓰던 문제, 2026-12-29)
+                src_path = Path(im["file"])
+                kept = keep_dir / f"{issue.get('id') or 'x'}_{src_path.parent.name}_{src_path.name}"
                 shutil.copyfile(im["file"], kept)
                 im = dict(im, file=str(kept).replace("\\", "/"), match_dist=dist)
                 w, ht = image_size(im["file"])

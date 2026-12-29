@@ -106,3 +106,25 @@ def test_parse_naver_article_photos():
                    "caption": "이효리가 손가락 사고를 언급하며 눈물을 쏟았다./사진제공=쿠팡플레이"}]
     assert credit_of(ph[0]["caption"], "텐아시아") == "사진=쿠팡플레이"
     assert credit_of("이효리", "텐아시아") == "사진=텐아시아"
+
+
+def test_register_keeps_same_named_files_apart(tmp_path):
+    """회차가 달라도 파일 이름이 같으면(c_000_0.jpg) 보관할 때 덮어쓰지 않는다."""
+    a = _jpg((tmp_path / "r1").mkdir() or tmp_path / "r1" / "c_000_0.jpg", (800, 600), "h")
+    b = _jpg((tmp_path / "r2").mkdir() or tmp_path / "r2" / "c_000_0.jpg", (800, 600), "r")
+    raw = {"queries": [{"slot": 0, "q": "q1", "pages": [{"page_url": "u1", "site": "s", "thumb": a, "images": [{"file": a}]}]},
+                       {"slot": 1, "q": "q2", "pages": [{"page_url": "u2", "site": "s", "thumb": b, "images": [{"file": b}]}]}]}
+    cands = se.register(raw, dict(ISSUE, id="i04"), ImageStore(tmp_path / "img"), tmp_path / "keep")
+    assert len(cands) == 2 and cands[0]["file"] != cands[1]["file"]
+    assert se.dhash(cands[0]["file"]) != se.dhash(cands[1]["file"])
+
+
+def test_register_direct_preview_image(tmp_path):
+    """구글 미리보기 창 원본(direct)은 썸네일 비교 없이 그 사진 1장을 쓴다. 작은 썸네일 대체본은 크기로 걸러짐."""
+    big = _jpg(tmp_path / "g_001.jpg", (1200, 800))
+    small = _jpg(tmp_path / "g_002.jpg", (250, 180))
+    raw = {"queries": [{"slot": 0, "q": "q", "pages": [
+        {"page_url": "u1", "site": "a.com", "direct": True, "images": [{"file": big, "src": "https://a/1.jpg", "caption": "이효리 눈물"}]},
+        {"page_url": "u2", "site": "b.com", "direct": True, "images": [{"file": small, "src": "data:thumbnail"}]}]}]}
+    cands = se.register(raw, dict(ISSUE, id="i04"), ImageStore(tmp_path / "img"), tmp_path / "keep")
+    assert [c["site"] for c in cands] == ["a.com"] and cands[0]["caption"] == "이효리 눈물" and cands[0]["match_dist"] is None

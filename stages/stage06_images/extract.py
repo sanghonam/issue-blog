@@ -35,7 +35,7 @@ from stages.stage06_images.store import ImageStore, load_accounts, norm_name  # 
 TARGET = 10  # 사용자 결정 2026-12-29: 기본 10장, 안 되면 있는 만큼
 MIN_OK = 3
 ROUNDS = 3
-PER_QUERY_BY_ROUND = {1: se.PER_QUERY, 2: 8, 3: 8}
+PER_QUERY_BY_ROUND = {1: 8, 2: 8, 3: 8}  # 기사 페이지를 열지 않아 결과당 몇 초 → 1회차부터 넉넉히
 
 ScriptFn = Callable[[Path], tuple[int, str]]
 ArticleFn = Callable[[dict[str, Any], Path], list[dict[str, Any]]]
@@ -51,7 +51,7 @@ def run_round(iid: str, issue: dict[str, Any], round_no: int, used: set[str], wo
         shutil.rmtree(scratch)
     scratch.mkdir(parents=True)
     plan = {"space": f"issue-blog 이미지 추출 {date_iso} {iid} {round_no}회차", "out_dir": str(scratch).replace("\\", "/"),
-            "results": str(work / f"{iid}_raw_r{round_no}.json").replace("\\", "/"), "delay_ms": 1500,
+            "results": str(work / f"{iid}_raw_r{round_no}.json").replace("\\", "/"), "delay_ms": 600,
             "per_query": PER_QUERY_BY_ROUND[round_no], "per_page": se.PAGE_CANDIDATES, "queries": queries}
     plan_path = work / f"{iid}_plan_r{round_no}.json"
     write_json(plan_path, plan)
