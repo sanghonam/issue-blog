@@ -31,3 +31,13 @@
 | 예약 시 | `select[class^=hour_option]` 00~23 (value "00"…) |
 | 예약 분 | `select[class^=minute_option]` 00·10·20·30·40·50 → 10분 단위 (schedule.py와 맞음) |
 | 최종 발행 | `button[class^=confirm_btn]` — **이걸 눌러야 실제 발행/예약됨** |
+
+## 예약 발행 (2026-12-29 실측, 1편 예약 성공)
+
+- 임시저장 글 불러오기: `button[class^=save_count_btn]` → `div[class^=popup_content] button[class^=article_button]:has-text("제목 일부")` (확인창 없음)
+- 발행 창 `button[class^=publish_btn]` → 예약 `label[for=radio_time2]`
+- 날짜: `input[class^=input_date]`(읽기 전용) 누르면 jQuery UI 달력 → `.ui-datepicker td:not(.ui-state-disabled) button:text-is("30")`. 다음 달은 `.ui-datepicker-next`
+- 시·분: `select[class^=hour_option]`(00~23), `select[class^=minute_option]`(00·10·…·50). 네이티브 value setter + change 이벤트로 바뀜
+- 태그: `input[class^=tag_input]`에 한 글자씩 + Enter
+- 확정: `button[class^=confirm_btn]` → 블로그 첫 화면으로 이동. 예약 글은 임시저장 목록에서 빠지고 공개 목록에는 안 보임
+- 예약 목록 화면 주소는 아직 못 찾음(admin `config/postlist` 등은 404)
