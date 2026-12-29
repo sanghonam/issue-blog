@@ -114,7 +114,7 @@ def main(argv: list[str] | None = None, *, call_fn: Callable[..., Any] | None = 
 
     ap = argparse.ArgumentParser(prog="stage06_pick_main", description="대표 사진 선정")
     ap.add_argument("--date", default="today")
-    ap.add_argument("--only", action="append", required=True)
+    ap.add_argument("--only", action="append", help="없으면 images/selection.json의 글 쓸 이슈 전부")
     ap.add_argument("--model", default=None)
     ap.add_argument("--out-dir", default=None)
     ap.add_argument("--images-dir", default=None)
@@ -128,6 +128,12 @@ def main(argv: list[str] | None = None, *, call_fn: Callable[..., Any] | None = 
     issues = {i["id"]: i for i in json.loads((out_dir / "issues.json").read_text(encoding="utf-8")).get("issues") or []}
     store = ImageStore(args.images_dir) if args.images_dir else ImageStore()
     code = 0
+    if not args.only:
+        sel = out_dir / "images" / "selection.json"
+        if not sel.is_file():
+            print("--only가 없고 images/selection.json도 없음 (extract.py를 --only 없이 먼저)", file=sys.stderr)
+            return 2
+        args.only = json.loads(sel.read_text(encoding="utf-8")).get("posts") or []
     for iid in args.only:
         path = out_dir / "images" / f"{iid}_photos.json"
         if not path.is_file() or iid not in issues:
