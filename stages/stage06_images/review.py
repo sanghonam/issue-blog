@@ -26,10 +26,11 @@ if str(ROOT) not in sys.path:
 
 from stages.stage06_images.store import Accounts, ImageStore, load_accounts, norm_name  # noqa: E402
 
-PROMPT_VERSION = "image-review-v4"
+PROMPT_VERSION = "image-review-v5"
 KINDS = ["방송화면", "현장사진", "포스터", "화보", "셀카", "카드뉴스", "콜라주", "기타"]
 SCENE = ["맞음", "일부", "아님", "판단불가"]
 REJECT_KINDS = {"카드뉴스", "콜라주", "포스터"}
+WATERMARKS = ["없음", "구석로고", "워터마크"]  # 다른 언론사 워터마크가 겹친 사진은 탈락 (사용자 결정 2026-12-29)
 SYSTEM = """너는 연예 블로그 사진 검수자다. 사진 1장과 그 사진을 넣을 자리의 메모를 받는다.
 사진 속 인물이 누구인지 이름으로 판별하지 않는다(얼굴로 신원을 추정하지 않는다). 보이는 것만 판단한다.
 - kind: 방송화면(방송 화면 캡처. 같은 방송의 2컷을 나란히 둔 분할 화면도 방송화면) / 현장사진(무대·행사 사진) / 포스터 / 화보 / 셀카
@@ -37,6 +38,8 @@ SYSTEM = """너는 연예 블로그 사진 검수자다. 사진 1장과 그 사�
 - people: 보이는 사람 수(대략)
 - scene_match: 이 이슈(메모의 제목·요약)와 관련된 사진인가. 맞음(이슈의 장면) / 일부(같은 프로그램·같은 시기의 다른 장면) / 아님(다른 프로그램·다른 일) / 판단불가
 - visible_text: 사진 안에 보이는 글자(자막·로고·이름표·잡지 문구)를 그대로 옮겨 적는다. 없으면 빈 문자열
+- watermark: 사진 위에 얹힌 표시. 없음 / 구석로고(방송사·채널 로고가 화면 구석에 작게, 예: 모서리의 'coupang play')
+  / 워터마크(언론사·사이트 이름이나 로고가 사진 가운데·인물 위에 반투명하게 겹쳐 찍힘. 작아도 사진 본문 위에 겹치면 워터마크)
 - desc: 사진 설명 한 줄(인물 이름 없이, 예: "마이크를 든 여성이 눈물을 닦는 방송 화면")"""
 SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -45,9 +48,10 @@ SCHEMA: dict[str, Any] = {
         "people": {"type": "integer"},
         "scene_match": {"type": "string", "enum": SCENE},
         "visible_text": {"type": "string"},
+        "watermark": {"type": "string", "enum": WATERMARKS},
         "desc": {"type": "string"},
     },
-    "required": ["kind", "people", "scene_match", "visible_text", "desc"],
+    "required": ["kind", "people", "scene_match", "visible_text", "watermark", "desc"],
     "additionalProperties": False,
 }
 # 출처 표기뿐인 설명 글(인물 정보 없음): "사진=쿠팡플레이", "쿠팡플레이 공식 계정 캡처", "방송 화면 캡처" 등
@@ -109,7 +113,7 @@ def scene_check(candidate: dict[str, Any], note: str, call_fn: Callable[..., Any
                   images=[candidate["file"]])
     if not res.ok or not isinstance(res.data, dict):
         return {"ok": False, "error": res.error, "cost_usd": res.cost_usd or 0.0}
-    return {"ok": True, **{k: res.data.get(k) for k in ("kind", "people", "scene_match", "visible_text", "desc")},
+    return {"ok": True, **{k: res.data.get(k) for k in ("kind", "people", "scene_match", "visible_text", "watermark", "desc")},
             "cost_usd": res.cost_usd or 0.0}
 
 
@@ -169,6 +173,9 @@ def decide(person: tuple[str, str], scene: dict[str, Any], slot: Any) -> tuple[s
     if kind in REJECT_KINDS:
         grade = "F"
         reasons.append(f"{kind}는 쓰지 않음")
+    if scene.get("watermark") == "워터마크":
+        grade = "F"
+        reasons.append("다른 매체 워터마크가 사진 위에 겹쳐 있어 쓰지 않음")
     if match == "아님":
         grade = "F"
     if slot != "program" and people == 0:
@@ -178,6 +185,27 @@ def decide(person: tuple[str, str], scene: dict[str, Any], slot: Any) -> tuple[s
 
 
 WORKERS = 4  # 모델 동시 호출 수
+
+
+WM_SYSTEM = """너는 사진 워터마크 검사자다. 사진 위에 반투명하게 겹쳐 찍힌 글자나 로고가 있는지만 본다.
+화면 구석의 작은 방송사 로고(예: 오른쪽 위 'coupang play'), 아래쪽 자막은 워터마크가 아니다.
+사진 가운데나 인물 몸·배경 위에 흐릿하게(반투명, 연한 색, 비스듬히) 겹쳐 있는 언론사·사이트 이름이나 로고가 있으면 워터마크다. 아주 흐려도 찾는다.
+found: 있음/없음, where: 위치, text: 읽히는 글자(못 읽으면 빈 문자열)"""
+WM_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {"found": {"type": "string", "enum": ["있음", "없음"]}, "where": {"type": "string"}, "text": {"type": "string"}},
+    "required": ["found", "where", "text"],
+    "additionalProperties": False,
+}
+
+
+def watermark_check(candidate: dict[str, Any], call_fn: Callable[..., Any], model: str) -> dict[str, Any]:
+    """다른 매체 워터마크 전용 검사 (I-5b)."""
+    res = call_fn(system=WM_SYSTEM, user="이 사진에 워터마크가 있는가?", schema=WM_SCHEMA, model=model, effort="low",
+                  images=[candidate["file"]])
+    if not res.ok or not isinstance(res.data, dict):
+        return {"ok": False, "error": res.error, "cost_usd": res.cost_usd or 0.0}
+    return {"ok": True, **res.data, "cost_usd": res.cost_usd or 0.0}
 
 
 def _parallel(fn: Callable[[Any], Any], items: list[Any], workers: int) -> list[Any]:
@@ -233,7 +261,7 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
             grade, reasons = decide(person, scene, c.get("slot"))
         out.append(dict(c, review={"grade": grade, "pass": grade == "P", "person": person[0], "note": note,
                                    "reasons": reasons,
-                                   **{k: scene.get(k) for k in ("kind", "people", "scene_match", "visible_text", "desc")}}))
+                                   **{k: scene.get(k) for k in ("kind", "people", "scene_match", "visible_text", "watermark", "desc")}}))
     # 2차: 기준 사진과 같은 장면인지 비교
     #  - 설명 글에 인물 정보 없음(W) → 같음 통과 / 다름 탈락
     #  - 구글 결과 중 기사 설명 글로만 확인된 사진(P) → 다름이면 '확인 필요'로 내림
@@ -282,6 +310,24 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
             rv["reasons"].append(f"기준 사진 {rv['ref']['refs']}와 다른 장면(주인공 아님 가능성): {r.get('reason')}")
         else:
             rv["reasons"].append(f"기준 사진과 비교 판단불가: {r.get('reason')}")
+        rv["pass"] = rv["grade"] == "P"
+    # 3차: 통과 사진만 워터마크 전용 검사 (1차 판정에 섞어 물으면 흐린 워터마크를 놓쳤다, 2026-12-29)
+    def wm_for(c: dict[str, Any]) -> dict[str, Any]:
+        key = f"wm|{model}|{PROMPT_VERSION}|{c.get('sha256') or c['file']}"
+        if cache is not None and key in cache:
+            return cache[key]
+        r = watermark_check(c, call_fn, model)
+        if cache is not None and r.get("ok"):
+            cache[key] = dict(r, cost_usd=0.0)
+        return r
+    passed = [c for c in out if c["review"]["grade"] == "P"]
+    for c, r in zip(passed, _parallel(wm_for, passed, workers)):
+        rv = c["review"]
+        cost += r.get("cost_usd") or 0.0
+        rv["watermark_check"] = {k: r.get(k) for k in ("found", "where", "text", "error")}
+        if r.get("ok") and r.get("found") == "있음":
+            rv["grade"] = "F"
+            rv["reasons"].append(f"다른 매체 워터마크가 사진 위에 겹쳐 있어 쓰지 않음: {r.get('where')}")
         rv["pass"] = rv["grade"] == "P"
     return out, cost
 

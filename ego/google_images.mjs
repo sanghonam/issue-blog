@@ -16,6 +16,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const spaces = await listTaskSpaces();
 const task = spaces.find((s) => s.name === plan.space) ? await useTaskSpace(plan.space) : await createTaskSpace(plan.space);
 const page = task.page("p1");
+let postPage = null;  // 인스타 게시물용 두 번째 탭 (검색 결과 화면은 그대로 둔다). 처음 필요할 때 만든다
 await fs.mkdir(plan.out_dir, { recursive: true });
 
 const seenPages = new Set();
@@ -54,10 +55,11 @@ for (const item of plan.queries) {
       if (!key || seenPages.has(key)) continue;
       seenPages.add(key);
       // 결과를 눌러 미리보기 창을 연다 (같은 화면 오른쪽. 창 안의 '방문' 링크는 누르지 않음 → 새 탭 안 열림)
+      const isInsta = /(^|\.)instagram\.com$/.test(new URL(hit.url).hostname);
       const prev = await page.evaluate(() => document.querySelector("img.sFlh5c[jsname='kn3ccd']")?.src || "");
       await page.evaluate((k) => document.querySelectorAll("div[data-lpage][data-docid]")[k]?.querySelector("img")?.click(), k);
       let big = null;
-      for (let t = 0; t < 20 && !big; t++) {  // 미리보기 원본이 뜰 때까지 최대 약 6초
+      for (let t = 0; t < (isInsta ? 0 : 20) && !big; t++) {  // 미리보기 원본이 뜰 때까지 최대 약 6초 (인스타는 안 뜨므로 건너뜀)
         await sleep(300);
         big = await page.evaluate((prev) => {
           const im = [...document.querySelectorAll("img.sFlh5c")].find((i) => /^https?:/.test(i.src) && !i.src.includes("encrypted-tbn")
@@ -65,9 +67,26 @@ for (const item of plan.queries) {
           return im ? { src: im.src, width: im.naturalWidth, height: im.naturalHeight, alt: im.alt || "" } : null;
         }, prev);
       }
+      // 인스타그램은 구글 미리보기 창에 원본이 안 뜬다(구글 축소본 387px만) → 게시물을 열어 첫 큰 사진(원본 1440px)을 쓴다 (2026-12-29)
+      // 게시물 하나 = 사진 주인 한 명이라 기사 페이지와 달리 다른 인물 사진이 섞일 걱정이 적다
+      let instaError = null;
+      if (!big && isInsta) {
+        try {
+          postPage = postPage || await task.newPage();
+          await postPage.goto(hit.url);
+          for (let t = 0; t < 10 && !big; t++) {
+            await sleep(400);
+            big = await postPage.evaluate(() => {
+              const im = [...document.querySelectorAll("img")].find((i) => i.naturalWidth >= 500 && /cdninstagram|fbcdn/.test(i.src));
+              const cap = (document.querySelector("meta[property='og:title']")?.content || "").replace(/\s+/g, " ").slice(0, 300);
+              return im ? { src: im.currentSrc || im.src, width: im.naturalWidth, height: im.naturalHeight, alt: cap || im.alt || "" } : null;
+            });
+          }
+        } catch (e) { instaError = String(e?.message || e).slice(0, 200); }  // 못 열면 썸네일로 대신
+      }
       const id = String(++n).padStart(3, "0");
       const rec = { page_url: hit.url, site: new URL(hit.url).hostname.replace(/^www\./, ""), title: big?.alt || hit.title,
-        direct: true, images: [] };
+        direct: true, images: [], ...(instaError ? { error: instaError } : {}) };
       const src = big?.src || hit.thumb;
       const base = (src || "").split("?")[0];
       if (src && !seenSrc.has(base)) {

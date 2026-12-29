@@ -48,7 +48,7 @@ def test_review_rules():
     ]
     out, cost = rv.review_candidates(cands, DRAFT, ISSUE, ACC, scene(), "m")
     assert [c["review"]["grade"] for c in out] == ["F", "P", "P"]
-    assert out[0]["review"]["kind"] is None and cost == 0.002
+    assert out[0]["review"]["kind"] is None and cost == 0.004  # 장면 2장 + 통과 2장 워터마크 검사
     assert out[1]["review"]["note"] == "소감 중 눈물을 보이는 이효리"
     poster, _ = rv.review_candidates([cands[1]], DRAFT, ISSUE, ACC, scene(kind="포스터"), "m")
     assert poster[0]["review"]["grade"] == "F"  # 포스터는 쓰지 않음
@@ -132,8 +132,35 @@ def test_cache_skips_repeat_calls():
              for k in range(5)]
     cache: dict = {}
     rv.review_candidates(cands, DRAFT, ISSUE, ACC, fn, "m", cache=cache)
-    assert sorted(calls) == [f"{k}.jpg" for k in range(5)]  # 동시 호출로 5장 모두 판정
+    assert sorted(calls) == sorted([f"{k}.jpg" for k in range(5)] * 2)  # 장면 판정 + 워터마크 검사, 5장 모두
     calls.clear()
     out, cost = rv.review_candidates(cands + [dict(cands[0], n=9, sha256="new", file="9.jpg")], DRAFT, ISSUE, ACC, fn, "m",
                                      cache=cache)
-    assert calls == ["9.jpg"] and all(c["review"]["grade"] == "P" for c in out)  # 새 사진만 호출
+    assert calls == ["9.jpg", "9.jpg"] and all(c["review"]["grade"] == "P" for c in out)  # 새 사진만 호출
+
+
+def test_watermark_rejected():
+    """다른 매체 워터마크가 사진 위에 겹친 사진은 탈락, 구석 방송사 로고는 괜찮다."""
+    base = {"ok": True, "kind": "방송화면", "people": 2, "scene_match": "맞음", "visible_text": "", "desc": "d"}
+    grade, reasons = rv.decide(("caption", "c"), dict(base, watermark="워터마크"), 1)
+    assert grade == "F" and any("워터마크" in r for r in reasons)
+    assert rv.decide(("caption", "c"), dict(base, watermark="구석로고"), 1)[0] == "P"
+
+
+def test_watermark_check_rejects_passed_photo(tmp_path):
+    """1차에서 통과해도 워터마크 전용 검사에서 '있음'이면 탈락."""
+    f = tmp_path / "a.jpg"
+    from PIL import Image
+    Image.new("RGB", (800, 500), "gray").save(f)
+    cand = {"n": 1, "file": str(f), "slot": 1, "query": "q", "caption": "이효리 눈물", "width": 800, "height": 500, "origin": "article"}
+
+    def fake(system, user, schema, model, effort, images=None, **kw):
+        props = schema["properties"]
+        if "found" in props:
+            data = {"found": "있음", "where": "가운데", "text": "스포츠"}
+        else:
+            data = {"kind": "방송화면", "people": 1, "scene_match": "맞음", "visible_text": "", "watermark": "구석로고", "desc": "d"}
+        return LlmResult(ok=True, data=data, text="", model=model, usage={}, cost_usd=0.001, duration_ms=1, error=None, raw={})
+
+    out, _ = rv.review_candidates([cand], {}, {"people": ["이효리"], "title": "t"}, {}, fake, "m")
+    assert out[0]["review"]["grade"] == "F" and out[0]["review"]["watermark_check"]["found"] == "있음"
