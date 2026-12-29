@@ -1,0 +1,67 @@
+"""Stage 7 발행 계정 목록 읽기 + 글을 계정에 배정.
+
+계정 목록: `publish_accounts.yaml`(커밋 안 함). 계정 하나 = ego lite 브라우저 프로필 하나.
+2026-12-29 사용자 결정: 지금은 모든 계정이 같은 주제(연예 이슈)를 나눠 쓴다. 계정마다 주제를 다르게 하는 건 나중에.
+→ 배정은 목록 순서대로 돌려가며, 계정별 하루 편수 안에서, 같은 이슈는 한 계정에만.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_PATH = ROOT / "publish_accounts.yaml"
+
+
+class AccountError(ValueError):
+    pass
+
+
+def load_accounts(path: Path | str | None = None, publish_cfg: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """계정 목록. 계정에 windows가 없으면 settings.publish 값을 쓴다."""
+    p = Path(path) if path else DEFAULT_PATH
+    if not p.is_file():
+        raise AccountError(f"계정 목록 없음: {p} (publish_accounts.example.yaml을 복사해 채우기)")
+    raw = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    accounts = raw.get("accounts") or []
+    cfg = publish_cfg or {}
+    out, seen = [], set()
+    for a in accounts:
+        name = str(a.get("name") or "").strip()
+        if not name:
+            raise AccountError("계정 별명(name)이 비어 있음")
+        if name in seen:
+            raise AccountError(f"계정 별명 중복: {name}")
+        if not str(a.get("ego_profile") or "").strip():
+            raise AccountError(f"{name}: ego_profile이 비어 있음")
+        if not str(a.get("blog_id") or "").strip():
+            raise AccountError(f"{name}: blog_id가 비어 있음")
+        seen.add(name)
+        out.append({**a, "name": name, "posts_per_day": int(a.get("posts_per_day") or 5),
+                    "windows": a.get("windows") or cfg.get("windows")})
+    if not out:
+        raise AccountError("계정이 하나도 없음")
+    return out
+
+
+def assign_posts(issue_ids: list[str], accounts: list[dict[str, Any]],
+                 already: dict[str, list[str]] | None = None) -> dict[str, list[str]]:
+    """글(이슈 id 순서) → 계정별 목록. 목록 순서대로 돌려가며, 하루 편수 한도 안에서.
+    already: 오늘 이미 배정·예약된 {계정: [이슈 id]} — 같은 이슈는 다시 배정하지 않고 한도에도 센다."""
+    already = {k: list(v) for k, v in (already or {}).items()}
+    done = {i for v in already.values() for i in v}
+    out = {a["name"]: [] for a in accounts}
+    k = 0
+    for iid in issue_ids:
+        if iid in done:
+            continue
+        for _ in range(len(accounts)):
+            a = accounts[k % len(accounts)]
+            k += 1
+            if len(already.get(a["name"], [])) + len(out[a["name"]]) < a["posts_per_day"]:
+                out[a["name"]].append(iid)
+                done.add(iid)
+                break
+    return out
