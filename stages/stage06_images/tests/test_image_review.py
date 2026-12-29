@@ -195,7 +195,7 @@ def test_person_photo_option():
     base = {"ok": True, "kind": "현장사진", "people": 1, "scene_match": "아님", "visible_text": "", "desc": "레드카펫", "watermark": "없음"}
     assert rv.decide(("caption", "설명 글의 주인공이 '이효리'"), base, 1)[0] == "F"  # 기본은 지금처럼 탈락
     grade, reasons = rv.decide(("caption", "설명 글의 주인공이 '이효리'"), base, 1, person_photos=True)
-    assert grade == "P" and any("인물 사진" in r for r in reasons)
+    assert grade == "P" and any("자료 사진" in r for r in reasons)
     assert rv.decide(("caption", "설명 글의 주인공이 '이효리'"), dict(base, people=3), 1, person_photos=True)[0] == "F"
     assert rv.decide(("unknown", "u"), base, 1, person_photos=True)[0] == "F"
     assert rv.decide(("caption", "설명 글의 주인공이 '이효리'"), dict(base, kind="카드뉴스"), 1, person_photos=True)[0] == "F"
@@ -351,3 +351,14 @@ def test_collage_panels_rejected(tmp_path):
     issue = {"headline_people": ["이효리"], "title": "t"}
     assert rv.review_candidates([dict(cand)], {}, issue, {}, make(9), "m")[0][0]["review"]["grade"] == "F"
     assert rv.review_candidates([dict(cand)], {}, issue, {}, make(2), "m")[0][0]["review"]["grade"] == "P"
+
+
+def test_person_photo_two_named_people():
+    """자료 사진: 여러 명이면 설명 글에 그만큼 이슈 인물 이름이 있어야 한다."""
+    scene = {"scene_match": "아님", "people": 2, "kind": "셀카"}
+    person = ("caption", "설명 글의 주인공이 '송혜교'")
+    assert rv.is_person_photo(person, scene, named=2)
+    assert not rv.is_person_photo(person, scene, named=1)
+    assert rv.is_person_photo(person, dict(scene, people=1))
+    assert rv.is_person_photo(person, dict(scene, kind="기타"), named=2)  # i02 둘이 찍은 사진이 '기타'로 판정됨
+    assert not rv.is_person_photo(person, dict(scene, kind="포스터"), named=2)

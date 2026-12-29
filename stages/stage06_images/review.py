@@ -30,7 +30,7 @@ PROMPT_VERSION = "image-review-v10"  # v9: 가장자리 워터마크 자르기 /
 KINDS = ["방송화면", "현장사진", "포스터", "잡지표지", "화보", "셀카", "카드뉴스", "콜라주", "기타"]
 SCENE = ["맞음", "일부", "아님", "판단불가"]
 REJECT_KINDS = {"카드뉴스", "콜라주", "포스터", "잡지표지"}  # 잡지표지: 제호·표지 문구가 사진 위에 인쇄됨 (2026-12-29 사용자)
-PERSON_KINDS = {"방송화면", "현장사진", "셀카", "화보"}  # 인물 사진으로 쓸 수 있는 종류. 화보도 괜찮고, 잡지 표지·포스터만 뜬금없어 뺀다 (2026-12-29 사용자)
+PERSON_KINDS = {"방송화면", "현장사진", "셀카", "화보", "기타"}  # 기타: i02 둘이 찍은 사진이 기타로 나옴 (2026-12-29)  # 인물 사진으로 쓸 수 있는 종류. 화보도 괜찮고, 잡지 표지·포스터만 뜬금없어 뺀다 (2026-12-29 사용자)
 WATERMARKS = ["없음", "구석로고", "워터마크"]  # 다른 언론사 워터마크가 겹친 사진은 탈락 (사용자 결정 2026-12-29)
 SYSTEM = """너는 연예 블로그 사진 검수자다. 사진 1장과 그 사진을 넣을 자리의 메모, 사진이 실린 글의 제목·설명을 받는다.
 사진 속 인물이 누구인지 이름으로 판별하지 않는다(얼굴로 신원을 추정하지 않는다). 보이는 것만 판단한다.
@@ -169,11 +169,13 @@ def pick_refs(reviewed: list[dict[str, Any]], cand: dict[str, Any]) -> list[dict
     return ok[:MAX_REFS]
 
 
-def is_person_photo(person: tuple[str, str], scene: dict[str, Any]) -> bool:
+def is_person_photo(person: tuple[str, str], scene: dict[str, Any], named: int = 1) -> bool:
     """인물 사진(I-3b, 2026-12-29 사용자 결정): 장면은 이번 이슈와 다르지만, 주인공 이름이 설명 글·사진 속 글자로 확인되고
     주인공 혼자 나온 사진. 글을 이해하는 데 방해되지 않으면 인물 소개·근황 문단에 쓴다."""
     subject_ok = person[0] == "pass" or person[1].startswith("설명 글의 주인공이")  # 제목 주인공이 확인된 경우만 (2026-12-29)
-    return (subject_ok and person[0] in ("pass", "caption") and scene.get("scene_match") == "아님" and (scene.get("people") or 0) == 1
+    # 여러 명이면 사진 속 사람 수만큼 이슈 인물 이름이 설명 글에 있어야 (2026-12-29: i02 "수지 송혜교 / 사진=송혜교 인스타그램")
+    people = scene.get("people") or 0
+    return (subject_ok and person[0] in ("pass", "caption") and scene.get("scene_match") == "아님" and 1 <= people <= max(1, named)
             and scene.get("kind") in PERSON_KINDS)
 
 
@@ -192,7 +194,8 @@ def subject_check(person: tuple[str, str], subject: str, names: list[str], accou
     return ("fail", f"설명 글의 주인공이 '{subject}'(다른 사람)라 쓰지 않음")
 
 
-def decide(person: tuple[str, str], scene: dict[str, Any], slot: Any, person_photos: bool = False) -> tuple[str, list[str]]:
+def decide(person: tuple[str, str], scene: dict[str, Any], slot: Any, person_photos: bool = False,
+           named: int = 1) -> tuple[str, list[str]]:
     """등급 'P'(통과) / 'W'(사람 확인 필요: 주인공인지 글로 확인 안 됨) / 'F'(탈락).
     person_photos: 장면이 달라도 인물 사진이면 통과 (is_person_photo)."""
     reasons = [person[1]]
@@ -208,8 +211,8 @@ def decide(person: tuple[str, str], scene: dict[str, Any], slot: Any, person_pho
     if scene.get("watermark") == "워터마크":  # 바로 버리지 않고 3차(워터마크 전용 검사)에서 잘라 쓸 수 있는지 본다 (I-5d)
         reasons.append("워터마크 의심 → 워터마크 검사에서 잘라 쓸 수 있는지 확인")
     if match == "아님":
-        if person_photos and is_person_photo(person, scene):
-            reasons.append("장면은 다르지만 주인공 1명이 확인된 인물 사진 → 인물 소개·근황 문단용")
+        if person_photos and is_person_photo(person, scene, named):
+            reasons.append("장면은 다르지만 설명 글로 인물이 확인된 자료 사진 → 인물 소개·근황 문단용")
         else:
             grade = "F"
     if slot != "program" and people == 0:
@@ -428,7 +431,8 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
                 person = ("pass", f"사진 속 글자에 '{main}' 있음")
             elif person[0] == "caption":  # 제목에 이름이 '들어 있는지'가 아니라 제목의 '주인공'이 누구인지 (2026-12-29)
                 person = subject_check(person, scene.get("title_subject") or "", issue_names, accounts)
-            grade, reasons = decide(person, scene, c.get("slot"), person_photos)
+            named = sum(1 for nm in issue_names if nm and nm in (c.get("caption") or "") + " " + (scene.get("visible_text") or ""))
+            grade, reasons = decide(person, scene, c.get("slot"), person_photos, named)
         use = "인물" if grade == "P" and scene.get("scene_match") == "아님" else "장면"
         out.append(dict(c, review={"grade": grade, "pass": grade == "P", "person": person[0], "note": note,
                                    "reasons": reasons, "use": use,

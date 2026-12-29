@@ -38,7 +38,9 @@ from stages.stage06_images.store import ImageStore, load_accounts, norm_name  # 
 TABS = 3     # 구글 검색 동시 탭 수 (2026-12-29 속도 개선)
 TARGET = 10  # 사용자 결정 2026-12-29: 기본 10장, 안 되면 있는 만큼
 MIN_OK = 2   # 통과 사진이 이보다 적으면 그 이슈는 쓰지 않고 다음 이슈로 (2026-12-29 사용자: "그정도면 그냥 다른 주제 쓰자")
-MAX_SPARE = 5  # 빠진 자리를 채우려고 더 볼 후보 이슈 수
+MAX_SPARE = 5
+FEW_PHOTOS = 5  # 이번 장면 사진이 이보다 적으면 자료 사진(설명 글로 인물 확인, 장면은 다름)도 쓴다
+                # (2026-12-29 사용자: "사진 많이 없으면 문맥상 괜찮으면 써도 되는 거 같은데")  # 빠진 자리를 채우려고 더 볼 후보 이슈 수
 PER_QUERY = 8  # 기사 페이지를 열지 않아 결과당 몇 초 → 1회차부터 넉넉히
 # 검색어 단계(search.issue_queries 1~3)를 묶어 도는 회차. 단계 1·2는 결과와 상관없이 정해지는 검색어라 한 번에 돈다
 # (2026-12-29 속도 개선: 5편 중 4편이 2단계까지 갔다 → 회차마다 브라우저·검수를 다시 도는 시간을 줄임)
@@ -156,13 +158,17 @@ def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageSt
         print(f"{iid} {r}회차: 후보 {len(reviewed)}장, 통과 {passed}장 (${c:.4f}) 시간 {info['timing']}")
         if passed >= target:
             break
+    reviewed, cost, fb = with_fallback(reviewed, cost, lambda: review_candidates(
+        cands, {}, issue, accounts, call_fn, model, cache=cache, person_photos=True), False)
+    if fb:
+        print(f"{iid}: 이번 장면 사진이 {FEW_PHOTOS}장 미만 → 자료 사진 허용, 통과 {sum(x['review']['grade'] == 'P' for x in reviewed)}장")
     timing["total_s"] = round(time.perf_counter() - t_all, 1)
     for x in reviewed:
         if x["review"]["grade"] == "F" and x["sha256"] in store.images:
             store.set_status(x["sha256"], "rejected")
     passed = [x for x in reviewed if x["review"]["grade"] == "P"]
     warn = None if len(passed) >= MIN_OK else f"사진 부족: 통과 {len(passed)}장 (최소 {MIN_OK})"
-    doc = {"date": date_iso, "issue_id": iid, "target": target, "passed": len(passed), "warning": warn,
+    doc = {"date": date_iso, "issue_id": iid, "target": target, "passed": len(passed), "warning": warn, "person_photos": fb,
            "query_plan": plan, "timing": timing, "articles": art_info.get("articles"), "rounds": rounds, "review": {"model": model, "cost_usd": round(cost, 6)}, "candidates": reviewed}
     write_json(work / f"{iid}_photos.json", doc)
     se.contact_sheet(reviewed, work / f"{iid}_sheet.jpg")
@@ -200,6 +206,15 @@ def fill_posts(issues: list[dict[str, Any]], photos_fn: Callable[[dict[str, Any]
             "tried_spare": max(0, len(posts) + len(skipped) - len(chosen))}
 
 
+def with_fallback(reviewed: list[dict[str, Any]], cost: float, rerun: Callable[[], tuple[list[dict[str, Any]], float]],
+                  person_photos: bool) -> tuple[list[dict[str, Any]], float, bool]:
+    """통과가 FEW_PHOTOS보다 적으면 자료 사진을 허용해 다시 판정(캐시라 모델 호출은 거의 없음). (결과, 비용, 자료 사진 허용 여부)."""
+    if person_photos or sum(x["review"]["grade"] == "P" for x in reviewed) >= FEW_PHOTOS:
+        return reviewed, cost, person_photos
+    again, c2 = rerun()
+    return again, cost + c2, True
+
+
 def se_image_size(path: str) -> tuple[int, int]:
     from stages.stage06_images.run import image_size
 
@@ -217,9 +232,13 @@ def rereview(iid: str, issue: dict[str, Any], out_dir: Path, accounts: Any, call
         if c.get("orig_file"):
             c["file"] = c.pop("orig_file")
             c["width"], c["height"] = se_image_size(c["file"])
-    reviewed, cost = review_candidates(cands, {}, issue, accounts, call_fn, model, person_photos=person_photos)
+    cache: dict[str, Any] = {}
+    reviewed, cost = review_candidates(cands, {}, issue, accounts, call_fn, model, cache=cache, person_photos=person_photos)
+    reviewed, cost, fb = with_fallback(reviewed, cost, lambda: review_candidates(
+        [{k: v for k, v in c.items() if k != "review"} for c in cands], {}, issue, accounts, call_fn, model,
+        cache=cache, person_photos=True), person_photos)
     passed = [x for x in reviewed if x["review"]["grade"] == "P"]
-    doc.update(candidates=reviewed, passed=len(passed), review={"model": model, "cost_usd": round(cost, 6)})
+    doc.update(candidates=reviewed, passed=len(passed), person_photos=fb, review={"model": model, "cost_usd": round(cost, 6)})
     doc.pop("main", None)
     write_json(path, doc)
     se.contact_sheet(reviewed, work / f"{iid}_sheet.jpg")

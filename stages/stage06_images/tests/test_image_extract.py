@@ -176,3 +176,16 @@ def test_fill_posts_replaces_photo_poor_issue():
     assert seen == ["i01", "i02", "i05", "i04"]  # 풀 밖(i03)은 안 봄, 다 채우면 멈춤
     sel = ex.fill_posts(issues, lambda i: 9)
     assert sel["posts"] == ["i01", "i02"] and sel["tried_spare"] == 0
+
+
+def test_fallback_only_when_few():
+    few = [{"review": {"grade": "P"}}]
+    many = [{"review": {"grade": "P"}}] * ex.FEW_PHOTOS
+    calls = []
+
+    def rerun():
+        calls.append(1)
+        return few + few, 0.5
+    assert ex.with_fallback(many, 0.1, rerun, False) == (many, 0.1, False) and not calls
+    out, cost, fb = ex.with_fallback(few, 0.1, rerun, False)
+    assert len(out) == 2 and fb and abs(cost - 0.6) < 1e-9
