@@ -170,13 +170,22 @@ def load_log(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"posts": {}}
 
 
-def pick_pairs(draft_ids: list[str], accounts: list[dict[str, Any]], logs: dict[str, dict[str, Any]],
+def same_issue(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """실행마다 이슈 번호가 새로 매겨지므로 내용으로 비교: 머리말이 같거나 태그(인물·프로그램)가 2개 이상 겹치면 같은 이슈."""
+    if a.get("label") and a.get("label") == b.get("label"):
+        return True
+    ta = {str(t).replace(" ", "").lower() for t in a.get("tags") or []}
+    tb = {str(t).replace(" ", "").lower() for t in b.get("tags") or []}
+    return len(ta & tb) >= 2
+
+
+def pick_pairs(drafts: list[dict[str, Any]], accounts: list[dict[str, Any]], logs: dict[str, dict[str, Any]],
                n: int) -> list[tuple[str, str]]:
     """한 번 돌기: 계정마다 1편씩, 서로 다른 이슈, 최대 n편. 반환 [(계정, 이슈 id)].
-    draft_ids는 좋은 순서(초안 파일 번호 순). 오늘 어느 계정이든 이미 쓴 이슈는 건너뛰고,
+    drafts: [{id, tags, label}] 좋은 순서(초안 파일 번호 순). 오늘 어느 계정이든 이미 쓴 이슈(내용이 같은 것 포함)는 건너뛰고,
     하루 편수를 채운 계정도 건너뛴다 (2026-12-29 사용자 결정: 계정마다 다른 주제)."""
-    used = {iid for lg in logs.values() for iid, e in lg.get("posts", {}).items() if e.get("status") in DONE}
-    todo = [i for i in draft_ids if i not in used]
+    posted = [e for lg in logs.values() for e in lg.get("posts", {}).values() if e.get("status") in DONE]
+    todo = [d for d in drafts if not any(same_issue(d, e) for e in posted)]
     pairs: list[tuple[str, str]] = []
     for acc in accounts:
         if len(pairs) >= n or not todo:
@@ -184,7 +193,9 @@ def pick_pairs(draft_ids: list[str], accounts: list[dict[str, Any]], logs: dict[
         done_today = sum(1 for e in logs.get(acc["name"], {}).get("posts", {}).values() if e.get("status") in DONE)
         if done_today >= acc["posts_per_day"]:
             continue
-        pairs.append((acc["name"], todo.pop(0)))
+        d = todo.pop(0)
+        pairs.append((acc["name"], d["id"]))
+        todo = [x for x in todo if not same_issue(x, d)]  # 이번 실행 안에서도 같은 이슈 두 번 안 씀
     return pairs
 
 
@@ -235,9 +246,13 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     if args.pick:
-        draft_ids = [m.group(1) for f in sorted(drafts_dir.glob("*_*.json")) if (m := re.fullmatch(r"\d+_(\w+)", f.stem))]
+        drafts = []
+        for f in sorted(drafts_dir.glob("*_*.json")):
+            if m := re.fullmatch(r"\d+_(\w+)", f.stem):
+                d = json.loads(f.read_text(encoding="utf-8"))
+                drafts.append({"id": m.group(1), "tags": d.get("tags") or [], "label": d.get("label")})
         logs = {name: load_log(pub_dir / f"{name}.json") for name in accounts}
-        pairs = pick_pairs(draft_ids, list(accounts.values()), logs, int(pub["posts_per_run"]))
+        pairs = pick_pairs(drafts, list(accounts.values()), logs, int(pub["posts_per_run"]))
         print(f"[stage07] 한 번 돌기({mode}): " + (", ".join(f"{a}←{i}" for a, i in pairs) or "쓸 이슈 없음"))
         if args.dry_run or not pairs:
             return 0
@@ -267,6 +282,8 @@ def main(argv: list[str] | None = None) -> int:
         log_path = pub_dir / f"{acc['name']}.json"
         log = load_log(log_path)
         prev = log["posts"].get(issue_id)
+        if prev and prev.get("draft_dir") not in (None, str(drafts_dir)) and not args.force:
+            prev = None  # 다른 실행의 같은 번호는 다른 이슈일 수 있음 (내용 비교는 --pick이 함)
         if prev and prev.get("status") in DONE and not args.force:
             print(f"[stage07] 이미 {prev['status']}: {acc['name']} {issue_id} — 건너뜀 (--force로 다시)")
             return 0
@@ -292,10 +309,14 @@ def main(argv: list[str] | None = None) -> int:
         out = proc.stdout.decode("utf-8", "replace")
         (shot_dir / "ego.log").write_text(out + proc.stderr.decode("utf-8", "replace"), encoding="utf-8")
         res = json.loads(result_path.read_text(encoding="utf-8")) if result_path.is_file() else {"status": "error", "error": out[-500:]}
-        log["posts"][issue_id] = {"status": res.get("status"), "title": draft.get("title"), "draft": draft_path.name,
+        old = log["posts"].get(issue_id)
+        same_run = not old or old.get("draft_dir") in (None, str(drafts_dir))
+        key = issue_id if same_run else f"{issue_id}@{stamp}"  # 다른 실행의 같은 번호는 따로 기록
+        log["posts"][key] = {"draft_dir": str(drafts_dir), "status": res.get("status"), "title": draft.get("title"), "draft": draft_path.name,
                                    "at": datetime.now(KST).isoformat(timespec="seconds"), "blog": res.get("blogUrl"),
                                    "chars": res.get("chars"), "images": res.get("images"), "check": res.get("check"),
                                    "error": res.get("error"), "dir": shot_dir.name, "mode": mode,
+                                   "tags": draft.get("tags") or [], "label": draft.get("label"),
                                    "publish_at": res.get("publishAt"), "post_url": res.get("postUrl")}
         log_path.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
         when = f", 발행 {res['publishAt']}" if res.get("publishAt") else ""

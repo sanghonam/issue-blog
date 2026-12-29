@@ -45,6 +45,7 @@
   검증: `run.py --mode schedule|now --no-confirm --load-draft "강남역 칼국수"` → 둘 다 layer_ok (예약 12/29 22:20, 현재), 확정은 누르지 않음
 - [x] 4c 한 번 돌기: `run.py --pick`이 초안 번호 순(좋은 순)으로, 오늘 어느 계정도 안 쓴 이슈를 계정마다 1편씩 서로 다르게(최대 posts_per_run) 배정해 차례로 입력·발행.
   실패한 이슈는 다시 후보, 하루 한도를 채운 계정은 건너뜀. 검증: `pytest stages/stage07_publish -k pick`, `run.py --pick --dry-run` → `test1←i01`(i04는 이미 예약이라 건너뜀)
+  - [x] 4c-2 실행마다 이슈 번호가 새로 매겨지므로 "이미 쓴 이슈"는 내용으로 비교(머리말 같음 또는 태그 2개 이상 겹침). 기록에 tags·label·draft_dir를 남기고, 다른 실행의 같은 번호는 따로 기록
   > 한 번 돌기 전체 = Stage 1~5로 그 시각의 초안 만들기 → Stage 7 `--pick`. 실행 시각에 맞춰 돌리는 장치는 "매일 자동 실행"에서. 계정은 아직 1개(test1)
 > 진행 기록 2026-12-29: 시험 스크립트로 1편 예약 성공 — 임시저장 최종본 불러오기 → 예약 12/30 05:00(plan_times 새벽 무작위) → 태그 4개 → 확정.
 > 셀렉터는 `ego/naver_editor_notes.md`. 남은 일: publish_naver.mjs에 예약 모드 넣기, publish.json 기록, 예약 목록 확인 주소 찾기, 계정별 카테고리.

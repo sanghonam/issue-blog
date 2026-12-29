@@ -63,9 +63,13 @@ def test_sticker_action_skips_heavy():
 
 def test_pick_pairs_one_per_account_different_issues():
     accs = [{"name": "a", "posts_per_day": 7}, {"name": "b", "posts_per_day": 7}, {"name": "c", "posts_per_day": 1}]
-    logs = {"a": {"posts": {"i01": {"status": "published"}, "i02": {"status": "error"}}},
-            "c": {"posts": {"i09": {"status": "scheduled"}}}}
-    got = run.pick_pairs(["i01", "i02", "i03", "i04"], accs, logs, 2)
-    assert got == [("a", "i02"), ("b", "i03")]  # 이미 쓴 i01 건너뜀, 실패한 i02는 다시 후보
-    assert run.pick_pairs(["i01", "i02", "i03"], accs, logs, 5) == [("a", "i02"), ("b", "i03")]  # c는 하루 한도
-    assert run.pick_pairs(["i01"], accs, logs, 2) == []
+    logs = {"a": {"posts": {"i01": {"status": "published", "tags": ["이효리", "저스트메이크업2"]},
+                            "i02": {"status": "error", "tags": ["송혜교", "수지"]}}},
+            "c": {"posts": {"i09": {"status": "scheduled", "label": "나는솔로 : 옥순 편"}}}}
+    D = lambda i, tags=(), label=None: {"id": i, "tags": list(tags), "label": label}
+    drafts = [D("i01", ["이효리", "저스트메이크업2", "쿠팡플레이"]), D("i02", ["송혜교", "수지"]),
+              D("i03", ["옥순"], "나는솔로 : 옥순 편"), D("i04", ["공효진", "케빈오"]), D("i05", ["공효진", "케빈오", "결혼"])]
+    # 번호가 달라도 내용이 같으면 건너뜀(i01 이효리, i03 옥순), 실패한 i02는 다시 후보, 이번 실행 안의 같은 이슈(i05)도 한 번만
+    assert run.pick_pairs(drafts, accs, logs, 2) == [("a", "i02"), ("b", "i04")]
+    assert run.pick_pairs(drafts, accs, logs, 5) == [("a", "i02"), ("b", "i04")]  # c는 하루 한도
+    assert run.pick_pairs(drafts[:1], accs, logs, 2) == []
