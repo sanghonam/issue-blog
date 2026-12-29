@@ -37,6 +37,16 @@ class LlmResult:
     duration_ms: int = 0
     error: str | None = None
     raw: dict[str, Any] | None = None  # CLI JSON 원문 (디버깅용)
+    retryable: bool = True  # False면 다시 불러도 같은 실패 (인증·CLI 버전·잘못된 요청 등 4xx)
+
+
+def is_retryable_status(status: Any) -> bool:
+    """API 오류 상태 코드가 재시도할 만한지. 408·429·5xx·알 수 없음은 재시도, 나머지 4xx는 중단."""
+    try:
+        code = int(status)
+    except (TypeError, ValueError):
+        return True
+    return not (400 <= code < 500) or code in (408, 429)
 
 
 def find_claude_bin(env: dict[str, str] | None = None, which: Callable[[str], str | None] = shutil.which) -> str | None:
@@ -137,7 +147,8 @@ def parse_cli_output(stdout: str, model: str) -> LlmResult:
     if raw.get("is_error"):
         status = raw.get("api_error_status")
         msg = base["text"][:300] or raw.get("subtype") or "알 수 없는 오류"
-        return LlmResult(ok=False, error=f"CLI 오류{f' {status}' if status else ''}: {msg}", **base)
+        return LlmResult(ok=False, error=f"CLI 오류{f' {status}' if status else ''}: {msg}",
+                         retryable=is_retryable_status(status), **base)
 
     data = raw.get("structured_output")
     if data is None:
@@ -165,7 +176,8 @@ def call_claude(
     """claude -p 1회 호출. 어떤 실패도 예외 없이 LlmResult(ok=False)로 돌려준다."""
     bin_path = bin_path or find_claude_bin()
     if not bin_path:
-        return LlmResult(ok=False, model=model, error="claude 실행 파일을 찾을 수 없습니다 (CLAUDE_BIN 설정 또는 Claude Code 설치 필요)")
+        return LlmResult(ok=False, model=model, retryable=False,
+                         error="claude 실행 파일을 찾을 수 없습니다 (CLAUDE_BIN 설정 또는 Claude Code 설치 필요)")
 
     cmd = build_command(bin_path, system=system, schema=schema, model=model, effort=effort)
     started = time.monotonic()
@@ -183,7 +195,7 @@ def call_claude(
         except subprocess.TimeoutExpired:
             return LlmResult(ok=False, model=model, error=f"시간 초과 ({timeout:.0f}초)", duration_ms=int((time.monotonic() - started) * 1000))
         except OSError as e:
-            return LlmResult(ok=False, model=model, error=f"claude 실행 실패: {e}")
+            return LlmResult(ok=False, model=model, retryable=False, error=f"claude 실행 실패: {e}")
 
     stdout = (proc.stdout or b"").decode("utf-8", errors="replace").strip()
     stderr = (proc.stderr or b"").decode("utf-8", errors="replace").strip()

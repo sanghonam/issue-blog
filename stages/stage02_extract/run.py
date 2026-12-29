@@ -146,6 +146,7 @@ def run_extract(config: Config, args: argparse.Namespace, call_fn: Callable[...,
         "ok": len(records) - stats.errors,
         "errors": stats.errors,
         "call_errors": stats.call_errors,
+        "aborted": stats.aborted,
         "tokens": {
             "input": stats.input_tokens,
             "output": stats.output_tokens,

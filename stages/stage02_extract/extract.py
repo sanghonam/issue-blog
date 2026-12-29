@@ -270,6 +270,7 @@ class ExtractStats:
     cost_usd: float = 0.0
     llm_ms: int = 0
     call_errors: list[str] = field(default_factory=list)
+    aborted: str | None = None  # 재시도 불가 오류로 중단했으면 그 사유
 
     def add_usage(self, res: Any) -> None:
         u = res.usage or {}
@@ -299,8 +300,8 @@ def _call_batch(
     stats: ExtractStats,
     batch_no: int,
     on_batch: BatchHook | None,
-) -> tuple[dict[str, dict[str, Any]], str | None]:
-    """배치 1회 호출 → {id: 정규화 결과}, 오류 메시지."""
+) -> tuple[dict[str, dict[str, Any]], str | None, bool]:
+    """배치 1회 호출 → ({id: 정규화 결과}, 오류 메시지, 재시도 불가 여부)."""
     user = build_user_message(batch)
     res = call_fn(system=SYSTEM_PROMPT, user=user, schema=BATCH_SCHEMA, model=model, effort=effort)
     stats.calls += 1
@@ -310,18 +311,18 @@ def _call_batch(
     if not res.ok:
         stats.failed_calls += 1
         stats.call_errors.append(f"batch {batch_no}: {res.error}")
-        return {}, res.error or "호출 실패"
+        return {}, res.error or "호출 실패", not getattr(res, "retryable", True)
     rows = res.data.get("items") if isinstance(res.data, dict) else None
     if not isinstance(rows, list):
         stats.failed_calls += 1
         stats.call_errors.append(f"batch {batch_no}: items 배열 없음")
-        return {}, "응답에 items 배열이 없습니다"
+        return {}, "응답에 items 배열이 없습니다", False
     wanted = {it["id"] for it in batch}
     got: dict[str, dict[str, Any]] = {}
     for row in rows:
         if isinstance(row, dict) and str(row.get("id")) in wanted and str(row["id"]) not in got:
             got[str(row["id"])] = normalize_record(row)
-    return got, None
+    return got, None, False
 
 
 def extract_items(
@@ -340,6 +341,7 @@ def extract_items(
     - 캐시 적중 항목은 호출하지 않음 (refresh=True면 무시하고 다시 호출)
     - 배치 응답에서 빠진 항목·실패한 배치는 빠진 항목만 모아 1회 재시도
     - 재시도 후에도 없으면 extract_error=True 레코드
+    - 재시도 불가 실패(인증·CLI 버전 등 4xx)가 나면 남은 호출을 하지 않고 중단 (stats.aborted)
     """
     stats = ExtractStats(items=len(items))
     results: dict[str, dict[str, Any]] = {}
@@ -358,13 +360,20 @@ def extract_items(
     batch_no = 0
     last_error: dict[str, str] = {}
     for attempt in range(2):
-        if not pending:
+        if not pending or stats.aborted:
             break
         missing: list[dict[str, Any]] = []
         for start in range(0, len(pending), batch_size):
             batch = pending[start : start + batch_size]
+            if stats.aborted:
+                missing.extend(batch)
+                for it in batch:
+                    last_error.setdefault(it["id"], stats.aborted)
+                continue
             batch_no += 1
-            got, err = _call_batch(batch, call_fn=call_fn, model=model, effort=effort, stats=stats, batch_no=batch_no, on_batch=on_batch)
+            got, err, fatal = _call_batch(batch, call_fn=call_fn, model=model, effort=effort, stats=stats, batch_no=batch_no, on_batch=on_batch)
+            if fatal:
+                stats.aborted = err or "재시도 불가 오류"
             for it in batch:
                 if it["id"] in got:
                     results[it["id"]] = got[it["id"]]
@@ -372,7 +381,7 @@ def extract_items(
                 else:
                     missing.append(it)
                     last_error[it["id"]] = err or "응답에 항목이 없습니다"
-        if attempt == 0:
+        if attempt == 0 and not stats.aborted:
             stats.retried_items = len(missing)
         pending = missing
 

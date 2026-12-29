@@ -131,3 +131,14 @@ def test_llm_settings_defaults():
     assert llm["extract_model"] == "claude-haiku-5-5"
     assert llm["merge_model"] == "claude-opus-5-5"
     assert llm["batch_size"] == 8
+
+
+def test_retryable_flag_by_status():
+    from common.llm import is_retryable_status
+    assert not is_retryable_status(400) and not is_retryable_status(401)
+    assert is_retryable_status(429) and is_retryable_status(408) and is_retryable_status(529)
+    assert is_retryable_status(None)
+    res = parse_cli_output(_cli_json(is_error=True, api_error_status=400, result="too old", structured_output=None).decode("utf-8"), "m")
+    assert not res.ok and not res.retryable
+    res = parse_cli_output(_cli_json(is_error=True, api_error_status=529, result="overloaded", structured_output=None).decode("utf-8"), "m")
+    assert not res.ok and res.retryable

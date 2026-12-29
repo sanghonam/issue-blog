@@ -163,3 +163,18 @@ def test_system_prompt_is_static_and_schema_enums():
     assert "{" not in ex.SYSTEM_PROMPT.replace('{"items": [...]}', "").replace("{id, source_type(news|blog), title, text}", "")
     assert ex.ITEM_SCHEMA["properties"]["event_type"]["enum"] == ex.EVENT_TYPES
     assert set(ex.BATCH_SCHEMA["required"]) == {"items"}
+
+
+def test_non_retryable_failure_aborts_remaining_calls():
+    items, _ = ex.build_items(NEWS, POSTS)
+    calls = []
+
+    def fatal(*, system, user, schema, model, effort):
+        calls.append(user)
+        return LlmResult(ok=False, model=model, error="CLI 오류 400: version too old", retryable=False)
+
+    records, stats = ex.extract_items(items, call_fn=fatal, model="m", batch_size=1)
+    assert len(calls) == 1
+    assert stats.aborted and "400" in stats.aborted
+    assert stats.errors == 3 and all(r["extract_error"] and "400" in r["error"] for r in records)
+    assert stats.retried_items == 0
