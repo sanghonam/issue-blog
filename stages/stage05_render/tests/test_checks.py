@@ -85,3 +85,69 @@ def test_tags_and_sources():
 def test_sentence_split_respects_quotes():
     s = ck.sentences(["이효리는 \"지금도", "손톱이 없다\"고", "밝혔습니다", "뭉클하네요.."])
     assert [len(x) for x in s] == [3, 1]
+
+
+# ───────── 제목 ─────────
+TMAT = dict(MATERIAL, event_type="방송발언", status="보도", tone="normal", title="이효리, 손톱 사고 고백에 눈물",
+            summary="이효리가 반려견 싸움을 말리다 손톱을 잃은 사고를 고백했다",
+            key_facts=[{"source": "s", "facts": ["가운데 손가락 손톱이 없다"]}])
+TDRAFT = draft_of(["그레이스 안이 준비한", "손톱 장식에 이효리가 울컥했습니다"])
+
+
+def cand(text, typ="T3", ans=""):
+    return {"text": text, "type": typ, "hidden_answer": ans}
+
+
+def test_bad_title_without_program_name():
+    """TITLE_RULES §1-1 나쁜 예: 무슨 결승인지 모름."""
+    r = ck.title_check(cand("반려견 싸움 말리다 손톱 잃은 이효리, 결승서 눈물 흘린 이유?", "T2", "그레이스 안의 손톱 장식"),
+                       TMAT, TDRAFT)
+    assert any(x.startswith("T-2") for x in r["rejected"]) and any(x.startswith("T-3") for x in r["rejected"])
+
+
+def test_good_title_passes_with_score():
+    r = ck.title_check(cand("손톱 잃은 이효리, 저스트 메이크업2 결승서 눈물 흘린 이유?", "T2", "그레이스 안이 준비한 손톱 장식"),
+                       TMAT, TDRAFT)
+    assert r["rejected"] == [] and r["score"] >= 6
+
+
+def test_title_bans():
+    cases = {
+        "[12.23 연예 이슈] 이효리, 저스트 메이크업2서 손톱 고백": "T-5",
+        "이효리, 저스트 메이크업2서 손톱 고백.. 다시 MC 맡을까?": "T-6",
+        "이효리 저스트 메이크업2 출연 총정리, 손톱 사고부터 눈물까지": "T-12",
+        "이효리, 저스트 메이크업2서 손톱 고백": "T-1",
+        "이효리, 저스트 메이크업2서 손톱 고백.. 복귀 확정이라고": "T-9",
+        "이효리, 저스트 메이크업2서 7번째 손톱 사고 고백한 사연": "T-8",
+    }
+    for text, rule in cases.items():
+        r = ck.title_check(cand(text), TMAT, TDRAFT)
+        assert any(x.startswith(rule) for x in r["rejected"]), (text, r)
+
+
+def test_t2_hidden_answer_must_be_in_body():
+    r = ck.title_check(cand("손톱 잃은 이효리, 저스트 메이크업2 결승서 눈물 흘린 이유?", "T2", "MC 자리를 내려놓았기 때문"),
+                       TMAT, TDRAFT)
+    assert any(x.startswith("T-7") for x in r["rejected"])
+
+
+def test_heavy_only_t8_and_alias():
+    heavy = dict(TMAT, tone="heavy")
+    assert any(x.startswith("T-10") for x in ck.title_check(cand("이효리, 저스트 메이크업2서 손톱 사고 고백.. 지금도 없다"), heavy,
+                                                           TDRAFT)["rejected"])
+    alias = dict(TMAT, works=["나 혼자 산다"])
+    r = ck.title_check(cand("비매너 논란 성훈, 나혼산 하차 3년 만에 드라마 복귀한다"), dict(alias, headline_people=["성훈"]), TDRAFT)
+    assert not any(x.startswith(("T-2", "T-3")) for x in r["rejected"])  # 허용 줄임말이면 프로그램 이름으로 인정
+    assert ck._work_in("성훈나혼산하차", ["나 혼자 산다"])
+
+
+def test_pick_title_best_score_and_fallback():
+    d = draft_of(["그레이스 안이 준비한", "손톱 장식에 이효리가 울컥했습니다"])
+    d["title_candidates"] = [cand("이효리, 저스트 메이크업2서 손톱 사고 고백했다고 하네요 정말로", "T3"),
+                             cand("손톱 잃은 이효리, 저스트 메이크업2 결승서 눈물 흘린 이유?", "T2", "그레이스 안이 준비한 손톱 장식")]
+    r = ck.pick_title(d, TMAT)
+    assert r["title"].startswith("손톱 잃은") and d["title_status"] == "checked"
+    assert d["title_candidates"][0]["score"] < d["title_candidates"][1]["score"]
+    d["title_candidates"] = [cand("짧은 제목", "T3")]
+    r = ck.pick_title(d, TMAT)
+    assert r["fallback"] and d["title"].startswith("이효리, 저스트 메이크업서")

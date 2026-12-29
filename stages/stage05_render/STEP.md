@@ -124,7 +124,7 @@ stages/stage05_render/
 - **구현 내용**: T-1~T-12 탈락 사유, T-13 점수(TITLE_RULES §6-4), 최고점(동점이면 §4 1순위) 고르기, 전부 탈락이면 폴백 + W
 - **검증**: `python -m pytest stages/stage05_render/tests -q`
 - **완료 조건**:
-  - [ ] TITLE_RULES 좋은 예·나쁜 예 통과/탈락·점수 테스트
+  - [x] TITLE_RULES 좋은 예·나쁜 예 통과/탈락·점수 테스트 — 이효리 편 후보 4개: T2 8점 선택, T3 7점, T1 6점, T5 4점(W)
 - **커밋**: `feat(stage05): Step 3b 제목 검사·제목 고르기`
 
 #### Step 3c. 모델 검사 (Haiku 1회) `qa.py`

@@ -174,3 +174,146 @@ def body_check(draft: dict[str, Any], material: dict[str, Any]) -> dict[str, Any
         items.append(_item("B-13", "F", f"출처 뉴스 {n_news}건·블로그 {n_blog}건 (뉴스 1~3, 블로그 0~2)"))
 
     return {"grade": _worst(items), "items": items, "chars": chars, "first_person": fp}
+
+
+# ───────────────────────── 제목 검사 (REVIEW_RULES §2, TITLE_RULES §1-1·§3·§4·§6) ─────────────────────────
+
+TITLE_LEN = (25, 40)
+BROADCAST_EVENTS = {"예능", "방송발언", "작품출연", "작품공개", "시청률", "수상"}
+HEAVY_EVENTS = {"사건사고", "사망", "건강"}
+# TITLE_RULES §4: event_type → (1순위, 2순위)
+TYPE_TABLE = {
+    **dict.fromkeys(["열애", "결혼", "임신출산"], ("T1", "T3")),
+    **dict.fromkeys(["결별", "이혼"], ("T2", "T1")),
+    **dict.fromkeys(["근황", "가족", "자녀", "예능", "방송발언", "SNS"], ("T2", "T3")),
+    **dict.fromkeys(["캐스팅", "작품출연"], ("T5", "T6")),
+    **dict.fromkeys(["작품공개", "시청률"], ("T7", "T6")),
+    **dict.fromkeys(["수상", "차트기록"], ("T6", "T4")),
+    **dict.fromkeys(["컴백", "신곡", "앨범"], ("T4", "T1")),
+    "기부선행": ("T1", "T4"),
+    **dict.fromkeys(["사건사고", "사망", "건강"], ("T8", "T8")),
+}
+TYPE_BONUS = {"T2": 3, "T3": 3, "T1": 2, "T6": 2, "T4": 2, "T5": 1, "T7": 0, "T8": 0}
+# 누구나 아는 장수 프로그램 줄임말만 허용 (TITLE_RULES §1-1)
+WORK_ALIASES = {"슈퍼맨이돌아왔다": ["슈돌"], "나혼자산다": ["나혼산"], "미운우리새끼": ["미우새"]}
+
+_SPECIAL = re.compile(r"[\[\]｜|/…]|!!|\?\?|\?!|\.{3,}|[\U0001F300-\U0001FAFF\u2600-\u27BF]")
+_YESNO_END = re.compile(r"(까|과연)\?*$")  # ~할까?·~일까?·~맡을까?·과연? (T2의 '이유?'·'어디길래?'는 통과)
+_PLACE_ONLY = re.compile(r"(결승|무대|시상식|현장|방송)서")
+_LIST_WORDS = re.compile(r"총정리|정리|라인업|일정|\d+화\s*\d+화|^\s*\[")
+_SHOCK = re.compile(r"충격|경악|소름")
+
+
+def _work_in(title_n: str, works: list[str]) -> bool:
+    for w in works:
+        wn = norm_quote(w)
+        if wn and (wn in title_n or any(a in title_n for a in WORK_ALIASES.get(wn, []))):
+            return True
+    return False
+
+
+def _body_norm(draft: dict[str, Any]) -> str:
+    return norm_quote(" ".join(ln for _, b in paragraphs(draft) for ln in b.get("lines") or []))
+
+
+def title_check(cand: dict[str, Any], material: dict[str, Any], draft: dict[str, Any]) -> dict[str, Any]:
+    """후보 1개 → {rejected: [사유...], warnings: [...], score}. rejected가 비어야 통과."""
+    text = " ".join(str(cand.get("text") or "").split())
+    tn = norm_quote(text)
+    typ = cand.get("type") or ""
+    works = list(material.get("works") or [])
+    person = (material.get("headline_people") or [""])[0]
+    event = material.get("event_type") or ""
+    status = material.get("status") or ""
+    heavy = (material.get("tone") == "heavy") or event in HEAVY_EVENTS
+    rej: list[str] = []
+    warn: list[str] = []
+
+    n = len(text)
+    if not TITLE_LEN[0] <= n <= TITLE_LEN[1]:
+        rej.append(f"T-1 길이 {n}자 (25~40자)")
+    broadcast = event in BROADCAST_EVENTS or bool(works)
+    has_work = _work_in(tn, works)
+    if broadcast and works and not has_work:
+        rej.append(f"T-2 프로그램·작품 이름 없음 ({', '.join(works)})")
+    if _PLACE_ONLY.search(text) and not has_work:
+        rej.append(f"T-3 이름 없는 장소 단어 '{_PLACE_ONLY.search(text).group(0)}'")
+    if person and norm_quote(person) not in tn:
+        rej.append(f"T-4 주인공 '{person}' 없음")
+    m = _SPECIAL.search(text)
+    if m:
+        rej.append(f"T-5 특수문자 '{m.group(0)}'")
+    if _YESNO_END.search(text):
+        rej.append("T-6 예/아니오 질문으로 끝남")
+    elif text.count("?") > 1 or ("?" in text and not text.endswith("?")):
+        rej.append("T-6 '?'는 끝에 한 번만")
+    if typ == "T2":
+        ans = cand.get("hidden_answer") or ""
+        words = [w for w in re.findall(r"[가-힣A-Za-z0-9]{2,}", ans) if len(w) >= 2]
+        body = _body_norm(draft)
+        hit = sum(1 for w in words if norm_quote(w[:-1] if len(w) > 2 else w) in body)  # 끝 조사 하나는 무시
+        if not words or hit < max(1, len(words) // 2):
+            rej.append("T-7 숨긴 답이 본문에 없음")
+    src = norm_quote(source_text(material) + " " + str(material.get("summary") or ""))
+    no_work = text
+    for w in works:  # 프로그램 이름에 붙은 시즌 숫자(저스트 메이크업2)는 숫자 검사에서 뺀다
+        no_work = re.sub(r"\s*".join(map(re.escape, w.replace(" ", ""))) + r"\s*\d*", " ", no_work)
+    for num in re.findall(r"\d+", no_work):
+        if num not in src:
+            rej.append(f"T-8 원문에 없는 숫자 '{num}'")
+    if status == "루머" and re.search(r"(했다|인정|확정)$", text):
+        rej.append("T-9 루머 이슈에 단정 어미")
+    elif status == "보도" and re.search(r"확정|인정", text):
+        rej.append("T-9 보도 이슈에 '확정·인정'")
+    if heavy and typ != "T8":
+        rej.append("T-10 무거운 이슈는 T8만")
+    if _SHOCK.search(text):
+        (rej if heavy else warn).append(f"T-11 자극 표현 '{_SHOCK.search(text).group(0)}'")
+    if _LIST_WORDS.search(text):
+        rej.append(f"T-12 나열·말머리 '{_LIST_WORDS.search(text).group(0)}'")
+
+    # 점수 (TITLE_RULES §6-4, 최고 10점)
+    score = 2 if 30 <= n <= 38 else (1 if 39 <= n <= 40 else 0)
+    bonus = TYPE_BONUS.get(typ, 0)
+    if typ == "T2" and not text.endswith("?"):
+        bonus = 0
+    if typ == "T1" and ".." not in text:
+        bonus = 0
+    if typ == "T4" and not re.search(r"\d", text):
+        bonus = 0
+    score += bonus
+    if person and norm_quote(person) in norm_quote(text[:15]):
+        score += 1
+    facts = " ".join(f for kf in material.get("key_facts") or [] for f in kf.get("facts") or [])
+    if any(num in facts for num in re.findall(r"\d+", text)):
+        score += 1
+    first = TYPE_TABLE.get(event, ("", ""))[0]
+    if typ and typ == first:
+        score += 1
+    if not rej and score < 6:
+        warn.append(f"T-13 점수 {score}점 (6점 미만)")
+    return {"rejected": rej, "warnings": warn, "score": score}
+
+
+def pick_title(draft: dict[str, Any], material: dict[str, Any]) -> dict[str, Any]:
+    """후보 4개 검사 → 통과한 것 중 최고점(동점이면 §4 1순위 타입, 그다음 원래 순서). 전부 탈락이면 폴백 + W.
+    draft의 title_candidates에 score·rejected·warnings를 채우고 title·title_status를 바꾼다."""
+    first = TYPE_TABLE.get(material.get("event_type") or "", ("", ""))[0]
+    passed = []
+    for k, c in enumerate(draft.get("title_candidates") or []):
+        r = title_check(c, material, draft)
+        c.update(score=r["score"], rejected=r["rejected"] or None, warnings=r["warnings"] or None)
+        if not r["rejected"]:
+            passed.append((r["score"], c.get("type") == first, -k, c))
+    if passed:
+        best = max(passed, key=lambda x: x[:3])[3]
+        draft["title"] = best["text"]
+        draft["title_status"] = "checked"
+        return {"grade": "W" if best.get("warnings") else "P", "title": best["text"], "fallback": False}
+    person = (material.get("headline_people") or [""])[0]
+    work = (material.get("works") or [""])[0]
+    event = str(material.get("title") or "").split(",")[-1].strip()
+    fb = f"{person}, {work}서 {event}" if work else f"{person}, {event}"
+    draft["title"] = fb[:40].rstrip()
+    draft["title_status"] = "fallback"
+    return {"grade": "W", "title": draft["title"], "fallback": True}
