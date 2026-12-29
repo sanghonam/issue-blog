@@ -170,12 +170,23 @@ def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageSt
     return doc
 
 
+def se_image_size(path: str) -> tuple[int, int]:
+    from stages.stage06_images.run import image_size
+
+    w, h = image_size(path)
+    return w or 0, h or 0
+
+
 def rereview(iid: str, issue: dict[str, Any], out_dir: Path, accounts: Any, call_fn: Callable[..., Any],
              model: str, person_photos: bool = False) -> dict[str, Any]:
     work = out_dir / "images"
     path = work / f"{iid}_photos.json"
     doc = json.loads(path.read_text(encoding="utf-8"))
     cands = [{k: v for k, v in c.items() if k != "review"} for c in doc["candidates"]]
+    for c in cands:  # 지난 검수에서 잘라 낸 사본이 아니라 원본부터 다시 본다 (2026-12-29)
+        if c.get("orig_file"):
+            c["file"] = c.pop("orig_file")
+            c["width"], c["height"] = se_image_size(c["file"])
     reviewed, cost = review_candidates(cands, {}, issue, accounts, call_fn, model, person_photos=person_photos)
     passed = [x for x in reviewed if x["review"]["grade"] == "P"]
     doc.update(candidates=reviewed, passed=len(passed), review={"model": model, "cost_usd": round(cost, 6)})

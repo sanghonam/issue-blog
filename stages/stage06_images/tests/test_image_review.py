@@ -143,10 +143,10 @@ def test_cache_skips_repeat_calls():
 
 
 def test_watermark_rejected():
-    """다른 매체 워터마크가 사진 위에 겹친 사진은 탈락, 구석 방송사 로고는 괜찮다."""
+    """1차에서 워터마크가 보이면 바로 버리지 않고 3차 워터마크 검사(자르기)로 넘긴다 (I-5d). 구석 방송사 로고는 괜찮다."""
     base = {"ok": True, "kind": "방송화면", "people": 2, "scene_match": "맞음", "visible_text": "", "desc": "d"}
     grade, reasons = rv.decide(("caption", "c"), dict(base, watermark="워터마크"), 1)
-    assert grade == "F" and any("워터마크" in r for r in reasons)
+    assert grade == "P" and any("워터마크 의심" in r for r in reasons)
     assert rv.decide(("caption", "c"), dict(base, watermark="구석로고"), 1)[0] == "P"
 
 
@@ -254,7 +254,9 @@ def test_duplicate_crops_keep_largest(tmp_path):
     def fn(system, user, schema, model, effort, images=None, **kw):
         props = schema["properties"]
         if "groups" in props:
-            data = {"groups": [[1, 2]]}
+            data = {"groups": [[1, 2, 3]]}  # 3번은 일대일 확인에서 '다름' → 남는다
+        elif "same" in props:
+            data = {"same": "같음" if "1.jpg" in images[1] else "다름", "reason": "r"}
         elif "overlay" in props:
             data = {"found": "없음", "overlay": "없음", "where": "", "text": ""}
         else:
@@ -282,3 +284,49 @@ def test_subject_check_accepts_other_issue_people_and_empty_words():
     assert rv.subject_check(base, "최민석", ["이효리", "그레이스안"], acc)[0] == "fail"
     for empty in ('""', "빈 문자열", "없음", " "):
         assert rv.subject_check(base, empty, ["송혜교"], acc) == base
+
+
+def test_edge_watermark_cropped_or_dropped(tmp_path):
+    """가장자리 워터마크는 잘라 내고 다시 검사해 깨끗하면 사본을 쓴다. 가운데거나 잘라도 남으면 탈락 (I-5d)."""
+    from PIL import Image
+    f = tmp_path / "a.jpg"
+    Image.new("RGB", (1000, 600), "gray").save(f)
+    cand = {"n": 1, "file": str(f), "slot": 1, "query": "q", "caption": "이효리 눈물", "width": 1000, "height": 600, "origin": "article"}
+
+    def fake(answers):
+        seq = iter(answers)
+
+        def fn(system, user, schema, model, effort, images=None, **kw):
+            props = schema["properties"]
+            if "edge" in props:
+                data = next(seq)
+            else:
+                data = {"kind": "방송화면", "people": 1, "scene_match": "맞음", "visible_text": "", "watermark": "없음",
+                        "desc": "d", "title_subject": "이효리"}
+            return LlmResult(ok=True, data=data, text="", model=model, usage={}, cost_usd=0.0, duration_ms=1, error=None, raw={})
+        return fn
+    wm = {"found": "있음", "overlay": "없음", "where": "오른쪽 아래", "text": "뉴스", "edge": "아래", "face_ok": "예"}
+    clean = {"found": "없음", "overlay": "없음", "where": "", "text": "", "edge": "없음", "face_ok": "예"}
+    out, _ = rv.review_candidates([dict(cand)], {}, {"headline_people": ["이효리"], "title": "t"}, {}, fake([wm, clean]), "m")
+    c = out[0]
+    assert c["review"]["grade"] == "P" and c["file"].endswith("_crop1.jpg") and (c["width"], c["height"]) == (1000, 480)
+    assert c["orig_file"] == str(f)
+    center = dict(wm, edge="가운데")
+    out, _ = rv.review_candidates([dict(cand)], {}, {"headline_people": ["이효리"], "title": "t"}, {}, fake([center]), "m")
+    assert out[0]["review"]["grade"] == "F"
+    out, _ = rv.review_candidates([dict(cand)], {}, {"headline_people": ["이효리"], "title": "t"}, {}, fake([wm, wm, wm]), "m")
+    assert out[0]["review"]["grade"] == "F"  # 두 번 잘라도 남으면 버림
+    face = dict(clean, face_ok="아니오")
+    out, _ = rv.review_candidates([dict(cand)], {}, {"headline_people": ["이효리"], "title": "t"}, {}, fake([wm, face]), "m")
+    assert out[0]["review"]["grade"] == "F"  # 잘라서 얼굴이 잘리면 버림
+
+
+def test_crop_too_small_dropped(tmp_path):
+    from PIL import Image
+    f = tmp_path / "a.jpg"
+    Image.new("RGB", (480, 384), "gray").save(f)
+    assert rv.crop_edge(str(f), "아래", str(tmp_path / "b.jpg"), orig_area=480 * 384) is None  # 폭 500 미만
+    Image.new("RGB", (1000, 600), "gray").save(f)
+    assert rv.crop_edge(str(f), "위", str(tmp_path / "b.jpg"), orig_area=1000 * 600) == (1000, 480)
+    assert rv.crop_edge(str(tmp_path / "b.jpg"), "위", str(tmp_path / "c.jpg"), orig_area=1000 * 600) == (1000, 384)
+    assert rv.crop_edge(str(tmp_path / "c.jpg"), "위", str(tmp_path / "d.jpg"), orig_area=1000 * 600) is None  # 원본의 60% 미만

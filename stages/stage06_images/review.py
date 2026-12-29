@@ -26,7 +26,7 @@ if str(ROOT) not in sys.path:
 
 from stages.stage06_images.store import Accounts, ImageStore, load_accounts, norm_name  # noqa: E402
 
-PROMPT_VERSION = "image-review-v8"  # v7: 잡지표지 / v8: 제목 주인공(title_subject)
+PROMPT_VERSION = "image-review-v9"  # v9: 워터마크·문구가 가장자리면 잘라 내고 다시 검사
 KINDS = ["방송화면", "현장사진", "포스터", "잡지표지", "화보", "셀카", "카드뉴스", "콜라주", "기타"]
 SCENE = ["맞음", "일부", "아님", "판단불가"]
 REJECT_KINDS = {"카드뉴스", "콜라주", "포스터", "잡지표지"}  # 잡지표지: 제호·표지 문구가 사진 위에 인쇄됨 (2026-12-29 사용자)
@@ -163,7 +163,8 @@ def ref_check(candidate: dict[str, Any], refs: list[dict[str, Any]], call_fn: Ca
 def pick_refs(reviewed: list[dict[str, Any]], cand: dict[str, Any]) -> list[dict[str, Any]]:
     """기준 사진: 설명 글·사진 속 글자로 주인공이 확인된 사진. 원문 기사 사진을 먼저, 같은 검색어 결과를 다음으로."""
     ok = [c for c in reviewed if c["review"]["person"] in ("pass", "caption") and c["review"]["grade"] == "P"
-          and c is not cand]
+          and c is not cand and c["review"].get("scene_match") != "아님" and c["review"].get("kind") != "화보"]
+    # 이번 장면이 아닌 사진·연출 화보는 기준으로 쓰지 않음 (2026-12-29: i04 옛 화보가 기준이 됨)
     ok.sort(key=lambda c: (c.get("origin") != "article", c.get("query") != cand.get("query")))
     return ok[:MAX_REFS]
 
@@ -204,9 +205,8 @@ def decide(person: tuple[str, str], scene: dict[str, Any], slot: Any, person_pho
     if kind in REJECT_KINDS:
         grade = "F"
         reasons.append(f"{kind}는 쓰지 않음")
-    if scene.get("watermark") == "워터마크":
-        grade = "F"
-        reasons.append("다른 매체 워터마크가 사진 위에 겹쳐 있어 쓰지 않음")
+    if scene.get("watermark") == "워터마크":  # 바로 버리지 않고 3차(워터마크 전용 검사)에서 잘라 쓸 수 있는지 본다 (I-5d)
+        reasons.append("워터마크 의심 → 워터마크 검사에서 잘라 쓸 수 있는지 확인")
     if match == "아님":
         if person_photos and is_person_photo(person, scene):
             reasons.append("장면은 다르지만 주인공 1명이 확인된 인물 사진 → 인물 소개·근황 문단용")
@@ -224,16 +224,23 @@ WORKERS = 16  # 모델 동시 호출 수 (2026-12-29 실측 i04 65장 검수: 4�
 WM_SYSTEM = """너는 사진 재가공 검사자다. 원본 방송 화면·사진이 아니라 누군가 손을 댄 흔적 두 가지만 본다.
 1) found(워터마크): 사진 가운데나 인물 몸·배경 위에 흐릿하게(반투명, 연한 색, 비스듬히) 겹쳐 찍힌 언론사·사이트 이름이나 로고. 아주 흐려도 찾는다.
    화면 구석의 작은 방송사 로고(예: 오른쪽 위 'coupang play')는 워터마크가 아니다.
+   사진 가장자리에 잘려 일부만 남은 언론사 로고·글자 조각(예: 오른쪽 끝에 '뉴'만 보임)도 있음으로 본다.
 2) overlay(썸네일 문구): 올린 사람(유튜버·인스타 계정·매체 SNS)이 직접 얹은 제목 글씨.
    - 썸네일 문구: 요약·낚시성 문장("~한 이유", "~의 정체", "~가 꺼낸 속마음"), 아주 크고 굵은 글씨, 노랑·흰색 강조,
      화면 밖 검은 여백이나 위·아래 띠에 따로 붙거나 화면의 큰 부분을 덮음. 크기가 1/5 정도여도 이런 문구면 있음.
    - 방송 자막은 아니다: 출연자가 한 말·상황 설명을 영상 화면 안 아래쪽에 작게, 프로그램 글꼴로 넣은 것.
-found/overlay: 있음/없음, where: 위치, text: 읽히는 글자(못 읽으면 빈 문자열)"""
+found/overlay: 있음/없음, where: 위치, text: 읽히는 글자(못 읽으면 빈 문자열)
+edge: 워터마크·문구가 모두 한쪽 가장자리 띠(사진 폭·높이의 1/5 안)에만 있으면 그 방향 — 위/아래/왼쪽/오른쪽/왼쪽위/오른쪽위/왼쪽아래/오른쪽아래.
+  가운데·인물 위에 있거나 여러 곳에 흩어져 있으면 가운데. 둘 다 없으면 없음
+face_ok: 사진 속 주인공 얼굴이 가장자리에 잘리지 않고 온전히 보이면 예, 얼굴이 잘렸거나 사람이 없으면 아니오"""
 WM_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {"found": {"type": "string", "enum": ["있음", "없음"]}, "overlay": {"type": "string", "enum": ["있음", "없음"]},
-                   "where": {"type": "string"}, "text": {"type": "string"}},
-    "required": ["found", "overlay", "where", "text"],
+                   "where": {"type": "string"}, "text": {"type": "string"},
+                   "edge": {"type": "string", "enum": ["위", "아래", "왼쪽", "오른쪽", "왼쪽위", "오른쪽위", "왼쪽아래", "오른쪽아래",
+                                                        "가운데", "없음"]},
+                   "face_ok": {"type": "string", "enum": ["예", "아니오"]}},
+    "required": ["found", "overlay", "where", "text", "edge", "face_ok"],
     "additionalProperties": False,
 }
 
@@ -249,6 +256,26 @@ DUP_SCHEMA: dict[str, Any] = {
     "additionalProperties": False,
 }
 DUP_MAX_IMAGES = 20
+PAIR_SYSTEM = """너는 사진 중복 검사자다. 사진 두 장을 받는다.
+same: 두 사진이 같은 원본 사진(같은 순간·같은 프레임)을 자르기·크기·여백·글자만 다르게 한 것이면 같음.
+두 컷을 붙인 사진이면, 한쪽 컷이 다른 사진과 같은 프레임일 때도 같음.
+같은 방송·같은 옷·같은 사람이어도 순간(표정·손 위치·자세·구도)이 다르면 다름. 손 클로즈업과 얼굴 장면처럼 찍힌 대상이 다르면 다름.
+사람이 누구인지는 판단하지 않는다."""
+PAIR_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {"same": {"type": "string", "enum": ["같음", "다름"]}, "reason": {"type": "string"}},
+    "required": ["same", "reason"],
+    "additionalProperties": False,
+}
+
+
+def same_original(a: dict[str, Any], b: dict[str, Any], call_fn: Callable[..., Any], model: str) -> dict[str, Any]:
+    """묶음 후보 한 쌍을 따로 확인 (2026-12-29: 여러 장을 한 번에 묶게 하면 같은 방송·같은 옷이면 다른 순간도 묶었다 — i04 손톱 클로즈업이 우는 장면과 묶임)."""
+    res = call_fn(system=PAIR_SYSTEM, user="두 사진이 같은 원본 사진인가?", schema=PAIR_SCHEMA, model=model, effort="low",
+                  images=[a["file"], b["file"]])
+    if not res.ok or not isinstance(res.data, dict):
+        return {"ok": False, "same": "다름", "cost_usd": res.cost_usd or 0.0}
+    return {"ok": True, **res.data, "cost_usd": res.cost_usd or 0.0}
 
 
 def keep_key(c: dict[str, Any]) -> tuple[int, int, int, int]:
@@ -278,10 +305,69 @@ def duplicate_groups(cands: list[dict[str, Any]], call_fn: Callable[..., Any], m
     return {"ok": True, "groups": [sorted(g) for g in merged if len(g) >= 2], "cost_usd": res.cost_usd or 0.0}
 
 
+CROP_BAND = 0.2   # 가장자리 워터마크를 잘라 낼 띠 (폭·높이의 비율)
+CROP_TRIES = 2
+MIN_WIDTH = 500       # 잘라 낸 사본의 최소 폭 (2026-12-29: 두 번 잘라 480x231이 된 사진은 못 쓴다)
+MIN_AREA_RATIO = 0.6  # 원본 넓이 대비 최소 비율
+
+
+def crop_edge(path: str, edge: str, out_path: str, orig_area: int = 0) -> tuple[int, int] | None:
+    """가장자리 띠를 잘라 낸 사본 (자르기만, REVIEW_RULES I-5d). 너무 작아지면 None.
+    구석이면 사진이 긴 쪽 방향의 띠를 자른다(가로 사진 → 왼쪽·오른쪽, 세로 사진 → 위·아래)."""
+    from PIL import Image
+
+    with Image.open(path) as im:
+        im = im.convert("RGB")
+        w, h = im.size
+        if len(edge) > 2:  # 구석
+            edge = ("왼쪽" if "왼쪽" in edge else "오른쪽") if w >= h else ("위" if "위" in edge else "아래")
+        dx, dy = int(w * CROP_BAND), int(h * CROP_BAND)
+        box = {"위": (0, dy, w, h), "아래": (0, 0, w, h - dy), "왼쪽": (dx, 0, w, h), "오른쪽": (0, 0, w - dx, h)}.get(edge)
+        if box is None:
+            return None
+        out = im.crop(box)
+        if out.width < MIN_WIDTH or out.width * out.height < MIN_AREA_RATIO * orig_area:
+            return None
+        out.save(out_path, quality=92)
+        return out.size
+
+
 def watermark_check(candidate: dict[str, Any], call_fn: Callable[..., Any], model: str) -> dict[str, Any]:
-    """다른 매체 워터마크 전용 검사 (I-5b)."""
+    """다른 매체 워터마크·얹은 문구 전용 검사 (I-5b). 가장자리에만 있으면 잘라 내고 다시 검사 (I-5d, 2026-12-29 사용자 결정:
+    잘라서 쓸 수 있으면 자르고, 잘라도 못 쓰면 버린다). 잘라서 깨끗해지면 crop_file·crop_size를 돌려준다."""
+    r = _wm_once(candidate["file"], call_fn, model)
+    file, cost, crops = candidate["file"], r.get("cost_usd") or 0.0, []
+    from PIL import Image
+
+    try:
+        with Image.open(file) as im0:
+            orig_area = im0.width * im0.height
+    except OSError:
+        orig_area = 0
+    while r.get("ok") and "있음" in (r.get("found"), r.get("overlay")) and len(crops) < CROP_TRIES:
+        edge = r.get("edge") or "가운데"
+        if edge in ("가운데", "없음"):
+            break
+        out = str(Path(candidate["file"]).with_name(f"{Path(candidate['file']).stem}_crop{len(crops) + 1}.jpg"))
+        size = crop_edge(file, edge, out, orig_area=orig_area)
+        if size is None:
+            break
+        crops.append({"edge": edge, "size": size})
+        file = out
+        r = _wm_once(file, call_fn, model)
+        cost += r.get("cost_usd") or 0.0
+        if r.get("ok") and r.get("face_ok") == "아니오":  # 자르다 얼굴이 잘렸으면 못 쓴다
+            r = dict(r, found="있음", edge="가운데", where=f"잘라 내면 얼굴이 잘림 ({edge})")
+            break
+    out = dict(r, cost_usd=cost, crops=crops)
+    if crops and r.get("ok") and r.get("found") == "없음" and r.get("overlay") == "없음":
+        out.update(crop_file=file.replace("\\", "/"), crop_size=crops[-1]["size"])
+    return out
+
+
+def _wm_once(file: str, call_fn: Callable[..., Any], model: str) -> dict[str, Any]:
     res = call_fn(system=WM_SYSTEM, user="이 사진에 워터마크나 썸네일 문구가 있는가?", schema=WM_SCHEMA, model=model, effort="low",
-                  images=[candidate["file"]])
+                  images=[file])
     if not res.ok or not isinstance(res.data, dict):
         return {"ok": False, "error": res.error, "cost_usd": res.cost_usd or 0.0}
     return {"ok": True, **res.data, "cost_usd": res.cost_usd or 0.0}
@@ -394,6 +480,22 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
         else:
             rv["reasons"].append(f"기준 사진과 비교 판단불가: {r.get('reason')}")
         rv["pass"] = rv["grade"] == "P"
+    # (c) 이번 장면인지 '판단불가'인 연출 화보(기사 사진 포함) → 기준 사진과 같은 장면이어야 통과 (2026-12-29:
+    #     기사가 삽화로 넣은 옛 화보가 통과했다. 모든 '판단불가'에 걸면 i02 본인 SNS 사진까지 다 떨어져 화보만)
+    checked = {id(c) for c in group_a}
+    group_c = [c for c in out if c["review"]["grade"] == "P" and c["review"].get("scene_match") == "판단불가"
+               and c["review"].get("kind") == "화보" and c["review"].get("use") != "인물" and id(c) not in checked]
+    for c, (r, refs) in zip(group_c, _parallel(ref_for, group_c, workers)):
+        rv = c["review"]
+        cost += r.get("cost_usd") or 0.0
+        if refs:
+            rv["ref"] = {"refs": [x["n"] for x in refs], **{k: r.get(k) for k in ("same_scene", "target", "reason", "error")}}
+        if refs and r.get("ok") and r.get("same_scene") == "같음":
+            rv["reasons"].append(f"이번 장면 판단불가였지만 기준 사진 {rv['ref']['refs']}와 같은 장면: {r.get('reason')}")
+        else:
+            rv["grade"] = "W"
+            rv["reasons"].append("이번 장면인지 확인 안 됨(기준 사진과 같은 장면 아님) → 쓰지 않음")
+        rv["pass"] = rv["grade"] == "P"
     # 3차: 통과 사진만 재가공 전용 검사(워터마크·썸네일 문구) (1차 판정에 섞어 물으면 흐린 워터마크를 놓쳤다, 2026-12-29)
     def wm_for(c: dict[str, Any]) -> dict[str, Any]:
         key = f"wm|{model}|{PROMPT_VERSION}|{c.get('sha256') or c['file']}"
@@ -407,7 +509,11 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
     for c, r in zip(passed, _parallel(wm_for, passed, workers)):
         rv = c["review"]
         cost += r.get("cost_usd") or 0.0
-        rv["watermark_check"] = {k: r.get(k) for k in ("found", "overlay", "where", "text", "error")}
+        rv["watermark_check"] = {k: r.get(k) for k in ("found", "overlay", "where", "text", "edge", "crops", "error")}
+        if r.get("crop_file"):  # 가장자리 워터마크·문구를 잘라 낸 사본으로 쓴다
+            c.setdefault("orig_file", c["file"])
+            c["file"], (c["width"], c["height"]) = r["crop_file"], r["crop_size"]
+            rv["reasons"].append(f"가장자리 워터마크·문구를 잘라 내고 씀: {', '.join(x['edge'] for x in r['crops'])}")
         if r.get("ok") and r.get("found") == "있음":
             rv["grade"] = "F"
             rv["reasons"].append(f"다른 매체 워터마크가 사진 위에 겹쳐 있어 쓰지 않음: {r.get('where')}")
@@ -426,8 +532,22 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
         for g in r.get("groups") or []:
             members = [passed[k - 1] for k in g]
             keep = max(members, key=keep_key)
-            for c in members:
-                if c is not keep:
+            others = [c for c in members if c is not keep]
+
+            def pair_for(c: dict[str, Any], keep: dict[str, Any] = keep) -> dict[str, Any]:
+                pk = f"pair|{model}|{PROMPT_VERSION}|{keep.get('sha256') or keep['file']}|{c.get('sha256') or c['file']}"
+                if cache is not None and pk in cache:
+                    return cache[pk]
+                pr = same_original(keep, c, call_fn, model)
+                if cache is not None and pr.get("ok"):
+                    cache[pk] = dict(pr, cost_usd=0.0)
+                return pr
+            verdicts = _parallel(pair_for, others, workers)
+            for c, pr in zip(others, verdicts):
+                cost += pr.get("cost_usd") or 0.0
+                c["review"].setdefault("dup_check", []).append({"with": keep["n"], "same": pr.get("same"), "reason": pr.get("reason")})
+            for c, pr in zip(others, verdicts):
+                if pr.get("same") == "같음":
                     c["review"].update(grade="F", pass_=False)
                     c["review"]["pass"] = c["review"].pop("pass_")
                     c["review"]["reasons"].append(f"{keep['n']}번과 같은 원본 사진(자르기만 다름)이라 하나만 씀")
