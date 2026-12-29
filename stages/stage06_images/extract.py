@@ -32,18 +32,26 @@ from stages.stage06_images import search as se  # noqa: E402
 from stages.stage06_images.review import review_candidates  # noqa: E402
 from stages.stage06_images.store import ImageStore, load_accounts, norm_name  # noqa: E402
 
+TABS = 3     # 구글 검색 동시 탭 수 (2026-12-29 속도 개선)
 TARGET = 10  # 사용자 결정 2026-12-29: 기본 10장, 안 되면 있는 만큼
 MIN_OK = 3
-ROUNDS = 3
-PER_QUERY_BY_ROUND = {1: 8, 2: 8, 3: 8}  # 기사 페이지를 열지 않아 결과당 몇 초 → 1회차부터 넉넉히
+PER_QUERY = 8  # 기사 페이지를 열지 않아 결과당 몇 초 → 1회차부터 넉넉히
+# 검색어 단계(search.issue_queries 1~3)를 묶어 도는 회차. 단계 1·2는 결과와 상관없이 정해지는 검색어라 한 번에 돈다
+# (2026-12-29 속도 개선: 5편 중 4편이 2단계까지 갔다 → 회차마다 브라우저·검수를 다시 도는 시간을 줄임)
+ROUND_GROUPS: list[tuple[int, ...]] = [(1, 2), (3,)]
 
 ScriptFn = Callable[[Path], tuple[int, str]]
 ArticleFn = Callable[[dict[str, Any], Path], list[dict[str, Any]]]
 
 
 def run_round(iid: str, issue: dict[str, Any], round_no: int, used: set[str], work: Path, date_iso: str,
-              script_fn: ScriptFn) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    queries = [q for q in se.issue_queries(issue, round_no) if norm_name(q["q"]) not in used]
+              script_fn: ScriptFn, stages: tuple[int, ...] | None = None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    queries, seen = [], set(used)
+    for st in stages or (round_no,):
+        for q in se.issue_queries(issue, st):
+            if norm_name(q["q"]) not in seen:
+                seen.add(norm_name(q["q"]))
+                queries.append(q)
     if not queries:
         return [], {"queries": []}
     scratch = work / f"{iid}_work" / f"r{round_no}"
@@ -51,8 +59,8 @@ def run_round(iid: str, issue: dict[str, Any], round_no: int, used: set[str], wo
         shutil.rmtree(scratch)
     scratch.mkdir(parents=True)
     plan = {"space": f"issue-blog 이미지 추출 {date_iso} {iid} {round_no}회차", "out_dir": str(scratch).replace("\\", "/"),
-            "results": str(work / f"{iid}_raw_r{round_no}.json").replace("\\", "/"), "delay_ms": 600,
-            "per_query": PER_QUERY_BY_ROUND[round_no], "per_page": se.PAGE_CANDIDATES, "queries": queries}
+            "results": str(work / f"{iid}_raw_r{round_no}.json").replace("\\", "/"), "delay_ms": 300, "tabs": TABS,
+            "per_query": PER_QUERY, "per_page": se.PAGE_CANDIDATES, "queries": queries}
     plan_path = work / f"{iid}_plan_r{round_no}.json"
     write_json(plan_path, plan)
     print(f"{iid} {round_no}회차: 검색어 {len(queries)}개 — " + " / ".join(q["q"] for q in queries))
@@ -88,8 +96,8 @@ def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageSt
     used: set[str] = set()
     rounds, reviewed, cost = [], [], 0.0
     cache: dict[str, Any] = {}  # 회차마다 전체 재검수하되, 이미 판정한 사진은 모델을 다시 부르지 않음
-    for r in range(1, ROUNDS + 1):
-        new_q, info = run_round(iid, issue, r, used, work, date_iso, script_fn)
+    for r, stages in enumerate(ROUND_GROUPS, start=1):
+        new_q, info = run_round(iid, issue, r, used, work, date_iso, script_fn, stages)
         all_queries += new_q
         cands = se.register({"queries": all_queries}, issue, store, keep)
         reviewed, c = review_candidates(cands, {}, issue, accounts, call_fn, model, cache=cache)

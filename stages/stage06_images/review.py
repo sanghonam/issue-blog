@@ -195,7 +195,7 @@ def decide(person: tuple[str, str], scene: dict[str, Any], slot: Any, person_pho
     return grade, reasons
 
 
-WORKERS = 4  # 모델 동시 호출 수
+WORKERS = 16  # 모델 동시 호출 수 (2026-12-29 실측 i04 65장 검수: 4→8 109초, 16 66초, 24 61초 → 16)
 
 
 WM_SYSTEM = """너는 사진 재가공 검사자다. 원본 방송 화면·사진이 아니라 누군가 손을 댄 흔적 두 가지만 본다.

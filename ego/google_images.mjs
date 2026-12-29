@@ -15,8 +15,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const spaces = await listTaskSpaces();
 const task = spaces.find((s) => s.name === plan.space) ? await useTaskSpace(plan.space) : await createTaskSpace(plan.space);
-const page = task.page("p1");
-let postPage = null;  // 인스타 게시물용 두 번째 탭 (검색 결과 화면은 그대로 둔다). 처음 필요할 때 만든다
+// 검색어를 탭 여러 개에서 동시에 돈다 (2026-12-29 속도 개선: 한 탭 순서대로 → 편당 브라우저 약 3분이었다)
+const TABS = Math.max(1, Math.min(plan.tabs || 3, plan.queries.length));
 await fs.mkdir(plan.out_dir, { recursive: true });
 
 const seenPages = new Set();
@@ -34,9 +34,11 @@ async function save(src, referer, file) {
   return false;
 }
 
-for (const item of plan.queries) {
-  const row = { slot: item.slot, q: item.q, pages: [], error: null };
-  results.queries.push(row);
+results.queries = plan.queries.map((item) => ({ slot: item.slot, q: item.q, pages: [], error: null }));
+
+async function runQuery(page, tab, k0) {
+  const item = plan.queries[k0];
+  const row = results.queries[k0];
   try {
     await page.goto("https://www.google.com/search?udm=2&q=" + encodeURIComponent(item.q));
     await page.waitForFunction(() => document.querySelectorAll("div[data-lpage]").length > 0, undefined, { timeout: 10000 }).catch(() => {});
@@ -72,7 +74,8 @@ for (const item of plan.queries) {
       let instaError = null;
       if (!big && isInsta) {
         try {
-          postPage = postPage || await task.newPage();
+          tab.postPage = tab.postPage || await task.newPage();
+          const postPage = tab.postPage;
           await postPage.goto(hit.url);
           for (let t = 0; t < 10 && !big; t++) {
             await sleep(400);
@@ -99,13 +102,25 @@ for (const item of plan.queries) {
       }
       row.pages.push(rec);
       taken++;
-      await sleep(plan.delay_ms || 600);
+      await sleep(plan.delay_ms || 300);
     }
   } catch (e) {
     row.error = String(e?.message || e).slice(0, 300);
   }
-  await sleep(plan.delay_ms || 600);
 }
+
+let next = 0;
+async function worker(page) {
+  const tab = { postPage: null };  // 인스타 게시물용 탭 (검색 결과 화면은 그대로 둔다). 처음 필요할 때 만든다
+  while (next < plan.queries.length) {
+    const k0 = next++;
+    await runQuery(page, tab, k0);
+    await sleep(plan.delay_ms || 300);
+  }
+}
+const pages = [task.page("p1")];
+for (let t = 1; t < TABS; t++) pages.push(await task.newPage());
+await Promise.all(pages.map((p) => worker(p)));
 
 await fs.writeFile(plan.results, JSON.stringify(results, null, 1), "utf-8");
 console.log(results.queries.map((q) => `[${q.slot}] ${q.q}: 결과 ${q.pages.length}, 이미지 ${q.pages.reduce((a, p) => a + p.images.length, 0)}${q.error ? ", 오류 " + q.error : ""}`).join("\n"));

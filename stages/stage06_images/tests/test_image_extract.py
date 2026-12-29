@@ -74,8 +74,9 @@ def test_rounds_until_target(tmp_path):
                    script_fn=fake_script, article_fn=lambda issue, wd: [], call_fn=fake_llm)
     assert code == 0
     doc = json.loads((out / "images" / "i04_photos.json").read_text(encoding="utf-8"))
-    # 1회차 3장 → 목표 5장 미달 → 2회차(출처 페이지 수 늘림)에서 채우고 멈춤
-    assert [r["round"] for r in doc["rounds"]] == [1, 2] and calls == [8, 8]
-    assert doc["rounds"][0]["passed"] < 5 <= doc["passed"] and doc["warning"] is None
+    # 1회차 = 검색어 1·2단계를 한 번에 → 목표 5장을 채우면 3단계(2회차) 없이 멈춤 (2026-12-29 속도 개선)
+    assert [r["round"] for r in doc["rounds"]] == [1] and calls == [8]
+    assert len(doc["rounds"][0]["queries"]) == len(ex.se.issue_queries(ISSUE, 1)) + len(ex.se.issue_queries(ISSUE, 2))
+    assert doc["passed"] >= 5 and doc["warning"] is None
     assert next(c["note"] for c in doc["candidates"] if "방송 눈물" in c["query"]) == "방송에서 눈물을 보임"
     assert (out / "images" / "i04_passed.jpg").is_file()
