@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import subprocess
@@ -194,10 +195,14 @@ def register(results: dict[str, Any], issue: dict[str, Any], store: ImageStore, 
                 h = dhash(im["file"])
                 if h is not None and any(bin(h ^ o).count("1") <= DUP_MAX for o in hashes):
                     continue  # 거의 같은 사진(원문 기사 사진과 같은 구글 결과 등)은 한 번만 (REVIEW_RULES I-3)
-                # 보관 파일명: 이슈·회차 폴더·원래 이름 (회차마다 c_005_1.jpg 같은 이름이 다시 나와 덮어쓰던 문제, 2026-12-29)
+                # 보관 파일명: 이슈 + 내용 해시 (2026-12-29). 이름이 같으면 내용도 같다.
+                #  예전: 이슈·회차 폴더·원래 이름 → 같은 날짜를 다시 추출하면 i04_r1_g_035.jpg가 다른 사진으로 덮여
+                #  이미 쓴 초안의 사진이 바뀌었다(검수한 사진과 실제 파일이 달라짐)
                 src_path = Path(im["file"])
-                kept = keep_dir / f"{issue.get('id') or 'x'}_{src_path.parent.name}_{src_path.name}"
-                shutil.copyfile(im["file"], kept)
+                digest = hashlib.sha256(src_path.read_bytes()).hexdigest()[:16]
+                kept = keep_dir / f"{issue.get('id') or 'x'}_{digest}{src_path.suffix or '.jpg'}"
+                if not kept.exists():
+                    shutil.copyfile(im["file"], kept)
                 im = dict(im, file=str(kept).replace("\\", "/"), match_dist=dist)
                 w, ht = image_size(im["file"])
                 if not w or w < 400:

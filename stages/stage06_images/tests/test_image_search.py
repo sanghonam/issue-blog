@@ -128,3 +128,18 @@ def test_register_direct_preview_image(tmp_path):
         {"page_url": "u2", "site": "b.com", "direct": True, "images": [{"file": small, "src": "data:thumbnail"}]}]}]}
     cands = se.register(raw, dict(ISSUE, id="i04"), ImageStore(tmp_path / "img"), tmp_path / "keep")
     assert [c["site"] for c in cands] == ["a.com"] and cands[0]["caption"] == "이효리 눈물" and cands[0]["match_dist"] is None
+
+
+def test_register_rerun_does_not_replace_kept_photo(tmp_path):
+    """같은 날짜를 다시 추출해 같은 이름(r1/g_035.jpg)의 다른 사진이 와도, 먼저 보관한 사진 파일은 그대로다 (2026-12-29)."""
+    keep = tmp_path / "keep"
+    first = _jpg((tmp_path / "a").mkdir() or tmp_path / "a" / "g_035.jpg", (800, 600), "h")
+    c1 = se.register({"queries": [{"slot": 0, "q": "q", "pages": [{"page_url": "u", "site": "s", "direct": True,
+                                                               "images": [{"file": first}]}]}]},
+                     dict(ISSUE, id="i04"), ImageStore(tmp_path / "img1"), keep)
+    before = Path(c1[0]["file"]).read_bytes()
+    second = _jpg((tmp_path / "b").mkdir() or tmp_path / "b" / "g_035.jpg", (800, 600), "r")
+    c2 = se.register({"queries": [{"slot": 0, "q": "q", "pages": [{"page_url": "u2", "site": "s", "direct": True,
+                                                               "images": [{"file": second}]}]}]},
+                     dict(ISSUE, id="i04"), ImageStore(tmp_path / "img2"), keep)
+    assert Path(c1[0]["file"]).read_bytes() == before and c1[0]["file"] != c2[0]["file"]
