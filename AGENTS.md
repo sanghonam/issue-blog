@@ -9,6 +9,7 @@
 | 문서 | 역할 |
 |---|---|
 | `docs/DESIGN.md` | 무엇을 왜 이렇게 만드는지 (설계·스키마·점수) |
+| `docs/TITLE_RULES.md` | 글 제목 규칙 (후킹 타입·금지 규칙·채점, Stage 5) |
 | `docs/WORKFLOW.md` | 작업 방법 상세 (STEP·커밋·검증·코딩 규칙) |
 | `stages/stageNN_*/STEP.md` | 그 단계의 **작업 지시서 + 진행표** (STEP별 체크박스) |
 | `sources.yaml` | 소스 블로그 목록 + `settings` |
