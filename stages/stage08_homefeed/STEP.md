@@ -73,8 +73,9 @@
 - **구현 내용**: 제목(후킹 타입·인물 이름 위치·길이·기호·숫자), 본문 지표 분포, 발행 시각·노출까지 걸린 시간·이슈 신선도, 반복 노출 빈도, 블로그 규모, 공감·댓글·태그, 홈피드 연예 글 vs 주제별 보기 연예 글 vs 내 블로그 비교
 - **검증**: `python -m pytest stages/stage08_homefeed -q` + `python stages/stage08_homefeed/analyze.py` → `data/homefeed/stats.json`, `data/homefeed/tables.md`
 - **완료 조건**:
-  - [ ] 작은 가짜 데이터로 집계값 확인
-  - [ ] 실데이터로 stats.json·tables.md 생성
+  - [x] 작은 가짜 데이터로 집계값 확인
+  - [x] 실데이터로 stats.json·tables.md 생성 (첫 스모크 회차 150글로 확인. 제목 인물 이름은 Haiku로 추출·캐시 `title_labels.json`)
+  - 함정: 제목에 U+2028(줄 구분 문자)이 들어 있어 `str.splitlines()`로 JSONL을 읽으면 줄이 깨진다 → `split("\n")`
 - **커밋**: `feat(stage08): Step 4 홈판 분석 집계`
 
 ### Step 5. 분석 보고서
