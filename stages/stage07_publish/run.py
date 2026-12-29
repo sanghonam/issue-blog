@@ -31,6 +31,7 @@ if str(ROOT) not in sys.path:
 
 from common.config import KST, load_config, resolve_date  # noqa: E402
 from stages.stage05_render.checks import sentences  # noqa: E402
+from stages.stage07_publish.related import TITLE as RELATED_TITLE, fetch_rss, log_posts, pick_related  # noqa: E402
 from stages.stage07_publish.accounts import AccountError, load_accounts  # noqa: E402
 from stages.stage07_publish.schedule import MODES, ScheduleError, settings as publish_settings  # noqa: E402
 
@@ -234,6 +235,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--accounts", default=None)
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--force", action="store_true")
+    p.add_argument("--no-related", action="store_true", help="글 끝 '같이 보면 좋은 글'을 넣지 않음")
     args = p.parse_args(argv)
 
     config = load_config()
@@ -294,6 +296,19 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[stage07] 계정 없음: {acc_name} (있는 계정: {', '.join(accounts)})", file=sys.stderr)
             return 2
 
+        related: list[dict[str, Any]] = []
+        if not args.no_related and acc.get("blog_id"):  # 글 끝 "같이 보면 좋은 글" 2개 (Step 5, 2026-12-29)
+            try:
+                related = pick_related(fetch_rss(acc["blog_id"]), log_posts(pub_dir.parent.parent, acc["name"]),
+                                       title=draft.get("title") or "", tags=draft.get("tags") or [], mood=draft.get("mood"))
+            except Exception as e:  # noqa: BLE001 — RSS를 못 읽으면 넣지 않고 발행은 계속
+                print(f"[stage07] 같이 보면 좋은 글 건너뜀: {e}", file=sys.stderr)
+            if related:
+                actions.append({"op": "related", "title": RELATED_TITLE, "urls": [r["url"] for r in related]})
+                print(f"[stage07] 같이 보면 좋은 글: {' / '.join(r['title'] for r in related)}")
+            else:
+                print("[stage07] 같이 보면 좋은 글: 넣을 글 2개가 없어 건너뜀")
+
         pub_dir.mkdir(parents=True, exist_ok=True)
         log_path = pub_dir / f"{acc['name']}.json"
         log = load_log(log_path)
@@ -333,7 +348,9 @@ def main(argv: list[str] | None = None) -> int:
                                    "chars": res.get("chars"), "images": res.get("images"), "check": res.get("check"),
                                    "error": res.get("error"), "dir": shot_dir.name, "mode": mode,
                                    "tags": draft.get("tags") or [], "label": draft.get("label"),
-                                   "publish_at": res.get("publishAt"), "post_url": res.get("postUrl")}
+                                   "publish_at": res.get("publishAt"), "post_url": res.get("postUrl"),
+                                   "mood": draft.get("mood"), "related": [r["url"] for r in related],
+                                   "related_cards": (res.get("related") or {}).get("cards")}
         log_path.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
         when = f", 발행 {res['publishAt']}" if res.get("publishAt") else ""
         print(f"[stage07] 결과: {res.get('status')}{when} (글자 {res.get('chars')}, 사진 {res.get('images')}) → {log_path}")
