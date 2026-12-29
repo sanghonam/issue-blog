@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -169,6 +170,24 @@ def load_log(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"posts": {}}
 
 
+def pick_pairs(draft_ids: list[str], accounts: list[dict[str, Any]], logs: dict[str, dict[str, Any]],
+               n: int) -> list[tuple[str, str]]:
+    """한 번 돌기: 계정마다 1편씩, 서로 다른 이슈, 최대 n편. 반환 [(계정, 이슈 id)].
+    draft_ids는 좋은 순서(초안 파일 번호 순). 오늘 어느 계정이든 이미 쓴 이슈는 건너뛰고,
+    하루 편수를 채운 계정도 건너뛴다 (2026-12-29 사용자 결정: 계정마다 다른 주제)."""
+    used = {iid for lg in logs.values() for iid, e in lg.get("posts", {}).items() if e.get("status") in DONE}
+    todo = [i for i in draft_ids if i not in used]
+    pairs: list[tuple[str, str]] = []
+    for acc in accounts:
+        if len(pairs) >= n or not todo:
+            break
+        done_today = sum(1 for e in logs.get(acc["name"], {}).get("posts", {}).values() if e.get("status") in DONE)
+        if done_today >= acc["posts_per_day"]:
+            continue
+        pairs.append((acc["name"], todo.pop(0)))
+    return pairs
+
+
 def write_runner(job: dict[str, Any], path: Path) -> None:
     js = PUBLISH_JS.as_posix()
     path.write_text(f"globalThis.JOB = {json.dumps(job, ensure_ascii=False)};\nawait import('file:///{js}');\n", encoding="utf-8")
@@ -177,8 +196,9 @@ def write_runner(job: dict[str, Any], path: Path) -> None:
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="stage07_publish", description="초안 1편을 네이버 글쓰기에 입력(임시저장)")
     p.add_argument("--date", default="today")
-    p.add_argument("--only", required=True, help="이슈 id (예: i04)")
-    p.add_argument("--account", required=True, help="publish_accounts.yaml의 계정 별명")
+    p.add_argument("--only", default=None, help="이슈 id (예: i04). --pick이면 생략")
+    p.add_argument("--account", default=None, help="publish_accounts.yaml의 계정 별명. --pick이면 생략")
+    p.add_argument("--pick", action="store_true", help="한 번 돌기: 계정마다 아직 안 쓴 서로 다른 이슈 1편씩 (posts_per_run편)")
     p.add_argument("--mode", default=None, choices=list(MODES), help="이번만 발행 방식 바꾸기 (기본: settings.publish.mode)")
     p.add_argument("--no-confirm", action="store_true", help="시험용: 발행 창을 채우고 확정은 누르지 않음")
     p.add_argument("--load-draft", default=None, help="시험용: 입력 대신 이 제목 조각의 임시저장 글을 불러와 발행")
@@ -199,69 +219,95 @@ def main(argv: list[str] | None = None) -> int:
     date_iso = resolve_date(args.date).iso_date
     out_dir = (Path(args.out_dir) if args.out_dir else config.root / "out") / date_iso
     drafts_dir = Path(args.drafts_dir) if args.drafts_dir else out_dir / "drafts"
-    draft_path = find_draft(drafts_dir, args.only)
-    if not draft_path:
-        print(f"[stage07] 초안 없음: {drafts_dir}/*_{args.only}.json", file=sys.stderr)
-        return 2
-    draft = json.loads(draft_path.read_text(encoding="utf-8"))
-    actions = build_actions(draft)
-    if args.dry_run:
-        print(json.dumps(actions, ensure_ascii=False, indent=1))
-        return 0
+    pub_dir = out_dir / "publish"
 
+    if args.dry_run and not args.pick:
+        draft_path = find_draft(drafts_dir, args.only or "")
+        if not draft_path:
+            print(f"[stage07] 초안 없음: {drafts_dir}/*_{args.only}.json", file=sys.stderr)
+            return 2
+        print(json.dumps(build_actions(json.loads(draft_path.read_text(encoding="utf-8"))), ensure_ascii=False, indent=1))
+        return 0
     try:
         accounts = {a["name"]: a for a in load_accounts(args.accounts, pub)}
     except AccountError as e:
         print(f"[stage07] {e}", file=sys.stderr)
         return 2
-    acc = accounts.get(args.account)
-    if not acc:
-        print(f"[stage07] 계정 없음: {args.account} (있는 계정: {', '.join(accounts)})", file=sys.stderr)
-        return 2
 
-    pub_dir = out_dir / "publish"
-    pub_dir.mkdir(parents=True, exist_ok=True)
-    log_path = pub_dir / f"{acc['name']}.json"
-    log = load_log(log_path)
-    prev = log["posts"].get(args.only)
-    if prev and prev.get("status") in DONE and not args.force:
-        print(f"[stage07] 이미 {prev['status']}: {acc['name']} {args.only} — 건너뜀 (--force로 다시)")
-        return 0
+    if args.pick:
+        draft_ids = [m.group(1) for f in sorted(drafts_dir.glob("*_*.json")) if (m := re.fullmatch(r"\d+_(\w+)", f.stem))]
+        logs = {name: load_log(pub_dir / f"{name}.json") for name in accounts}
+        pairs = pick_pairs(draft_ids, list(accounts.values()), logs, int(pub["posts_per_run"]))
+        print(f"[stage07] 한 번 돌기({mode}): " + (", ".join(f"{a}←{i}" for a, i in pairs) or "쓸 이슈 없음"))
+        if args.dry_run or not pairs:
+            return 0
+    else:
+        if not (args.only and args.account):
+            print("[stage07] --only와 --account를 주거나 --pick을 쓰세요", file=sys.stderr)
+            return 2
+        pairs = [(args.account, args.only)]
 
-    ego = shutil.which("ego-browser")
-    if not ego:
-        print("[stage07] ego-browser 없음", file=sys.stderr)
-        return 2
-    stamp = datetime.now(KST).strftime("%H%M%S")
-    shot_dir = pub_dir / f"{acc['name']}_{args.only}_{stamp}"
-    shot_dir.mkdir(parents=True, exist_ok=True)
-    result_path = shot_dir / "result.json"
-    job = {"space": f"issue-blog-{acc['name']}-{date_iso}-{args.only}-{stamp}", "profileId": acc["ego_profile"],
-           "mode": mode, "actions": actions, "tags": draft.get("tags") or [],
-           "leadMinutes": int(pub["lead_minutes"]), "minuteStep": int(pub["minute_step"]), "loadDraft": args.load_draft, "noConfirm": args.no_confirm,
-           "resultPath": result_path.as_posix(), "shotDir": shot_dir.as_posix()}
-    runner = shot_dir / "runner.mjs"
-    write_runner(job, runner)
-    n_chars = sum(len(a.get("text", "")) + sum(len(t) for ln in a.get("lines", []) for t, _ in ln) for a in actions)
-    print(f"[stage07] {acc['name']} {args.only} 입력 시작({mode}): 블록 {len(actions)}개, 약 {n_chars}자")
-    with runner.open("rb") as f:
-        proc = subprocess.run([ego, "nodejs"], stdin=f, capture_output=True, timeout=1800)
-    out = proc.stdout.decode("utf-8", "replace")
-    (shot_dir / "ego.log").write_text(out + proc.stderr.decode("utf-8", "replace"), encoding="utf-8")
-    res = json.loads(result_path.read_text(encoding="utf-8")) if result_path.is_file() else {"status": "error", "error": out[-500:]}
-    log["posts"][args.only] = {"status": res.get("status"), "title": draft.get("title"), "draft": draft_path.name,
-                               "at": datetime.now(KST).isoformat(timespec="seconds"), "blog": res.get("blogUrl"),
-                               "chars": res.get("chars"), "images": res.get("images"), "check": res.get("check"),
-                               "error": res.get("error"), "dir": shot_dir.name, "mode": mode,
-                               "publish_at": res.get("publishAt"), "post_url": res.get("postUrl")}
-    log_path.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
-    when = f", 발행 {res['publishAt']}" if res.get("publishAt") else ""
-    print(f"[stage07] 결과: {res.get('status')}{when} (글자 {res.get('chars')}, 사진 {res.get('images')}) → {log_path}")
-    if res.get("status") == "login_required":
-        print("[stage07] 이 프로필은 네이버 로그인이 필요합니다. ego lite에서 직접 로그인한 뒤 다시 실행하세요.")
-        return 1
-    return 0 if res.get("status") in DONE or (args.no_confirm and res.get("status") == "layer_ok") else 2
+    def one(acc_name: str, issue_id: str) -> int:
+        draft_path = find_draft(drafts_dir, issue_id)
+        if not draft_path:
+            print(f"[stage07] 초안 없음: {drafts_dir}/*_{issue_id}.json", file=sys.stderr)
+            return 2
+        draft = json.loads(draft_path.read_text(encoding="utf-8"))
+        actions = build_actions(draft)
+        if args.dry_run:
+            print(json.dumps(actions, ensure_ascii=False, indent=1))
+            return 0
 
+        acc = accounts.get(acc_name)
+        if not acc:
+            print(f"[stage07] 계정 없음: {acc_name} (있는 계정: {', '.join(accounts)})", file=sys.stderr)
+            return 2
+
+        pub_dir.mkdir(parents=True, exist_ok=True)
+        log_path = pub_dir / f"{acc['name']}.json"
+        log = load_log(log_path)
+        prev = log["posts"].get(issue_id)
+        if prev and prev.get("status") in DONE and not args.force:
+            print(f"[stage07] 이미 {prev['status']}: {acc['name']} {issue_id} — 건너뜀 (--force로 다시)")
+            return 0
+
+        ego = shutil.which("ego-browser")
+        if not ego:
+            print("[stage07] ego-browser 없음", file=sys.stderr)
+            return 2
+        stamp = datetime.now(KST).strftime("%H%M%S")
+        shot_dir = pub_dir / f"{acc['name']}_{issue_id}_{stamp}"
+        shot_dir.mkdir(parents=True, exist_ok=True)
+        result_path = shot_dir / "result.json"
+        job = {"space": f"issue-blog-{acc['name']}-{date_iso}-{issue_id}-{stamp}", "profileId": acc["ego_profile"],
+               "mode": mode, "actions": actions, "tags": draft.get("tags") or [],
+               "leadMinutes": int(pub["lead_minutes"]), "minuteStep": int(pub["minute_step"]), "loadDraft": args.load_draft, "noConfirm": args.no_confirm,
+               "resultPath": result_path.as_posix(), "shotDir": shot_dir.as_posix()}
+        runner = shot_dir / "runner.mjs"
+        write_runner(job, runner)
+        n_chars = sum(len(a.get("text", "")) + sum(len(t) for ln in a.get("lines", []) for t, _ in ln) for a in actions)
+        print(f"[stage07] {acc['name']} {issue_id} 입력 시작({mode}): 블록 {len(actions)}개, 약 {n_chars}자")
+        with runner.open("rb") as f:
+            proc = subprocess.run([ego, "nodejs"], stdin=f, capture_output=True, timeout=1800)
+        out = proc.stdout.decode("utf-8", "replace")
+        (shot_dir / "ego.log").write_text(out + proc.stderr.decode("utf-8", "replace"), encoding="utf-8")
+        res = json.loads(result_path.read_text(encoding="utf-8")) if result_path.is_file() else {"status": "error", "error": out[-500:]}
+        log["posts"][issue_id] = {"status": res.get("status"), "title": draft.get("title"), "draft": draft_path.name,
+                                   "at": datetime.now(KST).isoformat(timespec="seconds"), "blog": res.get("blogUrl"),
+                                   "chars": res.get("chars"), "images": res.get("images"), "check": res.get("check"),
+                                   "error": res.get("error"), "dir": shot_dir.name, "mode": mode,
+                                   "publish_at": res.get("publishAt"), "post_url": res.get("postUrl")}
+        log_path.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
+        when = f", 발행 {res['publishAt']}" if res.get("publishAt") else ""
+        print(f"[stage07] 결과: {res.get('status')}{when} (글자 {res.get('chars')}, 사진 {res.get('images')}) → {log_path}")
+        if res.get("status") == "login_required":
+            print("[stage07] 이 프로필은 네이버 로그인이 필요합니다. ego lite에서 직접 로그인한 뒤 다시 실행하세요.")
+            return 1
+        return 0 if res.get("status") in DONE or (args.no_confirm and res.get("status") == "layer_ok") else 2
+
+
+    codes = [one(a, i) for a, i in pairs]
+    return 1 if 1 in codes else max(codes)
 
 if __name__ == "__main__":
     raise SystemExit(main())

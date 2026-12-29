@@ -59,3 +59,13 @@ def test_chunks_break_at_sentence_end():
 def test_sticker_action_skips_heavy():
     acts = run.build_actions({"title": "t", "blocks": [{"type": "sticker", "mood": "감동"}, {"type": "sticker", "mood": "무거움"}]})
     assert [a for a in acts if a["op"] == "sticker"] == [{"op": "sticker", "mood": "감동"}]
+
+
+def test_pick_pairs_one_per_account_different_issues():
+    accs = [{"name": "a", "posts_per_day": 7}, {"name": "b", "posts_per_day": 7}, {"name": "c", "posts_per_day": 1}]
+    logs = {"a": {"posts": {"i01": {"status": "published"}, "i02": {"status": "error"}}},
+            "c": {"posts": {"i09": {"status": "scheduled"}}}}
+    got = run.pick_pairs(["i01", "i02", "i03", "i04"], accs, logs, 2)
+    assert got == [("a", "i02"), ("b", "i03")]  # 이미 쓴 i01 건너뜀, 실패한 i02는 다시 후보
+    assert run.pick_pairs(["i01", "i02", "i03"], accs, logs, 5) == [("a", "i02"), ("b", "i03")]  # c는 하루 한도
+    assert run.pick_pairs(["i01"], accs, logs, 2) == []
