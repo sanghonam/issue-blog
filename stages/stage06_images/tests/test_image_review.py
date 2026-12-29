@@ -27,10 +27,13 @@ def scene(kind="방송화면", people=1, match="맞음", text=""):
 
 
 def test_person_check_by_caption():
-    assert rv.person_check({"slot": 1, "caption": "가수 이효리가 눈물을 보였다"}, "이효리", ACC)[0] == "pass"
-    assert rv.person_check({"slot": 1, "caption": "Lee Hyori at the finale"}, "이효리", ACC)[0] == "pass"
+    assert rv.person_check({"slot": 1, "caption": "가수 이효리가 눈물을 보였다"}, "이효리", ACC)[0] == "caption"
+    assert rv.person_check({"slot": 1, "caption": "Lee Hyori at the finale"}, "이효리", ACC)[0] == "caption"
     st, why = rv.person_check({"slot": 0, "caption": "진행자 임윤아가 결승 무대에서 진행하고 있다"}, "이효리", ACC)
     assert st == "fail" and "임윤아" in why
+    assert rv.person_check({"slot": 1, "caption": "메이크업 아티스트 최민석"}, "이효리", ACC)[0] == "fail"
+    assert rv.person_check({"slot": 1, "caption": "[사진]OSEN DB."}, "이효리", ACC)[0] == "unknown"
+    assert rv.person_check({"slot": 1, "caption": "저스트 메이크업2 10화 예고 스틸"}, "이효리", ACC)[0] == "unknown"
     assert rv.person_check({"slot": 1, "caption": "사진=쿠팡플레이"}, "이효리", ACC)[0] == "unknown"
     assert rv.person_check({"slot": 1, "caption": "쿠팡플레이 공식 계정 캡처"}, "이효리", ACC)[0] == "unknown"
     assert rv.person_check({"slot": 1, "caption": ""}, "이효리", ACC)[0] == "unknown"
@@ -102,3 +105,17 @@ def test_reference_scene_check():
     assert [c["review"]["grade"] for c in out] == ["P", "P", "F"]
     assert out[1]["review"]["ref"]["refs"] == [1] and out[1]["review"]["pass"]
     assert out[0]["review"]["note"] == "원문 기사에 실린 사진"
+
+
+def test_caption_only_google_photo_downgraded_when_scene_differs():
+    """구글 결과의 기사 공통 캡션에 주인공 이름이 있어도, 원문 기사 사진과 다른 장면이면 '확인 필요'."""
+    ref = {"n": 1, "slot": "article", "origin": "article", "caption": "이효리가 눈물을 쏟았다", "file": "r.jpg"}
+    odd = {"n": 2, "slot": 1, "origin": "google", "caption": "이효리 저스트 메이크업2", "file": "o.jpg"}
+
+    def fn(**kw):
+        if kw["schema"] is rv.REF_SCHEMA:
+            return LlmResult(ok=True, data={"same_scene": "다름", "target": 0, "reason": "다른 사람들"}, cost_usd=0.0)
+        return scene()(**kw)
+
+    out, _ = rv.review_candidates([ref, odd], DRAFT, ISSUE, ACC, fn, "m")
+    assert [c["review"]["grade"] for c in out] == ["P", "W"]

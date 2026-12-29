@@ -79,6 +79,59 @@ def build_queries(draft: dict[str, Any], issue: dict[str, Any]) -> list[dict[str
     return out[:MAX_QUERIES]
 
 
+def program_label(issue: dict[str, Any]) -> str:
+    """제목 따옴표 안의 프로그램 표기('저스트 메이크업2')를 우선, 없으면 works 첫 번째."""
+    works = issue.get("works") or []
+    for quoted in re.findall(r"[‘'\"“]([^’'\"”]+)[’'\"”]", issue.get("title") or ""):
+        if any(norm_name(w) in norm_name(quoted) for w in works):
+            return quoted.strip()
+    return works[0] if works else ""
+
+
+def issue_queries(issue: dict[str, Any], round_no: int) -> list[dict[str, Any]]:
+    """이슈 재료로 검색어 (초안 없이, 2026-12-29 이미지 먼저 방식). 회차가 오를수록 넓게.
+
+    1회차: {주인공} {프로그램} + 핵심 포인트마다 키워드 2개
+    2회차: 함께 나온 인물, 요약 문장의 다른 키워드 조합
+    3회차: {주인공} {프로그램} 방송·출연·장면, {주인공} {사건 키워드}
+    """
+    person = (issue.get("headline_people") or issue.get("people") or [""])[0]
+    prog = program_label(issue)
+    base = " ".join(x for x in [person, prog] if x)
+    skip = {norm_name(person), *(norm_name(w) for w in issue.get("works") or []), norm_name(prog)}
+
+    def words(text: str) -> list[str]:
+        return [w for w in clean_note(text) if norm_name(w) not in skip and not any(norm_name(w) in s for s in skip if s)]
+
+    qs: list[dict[str, Any]] = []
+    if round_no == 1:
+        qs.append({"slot": 0, "q": base, "note": f"{person}이(가) 잘 보이는 '{prog}' 장면"})
+        for k, kp in enumerate(issue.get("key_points") or [], start=1):
+            w = words(kp)
+            if w:
+                qs.append({"slot": k, "q": " ".join([base, *w[:2]]), "note": kp})
+    elif round_no == 2:
+        for other in (issue.get("headline_people") or [])[1:3]:
+            qs.append({"slot": "r2", "q": f"{base} {other}", "note": f"{person}와(과) {other}가 함께 나온 장면"})
+        for clause in re.split(r"[.,]|(?<=다)\s", issue.get("summary") or ""):
+            w = words(clause)
+            if len(w) >= 2:
+                qs.append({"slot": "r2", "q": " ".join([base, *w[:3]]), "note": clause.strip()})
+    else:
+        for tail in ["방송 장면", "출연", "방송 캡처"]:
+            qs.append({"slot": "r3", "q": f"{base} {tail}", "note": f"'{prog}'에 나온 {person}"})
+        w = words(issue.get("title") or "")
+        if w:
+            qs.append({"slot": "r3", "q": " ".join([person, *w[:2]]), "note": issue.get("title")})
+    out, seen = [], set()
+    for q in qs:
+        key = norm_name(q["q"])
+        if key not in seen:
+            seen.add(key)
+            out.append(q)
+    return out[:MAX_QUERIES]
+
+
 def dhash(path: str, size: int = 8) -> int | None:
     """차이 해시(64비트). 크기·압축이 달라도 같은 사진이면 거리가 가깝다."""
     try:
@@ -152,7 +205,7 @@ def register(results: dict[str, Any], issue: dict[str, Any], store: ImageStore, 
                     continue
                 cands.append({"n": len(cands) + 1, "sha256": row["sha256"], "file": row["file"], "slot": q["slot"],
                               "match_dist": im.get("match_dist"), "caption": im.get("caption") or "",
-                              "query": q["q"], "site": p["site"], "page_url": p["page_url"], "page_title": p.get("title"),
+                              "query": q["q"], "note": q.get("note") or "", "site": p["site"], "page_url": p["page_url"], "page_title": p.get("title"),
                               "width": w, "height": ht, "origin": "article" if q["slot"] == "article" else "google"})
     return cands
 

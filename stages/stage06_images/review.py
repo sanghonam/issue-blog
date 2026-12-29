@@ -26,15 +26,16 @@ if str(ROOT) not in sys.path:
 
 from stages.stage06_images.store import Accounts, ImageStore, load_accounts, norm_name  # noqa: E402
 
-PROMPT_VERSION = "image-review-v3"
+PROMPT_VERSION = "image-review-v4"
 KINDS = ["방송화면", "현장사진", "포스터", "화보", "셀카", "카드뉴스", "콜라주", "기타"]
 SCENE = ["맞음", "일부", "아님", "판단불가"]
 REJECT_KINDS = {"카드뉴스", "콜라주", "포스터"}
 SYSTEM = """너는 연예 블로그 사진 검수자다. 사진 1장과 그 사진을 넣을 자리의 메모를 받는다.
 사진 속 인물이 누구인지 이름으로 판별하지 않는다(얼굴로 신원을 추정하지 않는다). 보이는 것만 판단한다.
-- kind: 방송화면(방송 자막·로고가 있는 화면 캡처) / 현장사진(무대·행사 사진) / 포스터 / 화보 / 셀카 / 카드뉴스(글자가 큰 요약 이미지) / 콜라주(여러 장을 붙임) / 기타
+- kind: 방송화면(방송 화면 캡처. 같은 방송의 2컷을 나란히 둔 분할 화면도 방송화면) / 현장사진(무대·행사 사진) / 포스터 / 화보 / 셀카
+  / 카드뉴스(큰 제목 글씨가 화면의 1/4 이상을 덮은 썸네일·요약 이미지, 재생 버튼이 얹힌 영상 썸네일) / 콜라주(서로 다른 사진 3장 이상을 붙임) / 기타
 - people: 보이는 사람 수(대략)
-- scene_match: 메모의 장면과 맞는가. 맞음 / 일부(분위기·장소는 맞지만 동작은 다름) / 아님 / 판단불가
+- scene_match: 이 이슈(메모의 제목·요약)와 관련된 사진인가. 맞음(이슈의 장면) / 일부(같은 프로그램·같은 시기의 다른 장면) / 아님(다른 프로그램·다른 일) / 판단불가
 - visible_text: 사진 안에 보이는 글자(자막·로고·이름표·잡지 문구)를 그대로 옮겨 적는다. 없으면 빈 문자열
 - desc: 사진 설명 한 줄(인물 이름 없이, 예: "마이크를 든 여성이 눈물을 닦는 방송 화면")"""
 SCHEMA: dict[str, Any] = {
@@ -51,7 +52,8 @@ SCHEMA: dict[str, Any] = {
 }
 # 출처 표기뿐인 설명 글(인물 정보 없음): "사진=쿠팡플레이", "쿠팡플레이 공식 계정 캡처", "방송 화면 캡처" 등
 CREDIT_WORDS = re.compile(r"사진|출처|제공|캡처|캡쳐|화면|공식|계정|방송|유튜브|인스타그램|SNS|=|/|\.|ⓒ|©")
-OTHER_ROLE = re.compile(r"진행자|MC|출연자|심사위원|게스트|배우|가수|모델")
+# 설명 글이 다른 사람을 가리키는 말 (이게 있고 주인공 이름이 없으면 다른 인물 사진)
+OTHER_ROLE = re.compile(r"진행자|MC|출연자|심사위원|게스트|배우|가수|모델|아티스트|참가자|멤버|감독|PD")
 
 
 def is_credit_only(cap: str) -> bool:
@@ -72,17 +74,23 @@ def person_check(candidate: dict[str, Any], main: str, accounts: Accounts) -> tu
         return "skip", "프로그램 사진(인물 확인 생략)"
     cap = " ".join(str(candidate.get("caption") or "").split())
     if any(norm_name(n) in norm_name(cap) for n in names_of(main, accounts)):
-        return "pass", f"설명 글에 '{main}' 있음"
-    if len(cap) >= 4 and not is_credit_only(cap):
-        return "fail", f"설명 글에 '{main}' 없음: {cap[:50]}"
-    return "unknown", "설명 글 없음(인물 확인 안 됨)"
+        return "caption", f"설명 글에 '{main}' 있음"
+    if OTHER_ROLE.search(cap):
+        return "fail", f"설명 글이 다른 인물을 가리킴: {cap[:50]}"
+    # 출처 표기뿐이거나 인물 정보가 없는 설명 글 → 기준 사진 비교로 넘김 (2026-12-29: "OSEN DB" 캡션 이효리 사진이 탈락했었다)
+    return "unknown", "설명 글에 인물 정보 없음" if cap else "설명 글 없음(인물 확인 안 됨)"
 
 
 def slot_notes(draft: dict[str, Any]) -> list[str]:
     return [b.get("note") or "" for b in draft.get("blocks") or [] if b.get("type") == "image_slot"]
 
 
-def note_for(candidate: dict[str, Any], notes: list[str], main: str, program: str | None) -> str:
+def note_for(candidate: dict[str, Any], notes: list[str], main: str, program: str | None,
+             issue: dict[str, Any] | None = None) -> str:
+    # 이미지 먼저 방식: 검색어별 메모가 아니라 이슈 전체와 관련 있는지 본다
+    # (2026-12-29: 검색어 메모와 안 맞는다고 이효리 결승 화보가 탈락했었다)
+    if candidate.get("note") is not None and issue:
+        return f"제목: {issue.get('title')} / 요약: {issue.get('summary')}"
     slot = candidate.get("slot")
     if slot == "program":
         return f"'{program or '프로그램'}'의 포스터·로고 등 프로그램 대표 이미지"
@@ -143,7 +151,8 @@ def ref_check(candidate: dict[str, Any], refs: list[dict[str, Any]], call_fn: Ca
 
 def pick_refs(reviewed: list[dict[str, Any]], cand: dict[str, Any]) -> list[dict[str, Any]]:
     """기준 사진: 설명 글·사진 속 글자로 주인공이 확인된 사진. 원문 기사 사진을 먼저, 같은 검색어 결과를 다음으로."""
-    ok = [c for c in reviewed if c["review"]["person"] == "pass" and c["review"]["grade"] == "P" and c is not cand]
+    ok = [c for c in reviewed if c["review"]["person"] in ("pass", "caption") and c["review"]["grade"] == "P"
+          and c is not cand]
     ok.sort(key=lambda c: (c.get("origin") != "article", c.get("query") != cand.get("query")))
     return ok[:MAX_REFS]
 
@@ -154,7 +163,7 @@ def decide(person: tuple[str, str], scene: dict[str, Any], slot: Any) -> tuple[s
     if not scene.get("ok"):
         reasons.append(f"장면 검사 실패: {scene.get('error')}")
         return "F", reasons
-    grade = {"pass": "P", "skip": "P", "unknown": "W", "fail": "F"}[person[0]]
+    grade = {"pass": "P", "caption": "P", "skip": "P", "unknown": "W", "fail": "F"}[person[0]]
     kind, match, people = scene.get("kind"), scene.get("scene_match"), scene.get("people") or 0
     reasons.append(f"{kind}, {people}명, 메모와 {match}: {scene.get('desc')}")
     if kind in REJECT_KINDS:
@@ -177,7 +186,7 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
     out = []
     for c in cands:
         person = person_check(c, main, accounts)
-        note = note_for(c, notes, main, program)
+        note = note_for(c, notes, main, program, issue)
         if not ratio_ok(c):  # 모델을 부르지 않고 탈락
             out.append(dict(c, review={"grade": "F", "pass": False, "person": person[0], "note": note,
                                        "reasons": [f"비율 {c['width']}x{c['height']}: 여러 컷을 이어 붙인 긴 이미지"]}))
@@ -193,9 +202,26 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
         out.append(dict(c, review={"grade": grade, "pass": grade == "P", "person": person[0], "note": note,
                                    "reasons": reasons,
                                    **{k: scene.get(k) for k in ("kind", "people", "scene_match", "visible_text", "desc")}}))
-    # 2차: '확인 필요'(설명 글 없음)는 기준 사진과 같은 장면인지 비교 → 같음이면 통과, 다름이면 탈락
+    # 2차: 기준 사진과 같은 장면인지 비교
+    #  - 설명 글에 인물 정보 없음(W) → 같음 통과 / 다름 탈락
+    #  - 구글 결과 중 기사 설명 글로만 확인된 사진(P) → 다름이면 '확인 필요'로 내림
+    #    (2026-12-29: 기사 공통 캡션에 '이효리'가 있어 다른 출연자 분할 사진이 통과했었다)
     for c in out:
         rv = c["review"]
+        caption_only = rv["grade"] == "P" and rv["person"] == "caption" and c.get("origin") != "article"
+        if caption_only:
+            refs = pick_refs(out, c)
+            if not refs:
+                continue
+            r = ref_check(c, refs, call_fn, model)
+            cost += r.get("cost_usd") or 0.0
+            rv["ref"] = {"refs": [x["n"] for x in refs], **{k: r.get(k) for k in ("same_scene", "target", "reason", "error")}}
+            if r.get("ok") and r.get("same_scene") == "다름":
+                rv.update(grade="W", pass_=False)
+                rv["reasons"].append(f"설명 글엔 '{main}'이 있지만 기준 사진 {rv['ref']['refs']}와 다른 장면(사람 확인): {r.get('reason')}")
+            rv.pop("pass_", None)
+            rv["pass"] = rv["grade"] == "P"
+            continue
         if rv["grade"] != "W" or rv["person"] != "unknown":
             continue
         refs = pick_refs(out, c)
@@ -207,10 +233,10 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
         rv["ref"] = {"refs": [x["n"] for x in refs], **{k: r.get(k) for k in ("same_scene", "target", "reason", "error")}}
         if not r.get("ok"):
             rv["reasons"].append(f"기준 사진 비교 실패: {r.get('error')}")
-        elif r["same_scene"] == "같음":
+        elif r.get("same_scene") == "같음":
             rv.update(grade="P", pass_=None, person="ref")
             rv["reasons"].append(f"기준 사진 {rv['ref']['refs']}와 같은 장면: {r.get('reason')}")
-        elif r["same_scene"] == "다름":
+        elif r.get("same_scene") == "다름":
             rv["grade"] = "F"
             rv["reasons"].append(f"기준 사진 {rv['ref']['refs']}와 다른 장면(주인공 아님 가능성): {r.get('reason')}")
         else:

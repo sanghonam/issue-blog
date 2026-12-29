@@ -1,0 +1,180 @@
+# -*- coding: utf-8 -*-
+"""Stage 06 Step 3c — 이미지 먼저: 이슈 재료로 사진 추출 → 검수 → 통과 10장이 될 때까지 추가 검색.
+
+설계: docs/DESIGN.md Stage 6 (2026-12-29 변경: 이미지 추출 → 대표 사진 → 글 작성), docs/REVIEW_RULES.md §4·§6-3
+
+회차:
+  1회차: 원문 기사 사진 + `{주인공} {프로그램}` + 핵심 포인트 검색어
+  2회차: 함께 나온 인물·요약 문장 키워드 (출처 페이지 수 늘림)
+  3회차: `{주인공} {프로그램} 방송 장면` 등 넓게
+회차마다 새 후보를 더하고 전체를 다시 검수(기준 사진 누적). 통과가 목표 장수가 되면 멈춘다. 모자라면 있는 만큼.
+
+사용법:
+    python stages/stage06_images/extract.py --date 2026-12-29 --only i04
+출력: out/{date}/images/{issue_id}_photos.json (후보 전부 + 검수 결과 + 회차 기록), {issue_id}_sheet.jpg
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import sys
+from pathlib import Path
+from typing import Any, Callable
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from common.config import resolve_date  # noqa: E402
+from common.jsonl import write_json  # noqa: E402
+from stages.stage06_images import search as se  # noqa: E402
+from stages.stage06_images.review import review_candidates  # noqa: E402
+from stages.stage06_images.store import ImageStore, load_accounts, norm_name  # noqa: E402
+
+TARGET = 10  # 사용자 결정 2026-12-29: 기본 10장, 안 되면 있는 만큼
+MIN_OK = 3
+ROUNDS = 3
+PER_QUERY_BY_ROUND = {1: se.PER_QUERY, 2: 8, 3: 8}
+
+ScriptFn = Callable[[Path], tuple[int, str]]
+ArticleFn = Callable[[dict[str, Any], Path], list[dict[str, Any]]]
+
+
+def run_round(iid: str, issue: dict[str, Any], round_no: int, used: set[str], work: Path, date_iso: str,
+              script_fn: ScriptFn) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    queries = [q for q in se.issue_queries(issue, round_no) if norm_name(q["q"]) not in used]
+    if not queries:
+        return [], {"queries": []}
+    scratch = work / f"{iid}_work" / f"r{round_no}"
+    if scratch.exists():
+        shutil.rmtree(scratch)
+    scratch.mkdir(parents=True)
+    plan = {"space": f"issue-blog 이미지 추출 {date_iso} {iid} {round_no}회차", "out_dir": str(scratch).replace("\\", "/"),
+            "results": str(work / f"{iid}_raw_r{round_no}.json").replace("\\", "/"), "delay_ms": 1500,
+            "per_query": PER_QUERY_BY_ROUND[round_no], "per_page": se.PAGE_CANDIDATES, "queries": queries}
+    plan_path = work / f"{iid}_plan_r{round_no}.json"
+    write_json(plan_path, plan)
+    print(f"{iid} {round_no}회차: 검색어 {len(queries)}개 — " + " / ".join(q["q"] for q in queries))
+    rc, log = script_fn(plan_path)
+    try:
+        raw = json.loads(Path(plan["results"]).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        print(f"{iid} {round_no}회차: 검색 결과 없음 (종료 코드 {rc})\n{log.strip()[-600:]}", file=sys.stderr)
+        raw = {"queries": []}
+    note = {q["q"]: q.get("note") for q in queries}
+    for q in raw.get("queries") or []:
+        q.setdefault("note", note.get(q.get("q")))
+    for q in queries:
+        used.add(norm_name(q["q"]))
+    return raw.get("queries") or [], {"queries": [q["q"] for q in queries], "rc": rc}
+
+
+def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageStore, accounts: Any,
+                  call_fn: Callable[..., Any], model: str, script_fn: ScriptFn, article_fn: ArticleFn,
+                  target: int = TARGET) -> dict[str, Any]:
+    date_iso = out_dir.name
+    work = out_dir / "images"
+    work.mkdir(parents=True, exist_ok=True)
+    keep = store.dir / "files" / date_iso
+    art_dir = work / f"{iid}_work" / "article"
+    if art_dir.exists():
+        shutil.rmtree(art_dir)
+    art_dir.mkdir(parents=True)
+    art = article_fn(issue, art_dir)
+    print(f"{iid}: 원문 기사 사진 {sum(len(p['images']) for p in art)}장")
+    all_queries: list[dict[str, Any]] = [{"slot": "article", "q": "원문 기사", "note": "원문 기사에 실린 사진",
+                                          "pages": art, "error": None}]
+    used: set[str] = set()
+    rounds, reviewed, cost = [], [], 0.0
+    for r in range(1, ROUNDS + 1):
+        new_q, info = run_round(iid, issue, r, used, work, date_iso, script_fn)
+        all_queries += new_q
+        cands = se.register({"queries": all_queries}, issue, store, keep)
+        reviewed, c = review_candidates(cands, {}, issue, accounts, call_fn, model)
+        cost += c
+        passed = sum(x["review"]["grade"] == "P" for x in reviewed)
+        rounds.append(dict(info, round=r, candidates=len(reviewed), passed=passed, cost_usd=round(c, 6)))
+        print(f"{iid} {r}회차: 후보 {len(reviewed)}장, 통과 {passed}장 (${c:.4f})")
+        if passed >= target:
+            break
+    for x in reviewed:
+        if x["review"]["grade"] == "F" and x["sha256"] in store.images:
+            store.set_status(x["sha256"], "rejected")
+    passed = [x for x in reviewed if x["review"]["grade"] == "P"]
+    warn = None if len(passed) >= MIN_OK else f"사진 부족: 통과 {len(passed)}장 (최소 {MIN_OK})"
+    doc = {"date": date_iso, "issue_id": iid, "target": target, "passed": len(passed), "warning": warn,
+           "rounds": rounds, "review": {"model": model, "cost_usd": round(cost, 6)}, "candidates": reviewed}
+    write_json(work / f"{iid}_photos.json", doc)
+    se.contact_sheet(reviewed, work / f"{iid}_sheet.jpg")
+    se.contact_sheet(passed, work / f"{iid}_passed.jpg")
+    print(f"{iid}: 통과 {len(passed)}/{target}장" + (f" — {warn}" if warn else ""))
+    return doc
+
+
+def rereview(iid: str, issue: dict[str, Any], out_dir: Path, accounts: Any, call_fn: Callable[..., Any],
+             model: str) -> dict[str, Any]:
+    work = out_dir / "images"
+    path = work / f"{iid}_photos.json"
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    cands = [{k: v for k, v in c.items() if k != "review"} for c in doc["candidates"]]
+    reviewed, cost = review_candidates(cands, {}, issue, accounts, call_fn, model)
+    passed = [x for x in reviewed if x["review"]["grade"] == "P"]
+    doc.update(candidates=reviewed, passed=len(passed), review={"model": model, "cost_usd": round(cost, 6)})
+    doc.pop("main", None)
+    write_json(path, doc)
+    se.contact_sheet(reviewed, work / f"{iid}_sheet.jpg")
+    se.contact_sheet(passed, work / f"{iid}_passed.jpg")
+    print(f"{iid}: 다시 검수 — 통과 {len(passed)}/{len(reviewed)}장 (${cost:.4f})")
+    return doc
+
+
+def main(argv: list[str] | None = None, *, script_fn: ScriptFn | None = None, article_fn: ArticleFn | None = None,
+         call_fn: Callable[..., Any] | None = None) -> int:
+    from common.config import load_config
+    from common.llm import call_claude
+
+    ap = argparse.ArgumentParser(prog="stage06_extract", description="이미지 먼저: 사진 추출·검수 (목표 10장)")
+    ap.add_argument("--date", default="today")
+    ap.add_argument("--only", action="append", required=True)
+    ap.add_argument("--target", type=int, default=TARGET)
+    ap.add_argument("--model", default=None)
+    ap.add_argument("--out-dir", default=None)
+    ap.add_argument("--images-dir", default=None)
+    ap.add_argument("--accounts", default=None)
+    ap.add_argument("--review-only", action="store_true", help="다시 수집하지 않고 기존 후보만 다시 검수")
+    args = ap.parse_args(argv)
+    date_iso = resolve_date(args.date).iso_date
+    out_dir = (Path(args.out_dir) if args.out_dir else ROOT / "out") / date_iso
+    try:
+        issues = {i["id"]: i for i in json.loads((out_dir / "issues.json").read_text(encoding="utf-8"))["issues"]}
+    except (OSError, ValueError, KeyError):
+        print(f"입력 없음: {out_dir / 'issues.json'}", file=sys.stderr)
+        return 2
+    try:
+        model = args.model or (load_config().settings.get("llm") or {}).get("qa_model") or "claude-haiku-5-5"
+    except Exception:  # noqa: BLE001
+        model = args.model or "claude-haiku-5-5"
+    if article_fn is None:
+        from stages.stage06_images import article_photos as ap_
+
+        html_fn = ap_.default_html(ROOT / "data" / "cache" / "news" / date_iso)
+        article_fn = lambda issue, wd: ap_.collect(issue, wd, html_fn)  # noqa: E731
+    store = ImageStore(args.images_dir) if args.images_dir else ImageStore()
+    accounts = load_accounts(args.accounts)
+    code = 0
+    for iid in args.only:
+        if iid not in issues:
+            print(f"{iid}: 이슈 없음", file=sys.stderr)
+            code = 2
+            continue
+        if args.review_only:
+            rereview(iid, issues[iid], out_dir, accounts, call_fn or call_claude, model)
+            continue
+        extract_issue(iid, issues[iid], out_dir, store, accounts, call_fn or call_claude, model,
+                      script_fn or se.run_script, article_fn, target=args.target)
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
