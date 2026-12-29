@@ -198,8 +198,9 @@ def test_person_photo_option():
     assert rv.decide(("caption", "c"), dict(base, kind="카드뉴스"), 1, person_photos=True)[0] == "F"
 
 
-def test_person_photo_excludes_photoshoot_and_magazine_cover():
-    """화보·잡지 표지는 이슈와 상관없는 연출 사진이라 인물 사진으로 쓰지 않는다 (2026-12-29 사용자)."""
+def test_person_photo_excludes_magazine_cover_not_photoshoot():
+    """잡지 표지·포스터는 뜬금없어 빼고, 표지 글씨 없는 화보는 인물 사진으로 쓴다 (2026-12-29 사용자)."""
     base = {"ok": True, "people": 1, "scene_match": "아님", "visible_text": "", "desc": "d", "watermark": "없음"}
-    assert rv.decide(("caption", "c"), dict(base, kind="화보"), 1, person_photos=True)[0] == "F"
+    assert rv.decide(("caption", "c"), dict(base, kind="화보"), 1, person_photos=True)[0] == "P"
+    assert rv.decide(("caption", "c"), dict(base, kind="포스터"), 1, person_photos=True)[0] == "F"
     assert rv.decide(("caption", "c"), dict(base, kind="잡지표지", scene_match="맞음"), 1, person_photos=True)[0] == "F"
