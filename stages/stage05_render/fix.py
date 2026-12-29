@@ -22,7 +22,7 @@ from stages.stage05_render.writer import WRITER_SCHEMA, body_stats
 PROMPT_VERSION = "fix-v1"
 BODY_ROUNDS = 2
 TITLE_ROUNDS = 2
-SOFT_FIX = {"B-3", "B-6c", "B-6b", "B-7b", "B-7c"}   # 1회차에만 고치는 경고 (가독성은 항상 챙긴다, 2026-12-29)
+SOFT_FIX = {"B-3", "B-6c", "B-6b", "B-7b", "B-7c", "B-18"}   # 1회차에만 고치는 경고 (가독성은 항상 챙긴다, 2026-12-29)
 
 FIX_SYSTEM = """너는 연예 블로그 글을 다듬는 편집자다. 검수에서 걸린 문단을 사유에 맞게 고친다.
 - 사유에 적힌 문제만 고친다. 나머지 내용·순서·말투(~습니다, 가끔 ~네요)는 유지한다
@@ -56,6 +56,18 @@ TITLE_SCHEMA: dict[str, Any] = {
 def _quotes_ok(lines: list[str], src_norm: str) -> bool:
     return all(len(norm_quote(q)) < 4 or norm_quote(q) in src_norm
                for m in ck._QUOTE_SPAN.finditer(" ".join(lines)) for q in [m.group(1) or m.group(2) or ""])
+
+
+def drop_mismatched_photos(draft: dict[str, Any], items: list[dict[str, Any]]) -> list[int]:
+    """B-18: 문단과 맥락이 안 맞는 사진은 글을 고치지 않고 사진을 뺀다(이미지 자리는 메모만 남김). 대표 사진은 건드리지 않는다."""
+    out = []
+    for it in items:
+        k = it.get("block")
+        b = draft["blocks"][k - 1] if k else None
+        if b and b.get("type") == "image_slot" and b.get("file") and not b.get("main"):
+            draft["blocks"][k - 1] = dict(b, file=None, dropped=f"B-18 {it['reason'][:80]}")
+            out.append(k - 1)
+    return out
 
 
 def check_body(draft: dict[str, Any], material: dict[str, Any], call_fn: Callable[..., Any], *, qa_model: str) -> dict[str, Any]:
@@ -116,6 +128,14 @@ def review_post(draft: dict[str, Any], material: dict[str, Any], call_fn: Callab
     for rnd in range(1, BODY_ROUNDS + 1):
         targets = [i for i in body["items"] if i["grade"] == "F" or (rnd == 1 and i["id"] in SOFT_FIX)]
         targets = [i for i in targets if i.get("block") is not None]
+        dropped = drop_mismatched_photos(draft, [i for i in targets if i["id"] == "B-18"])
+        if dropped:
+            log.append({"step": f"맥락 안 맞는 사진 뺌 {rnd}", "blocks": dropped})
+        targets = [i for i in targets if i["id"] != "B-18"]
+        if not targets and dropped:
+            body = check_body(draft, material, call_fn, qa_model=qa_model)
+            cost += body["cost_usd"]
+            continue
         if not targets:
             break
         fx = fix_blocks(draft, material, targets, call_fn, model=writer_model, effort=effort)

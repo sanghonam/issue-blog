@@ -16,9 +16,9 @@ from typing import Any, Callable
 from stages.stage05_render.checks import _worst, paragraphs
 from stages.stage05_render.material import source_text
 
-PROMPT_VERSION = "body-qa-v1"
-IDS = ["B-14", "B-15", "B-16", "B-6b", "B-6c"]
-GRADE = {"B-14": "F", "B-15": "F", "B-16": "F", "B-6b": "W", "B-6c": "W"}
+PROMPT_VERSION = "body-qa-v2"  # v2: B-18 사진-문단 맥락
+IDS = ["B-14", "B-15", "B-16", "B-6b", "B-6c", "B-18"]
+GRADE = {"B-14": "F", "B-15": "F", "B-16": "F", "B-6b": "W", "B-6c": "W", "B-18": "W"}
 
 SYSTEM = """너는 연예 블로그 글 검수자다. 원문 발췌와 블로그 초안(문단마다 [block 번호])을 받는다.
 아래 다섯 가지 문제만 찾는다. 문제가 없으면 빈 목록을 낸다. 사소한 말투·취향은 지적하지 않는다.
@@ -28,6 +28,8 @@ SYSTEM = """너는 연예 블로그 글 검수자다. 원문 발췌와 블로그
 - B-6b 공감 문단 문제: 글쓴이가 실제로 겪은 것처럼 지어낸 구체적 경험("저도 작년에~"), 원문에 없는 지난 시즌·다른 작품 이야기, 독자에게 묻는 문장
   (누구나 겪을 법한 일반적인 공감 "강아지 키우는 집이라면 ~ 있을 텐데요"는 문제 아님)
 - B-6c 가독성: 한 문단에 서로 다른 내용이 여러 개 섞였거나, 어려운 기사체·한자어가 많아 읽기 어렵다
+- B-18 사진 맥락: 문단 위 [사진]이 글 흐름을 깰 만큼 확실히 뜬금없거나 분위기가 반대일 때만 (예: 눈물 고백 문단 옆 활짝 웃는 화보,
+  논란 문단 옆 광고 사진). 같은 인물의 사진이고 흐름을 방해하지 않으면, 문단 내용과 꼭 같은 장면이 아니어도 문제 아님. 애매하면 지적하지 않는다
 각 문제마다 id, block 번호, 문제 문장(초안 그대로 짧게), reason(한 줄)을 쓴다."""
 SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -42,7 +44,15 @@ SCHEMA: dict[str, Any] = {
 
 
 def build_user(draft: dict[str, Any], material: dict[str, Any]) -> str:
-    body = "\n\n".join(f"[block {k}]\n" + "\n".join(b.get("lines") or []) for k, b in paragraphs(draft))
+    blocks = draft.get("blocks") or []
+
+    def photo(k: int) -> str:  # 문단 바로 위 이미지 자리 (사진이 있으면 설명)
+        b = blocks[k - 1] if k > 0 else {}
+        if b.get("type") != "image_slot" or not b.get("file"):
+            return ""
+        tag = " (자료 사진: 이번 장면 아님)" if "자료 사진" in (b.get("credit") or "") else ""
+        return f"[사진{tag}] {b.get('desc') or b.get('note') or ''}\n"
+    body = "\n\n".join(f"[block {k}]\n" + photo(k) + "\n".join(b.get("lines") or []) for k, b in paragraphs(draft))
     return f"<원문 발췌>\n{source_text(material)}\n</원문 발췌>\n\n<초안>\n{body}\n</초안>"
 
 
