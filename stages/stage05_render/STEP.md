@@ -105,17 +105,45 @@ stages/stage05_render/
 
 ### Step 3. 제목·본문 검사·재작성
 > 2026-12-29 사용자 결정: 제목·본문·사진 모두 검수 단계를 둔다(사진은 Stage 6 Step 3b). 이 Step이 제목·본문 검수다.
+> 기준 원본: `docs/REVIEW_RULES.md` §2(T-1~T-13)·§3(B-1~B-17)·§6(실패 흐름). 4개로 나눠 하나씩 커밋한다. (B-17 원문 거리는 `distance.py`로 먼저 구현됨)
+
+#### Step 3a. 본문 코드 검사 `body_check`
 - **파일**: `stages/stage05_render/checks.py`, `stages/stage05_render/tests/test_checks.py`
-- **구현 내용**:
-  - `title_check(candidate, issue)`: TITLE_RULES §1-1 맥락 규칙(방송·작품 이슈의 프로그램명, 이름 없는 `결승서`류) + §3 금지 규칙·status별 어미·heavy면 T8만·T2 답 숨김 확인 → 탈락 사유 또는 §6-4 점수
-  - `pick_title(candidates, issue)`: 최고점(동점이면 §4 1순위), 전부 탈락 시 폴백
-  - 길이·금지 문구 위반이면 사유를 붙여 Writer 1회 재작성, 그 외는 경고
-  - `body_check(draft, material)`: 공백 제외 글자 수, 최대 줄 길이, 이미지 자리 수, 따옴표 줄 비율, 태그 수, 금지 문구(공감·댓글·구독 부탁, 인사말), 음슴체, **원문에 없는 따옴표 발언**
+- **구현 내용**: B-1 지어낸 발언(따옴표 안 문장이 원문 발췌에 없음), B-2 길이, B-3 줄 길이, B-4 머리 인용구, B-6 1인칭 한마디 수,
+  B-6c 가독성 코드 부분(문장 줄 수·`~고/~며` 연결·같은 어미 연속), B-7 말투, B-8 금지 문구, B-9 되풀이, B-10 태그, B-13 출처
+  → 항목별 {id, grade, reason, block} 목록 + 전체 등급
 - **검증**: `python -m pytest stages/stage05_render/tests -q`
 - **완료 조건**:
-  - [ ] TITLE_RULES 좋은 예·나쁜 예로 통과/탈락·점수 테스트
-  - [ ] 본문 검사 항목별 테스트(특히 지어낸 발언 잡아내기)
-- **커밋**: `feat(stage05): Step 3 title_check·body_check·재작성 1회`
+  - [x] 항목별 통과/경고/탈락 테스트 (특히 지어낸 발언, 간접 인용을 직접 인용으로 바꾼 경우)
+  - [x] 이효리 편 초안에 돌려 결과 확인 — W: 707자(재료 부족 허용), 22자 줄 1개, 6~7줄 문장 3개, ~고/~며 3번 연결 1개.
+    "큰 선물이었다"는 뉴스 원문에 직접 인용으로 있어 B-1 통과(사람이 블로그만 보고 간접 인용으로 잘못 판단했었음)
+- **커밋**: `feat(stage05): Step 3a 본문 코드 검사(body_check)`
+
+#### Step 3b. 제목 검사 `title_check` + 제목 고르기 `pick_title`
+- **파일**: `stages/stage05_render/checks.py`, `stages/stage05_render/tests/test_checks.py`
+- **구현 내용**: T-1~T-12 탈락 사유, T-13 점수(TITLE_RULES §6-4), 최고점(동점이면 §4 1순위) 고르기, 전부 탈락이면 폴백 + W
+- **검증**: `python -m pytest stages/stage05_render/tests -q`
+- **완료 조건**:
+  - [ ] TITLE_RULES 좋은 예·나쁜 예 통과/탈락·점수 테스트
+- **커밋**: `feat(stage05): Step 3b 제목 검사·제목 고르기`
+
+#### Step 3c. 모델 검사 (Haiku 1회) `qa.py`
+- **파일**: `stages/stage05_render/qa.py`, `stages/stage05_render/tests/test_qa.py`
+- **구현 내용**: 원문 발췌 + 초안 → B-14 없는 사실, B-15 한쪽 주장, B-16 판단·추측(인물 마음 짐작 포함), B-6b 공감 문단, B-6c 가독성(모델 부분). 문장·블록 단위로 표시
+- **검증**: `python -m pytest stages/stage05_render/tests -q`
+- **완료 조건**:
+  - [ ] 가짜 모델로 판정 반영 테스트
+- **커밋**: `feat(stage05): Step 3c 본문 모델 검사(qa)`
+
+#### Step 3d. 실패하면 고치기 + 실행 연결
+- **파일**: `stages/stage05_render/fix.py`(또는 checks.py), `run.py`, `writer.py`(미리보기 맨 위 검수 결과), 테스트
+- **구현 내용**: REVIEW_RULES §6-1·6-2 — 제목 전부 탈락이면 제목만 재요청(2회), 본문 F 블록만 재요청(B-1·B-14~16 2회, 형식 1회),
+  다시 쓰면 다시 검사, 남은 F는 미리보기 맨 위에. `render_report.json`에 `review_log`
+- **검증**: `python -m pytest -q` + 이효리 편 실제 실행
+- **완료 조건**:
+  - [ ] 가짜 모델로 재요청 흐름 테스트
+  - [ ] 이효리 편 실행 결과 기록(§4)
+- **커밋**: `feat(stage05): Step 3d 검수 실패 시 고치기·실행 연결`
 
 ### Step 4. `run.py` + 실데이터·모델 비교
 - **파일**: `stages/stage05_render/run.py`, `stages/stage05_render/tests/test_render_run.py`, 이 문서(실측)
