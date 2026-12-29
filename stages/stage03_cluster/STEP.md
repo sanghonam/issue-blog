@@ -51,7 +51,7 @@ stages/stage03_cluster/
 > 진행표 (끝난 STEP만 `[x]`, 체크 전에 검증 명령 실제 실행):
 > - [x] Step 0. 규칙 변경 기록·STEP 작성 — `docs(stage03): 묶기 규칙 보강(인물 2명·인물+작품) 기록·STEP 작성`
 > - [x] Step 1. 묶기 로직 — `feat(stage03): Step 1 엣지 규칙·Union-Find·클러스터 요약`
-> - [ ] Step 2. `run.py` CLI + 실데이터 스모크 — `feat(stage03): Step 2 run CLI·cluster_report`
+> - [x] Step 2. `run.py` CLI + 실데이터 스모크 — `feat(stage03): Step 2 run CLI·cluster_report`
 
 ### Step 0. 규칙 변경 기록·STEP 작성
 - **목표**: 실데이터로 확인한 규칙 보강(`people_2plus`, `person_work`)과 스키마 변경을 설계에 남긴다.
@@ -87,8 +87,8 @@ stages/stage03_cluster/
   - `python -m pytest stages/stage03_cluster/tests -q`
   - `python stages/stage03_cluster/run.py --date 2026-12-29`
 - **완료 조건**:
-  - [ ] 테스트 통과
-  - [ ] 12-29 실데이터: 옥순·영호 7건이 한 클러스터, 임영웅 차트·기부가 별도 클러스터 (§4에 기록)
+  - [x] 테스트 통과
+  - [x] 12-29 실데이터: 옥순·영호 7건이 한 클러스터, 임영웅 차트·기부가 별도 클러스터 (§4에 기록)
 - **커밋**: `feat(stage03): Step 2 run CLI·cluster_report`
 
 ---
@@ -100,3 +100,7 @@ stages/stage03_cluster/
   - + `people_2plus`: 66 묶음 (옥순·영호 7건 합쳐짐)
   - + `person_work`: 62 묶음 (이찬원 전국노래자랑 4건, 무명전설2 3건, 이효리 저스트 메이크업 2건, 두번째 시그널 2건 추가로 합쳐짐). 잘못 합쳐진 묶음 없음
   - 관계·분쟁 분류를 한 가족으로 보는 안(열애~이혼, 논란~법적분쟁)은 추가로 합쳐지는 것이 없어 채택하지 않음
+- (2026-12-29 Step 2) `run.py --date 2026-12-29` 실행: 98건 → **62 클러스터**(1건짜리 48), 0.05초. 엣지 `same_event_person` 76 / `people_2plus` 10 / `person_work` 9.
+  - c01 임영웅 차트기록 9건, **c02 옥순·영호 7건(논란 5 + 열애 2)**, c03 임영웅 등 연말 기부 5건, c04 수지·송혜교 시사회 5건, c05 이찬원 전국노래자랑 4건, c06 이서진 SBS 연예대상 3건, c07 무명전설2 3건
+  - 임영웅은 차트기록(c01)·기부선행(c03)·장관 표창 수상(c22)이 별도 클러스터로 유지됨
+  - 남은 과제(Stage 4 LLM 병합 대상): 같은 인물 표기 차이(`하루카`/`하루카토요다`)는 다른 공유 인물 덕에 묶였지만, 단독이면 갈라질 수 있음
