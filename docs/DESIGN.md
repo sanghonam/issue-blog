@@ -370,41 +370,52 @@ settings:
 
 ### Stage 3. cluster — 규칙 기반 1차 묶기
 
-**입력**: `posts.jsonl` + `extracted.jsonl` → **출력**: `clusters.json`
+**입력**: `extracted.jsonl` (Stage 2 출력. url·출처·순위·채널 등 원본 메타 포함) → **출력**: `clusters.json`, `cluster_report.json`
 
-- 노드: 추출 성공한 항목 각각 (블로그 글 + 뉴스 기사. 뉴스에는 `rank`/`channels`가 붙어 있음)
+- 노드: 추출 성공한 항목 각각 (블로그 글 + 뉴스 기사). `extract_error` 항목은 제외하고 리포트에 개수만 남김
 - 토큰 정규화: 공백 제거, 라틴 소문자화
-- **엣지 조건** (둘 다 만족):
-  1. 같은 `event_type` (또는 한쪽이 `기타`이고 공유 엔티티 2개 이상)
-  2. 엔티티 겹침:
-     - 공유 인물 1명 이상 (필수 기본)
-     - 또는 공유 그룹 + 그룹 단위 이벤트(`컴백, 신곡, 앨범, 작품출연, 예능, 행사, 수상, 광고화보`)
-  3. 시간차 ≤ `cluster_window_hours` (오늘 글만 모으므로 실질적으로는 같은 날)
-- Union-Find로 연결 요소 = 클러스터
-- 클러스터에 `id: c01…`, `members[]`, `subjects`(빈도 상위 인물/그룹), `evidence[]`(왜 묶였는지: pair + 공유 토큰) 저장
-- 엣지가 없으면 1글 = 1클러스터
+- **엣지 조건** — 아래 중 하나라도 맞고, 시간차 ≤ `cluster_window_hours`면 연결:
+  1. `same_event_person`: 같은 `event_type` + 공유 인물 1명 이상
+  2. `same_event_group`: 같은 `event_type` + 공유 그룹 + 그룹 단위 이벤트(`컴백, 신곡, 앨범, 작품출연, 예능, 행사, 수상, 광고화보`)
+  3. `etc_entities`: 한쪽이 `기타` + 공유 엔티티(인물·그룹·작품) 2개 이상
+  4. `people_2plus`: 공유 인물 2명 이상 (event_type 무관)
+  5. `person_work`: 공유 인물 1명 이상 + 공유 작품 1개 이상 (event_type 무관)
+  > 변경 2026-12-29: 4·5 추가.
+  > 근거: 12-29 실데이터 98건에서 같은 사건이 글마다 다른 event_type으로 분류돼 갈라짐 — 옥순·영호 폭로전(`논란` 5건 / `열애` 2건), 이찬원 전국노래자랑(`예능`/`작품출연`), 무명전설2(`캐스팅`/`작품공개`), 이효리 저스트 메이크업(`방송발언`/`예능`), 두번째 시그널(`시청률`/`작품공개`). 4·5를 넣으면 5건 모두 합쳐지고 잘못 합쳐진 묶음은 없었음(67 → 62 묶음). 같은 인물이라도 작품이 다르면 다른 이슈로 남음(임영웅 차트 기록 vs 기부는 분리 유지) — 이슈 1개 = 포스트 1개 구조에 맞음.
+- Union-Find로 연결 요소 = 클러스터. 엣지가 없으면 1글 = 1클러스터
+- 클러스터 정렬: 글 수 많은 순 → 뉴스 최고 순위 → 이른 시각. `id: c01…`
+- 클러스터에 `subjects`(빈도 상위 인물/그룹), `evidence[]`(왜 묶였는지: pair + 규칙 + 공유 토큰) 저장
+- LLM은 쓰지 않는다. 규칙이 놓친 병합(다른 표현으로 쓰인 같은 사건 등)은 Stage 4에서 처리
 
 **clusters.json 요약**
 ```json
 {
-  "date": "2026-12-23",
+  "date": "2026-12-29",
   "clusters": [
     {
       "id": "c01",
-      "event_types": ["열애"],
-      "statuses": ["보도", "공식입장"],
-      "subjects": ["장원영"],
-      "people": ["장원영", "○○"],
-      "groups": ["IVE"],
-      "works": [],
-      "post_ids": ["blogid1_...", "blogid2_..."],
-      "sources": ["블로그이름1", "블로그이름2"],
-      "time_range": ["2026-12-23T09:12:00+09:00", "2026-12-23T11:40:00+09:00"],
-      "evidence": [{"pair": ["blogid1_...", "blogid2_..."], "shared": ["장원영"], "event_type": "열애"}]
+      "size": 7,
+      "news_count": 4,
+      "blog_count": 3,
+      "event_types": {"논란": 5, "열애": 2},
+      "statuses": {"공식입장": 6, "보도": 1},
+      "subjects": ["옥순", "영호"],
+      "people": ["옥순", "영호"],
+      "groups": [],
+      "works": ["나는 솔로"],
+      "best_rank": 4,
+      "channels": ["most_viewed"],
+      "max_importance": 4,
+      "item_ids": ["news_…", "bang_talk_…"],
+      "sources": ["스타뉴스", "연예 INSIDE"],
+      "time_range": ["2026-12-29T07:12:00+09:00", "2026-12-29T09:40:00+09:00"],
+      "items": [{"id": "…", "source_type": "news", "title": "…", "url": "…", "source": "…", "event_type": "논란", "summary": "…"}],
+      "evidence": [{"pair": ["news_…", "bang_talk_…"], "rule": "people_2plus", "shared": ["영호", "옥순"]}]
     }
   ]
 }
 ```
+> 변경 2026-12-29: `post_ids` → `item_ids`(뉴스 포함이므로), Stage 4 점수 계산용 `news_count`·`blog_count`·`best_rank`·`channels`·`max_importance`, 원문 요약 `items[]` 추가.
 
 ---
 
