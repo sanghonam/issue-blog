@@ -57,8 +57,10 @@ stages/stage05_render/
 > 진행표 (끝난 STEP만 `[x]`, 체크 전에 검증 명령 실제 실행):
 > - [x] Step 0. 설계 정리(1이슈 1포스트) — `docs(stage05): 이슈 1개 = 포스트 1편으로 Stage 5 설계 정리·STEP 작성`
 > - [x] Step 1. 글감 모으기 — `feat(stage05): Step 1 이슈별 원문 발췌·사실 묶음`
-> - [ ] Step 2. 제목·본문 검사 — `feat(stage05): Step 2 title_check·body_check`
-> - [ ] Step 3. Writer 호출·미리보기 — `feat(stage05): Step 3 Writer 호출·재작성·미리보기`
+> - [ ] Step 2. Writer 호출·미리보기 + 1편 시험 작성 — `feat(stage05): Step 2 Writer 호출·미리보기·1편 시험 작성`
+> - [ ] Step 3. 제목·본문 검사·재작성 — `feat(stage05): Step 3 title_check·body_check·재작성 1회`
+>
+> 순서 변경 2026-12-29: 검사(구 Step 2)보다 작성(구 Step 3)을 먼저 한다. 근거: 실제 초안 1편을 먼저 보고 규칙·검사 기준을 다듬는 편이 낫다(사용자 결정).
 > - [ ] Step 4. `run.py` + 실데이터·모델 비교 — `feat(stage05): Step 4 run CLI·render_report·모델 비교`
 
 ### Step 0. 설계 정리(1이슈 1포스트)
@@ -85,34 +87,38 @@ stages/stage05_render/
   - [x] 본문 보강: 빈 본문만 요청·같은 기사 1회·실패 격리·시각 보정 테스트 통과
 - **커밋**: `feat(stage05): Step 1 이슈별 원문 발췌·사실 묶음`
 
-### Step 2. 제목·본문 검사
+### Step 2. Writer 호출·미리보기 + 1편 시험 작성
+- **파일**: `stages/stage05_render/writer.py`, `stages/stage05_render/run.py`, `stages/stage05_render/tests/test_writer.py`
+- **구현 내용**:
+  - 시스템 프롬프트(고정): TITLE_RULES·BODY_RULES 요약 + 원문 사용 원칙. 가변 데이터(material)는 user 메시지
+  - 출력 스키마: `title_candidates[4]{text,type,hidden_answer,uses_facts}`, `label`, `intro`, `sections[]{image_note, lines[]}`, `outro`, `tags`
+  - 코드가 블록 조립(대표 이미지 자리 → 인용구 → 도입 → 전개 → 마무리 → 출처 → 태그)
+  - 제목은 검사 전이라 후보 4개를 모두 보여 주고 1번 후보를 임시 제목으로 둔다
+  - `run.py` 기본형: `--date --model --effort --only {issue_id}`, 선별 이슈 본문 보강(`backfill_news_bodies`) 후 작성
+  - 미리보기 `.md` 렌더 (가운데 정렬 표시는 생략, 줄바꿈 그대로)
+- **검증**: `python -m pytest stages/stage05_render/tests -q` (가짜 LLM)
+- **완료 조건**:
+  - [x] 정상 작성·LLM 실패 시 해당 편만 실패 처리·블록 순서 테스트 통과
+  - [ ] 실제 이슈 1편 초안을 사용자가 읽고 의견 (§4에 기록)
+  > 대기: 1편(i04 이효리) 작성 완료, 사용자 의견 대기
+- **커밋**: `feat(stage05): Step 2 Writer 호출·미리보기·1편 시험 작성`
+
+### Step 3. 제목·본문 검사·재작성
 - **파일**: `stages/stage05_render/checks.py`, `stages/stage05_render/tests/test_checks.py`
 - **구현 내용**:
   - `title_check(candidate, issue)`: TITLE_RULES §3 금지 규칙·status별 어미·heavy면 T8만·T2 답 숨김 확인 → 탈락 사유 또는 §6-4 점수
   - `pick_title(candidates, issue)`: 최고점(동점이면 §4 1순위), 전부 탈락 시 폴백
+  - 길이·금지 문구 위반이면 사유를 붙여 Writer 1회 재작성, 그 외는 경고
   - `body_check(draft, material)`: 공백 제외 글자 수, 최대 줄 길이, 이미지 자리 수, 따옴표 줄 비율, 태그 수, 금지 문구(공감·댓글·구독 부탁, 인사말), 음슴체, **원문에 없는 따옴표 발언**
 - **검증**: `python -m pytest stages/stage05_render/tests -q`
 - **완료 조건**:
   - [ ] TITLE_RULES 좋은 예·나쁜 예로 통과/탈락·점수 테스트
   - [ ] 본문 검사 항목별 테스트(특히 지어낸 발언 잡아내기)
-- **커밋**: `feat(stage05): Step 2 title_check·body_check`
-
-### Step 3. Writer 호출·미리보기
-- **파일**: `stages/stage05_render/writer.py`, `stages/stage05_render/tests/test_writer.py`
-- **구현 내용**:
-  - 시스템 프롬프트(고정): TITLE_RULES·BODY_RULES 요약 + 원문 사용 원칙. 가변 데이터(material)는 user 메시지
-  - 출력 스키마: `title_candidates[4]{text,type,hidden_answer,uses_facts}`, `label`, `intro`, `sections[]{image_note, lines[]}`, `outro`, `tags`
-  - 코드가 블록 조립(대표 이미지 자리 → 인용구 → 도입 → 전개 → 마무리 → 출처 → 태그)
-  - 검사 실패(길이·금지 문구)면 사유를 붙여 1회 재작성, 그 외는 경고
-  - 미리보기 `.md` 렌더 (가운데 정렬 표시는 생략, 줄바꿈 그대로)
-- **검증**: `python -m pytest stages/stage05_render/tests -q` (가짜 LLM)
-- **완료 조건**:
-  - [ ] 정상 작성·재작성 1회·LLM 실패 시 해당 편만 실패 처리·블록 순서 테스트 통과
-- **커밋**: `feat(stage05): Step 3 Writer 호출·재작성·미리보기`
+- **커밋**: `feat(stage05): Step 3 title_check·body_check·재작성 1회`
 
 ### Step 4. `run.py` + 실데이터·모델 비교
 - **파일**: `stages/stage05_render/run.py`, `stages/stage05_render/tests/test_render_run.py`, 이 문서(실측)
-- **구현 내용**: 옵션 `--date --model --effort --only {issue_id} --sources --out-dir`. `--model` 지정 시 `drafts.{model}/`
+- **구현 내용**: 5편 전체 작성, `render_report.json`, `--model` 지정 시 `drafts.{model}/`
 - **검증**:
   - `python -m pytest -q`
   - `python stages/stage05_render/run.py --date 2026-12-29 --model claude-opus-5-5`
@@ -146,6 +152,13 @@ stages/stage05_render/
     | 2 송혜교·수지 | 4 → 5 | 5,756 → 6,185 | 0 → 1 |
     | 3~5 | 변화 없음 (원래 본문 있음, 원문 2건뿐) | | |
   - 송혜교·수지는 따옴표 발언이 0개 → BODY_RULES의 "직접 발언 10~20%"를 채울 수 없음. Step 2 검사에서 발언 비율은 경고로만 둔다
+
+- (2026-12-29 Step 2) 1편 시험 작성 — i04 이효리 '저스트 메이크업2' 손톱 사고 고백, Opus 5.5 · effort medium
+  - 68초, $0.34 (입력 시스템 프롬프트 약 22.8k 토큰 — 규칙 문서 2개 전문 포함, 출력 7.7k 중 thinking 5.4k)
+  - 제목 후보 4개 모두 33~35자. 1번(임시) `반려견 싸움 말리다 손톱 잃은 이효리, 결승서 눈물 흘린 이유?` [T2]
+  - 본문 765자(목표 1,000~1,400 미달), 67줄, 최대 줄 19자, 이미지 자리 13, 전개 12블록, 따옴표 줄 19%
+  - 따옴표 발언 7개 모두 원문에 그대로 있음. 날짜(25일)·임윤아·티슈·우승자·JTBC 다큐 등 사실도 원문에 있음
+  - 문제: ① 원문이 2건(기사 798자 + 블로그 1,500자)뿐이라 기사 문장 순서를 거의 그대로 따라감 — "원문 순서대로 바꿔 쓰지 않는다" 규칙 위반에 가까움 ② 재료가 적어 길이 미달 ③ LLM이 이미지 메모를 `[이미지: …]` 형식으로 써 와 이중 표기 → 조립 시 껍데기 제거로 수정
 
 ---
 

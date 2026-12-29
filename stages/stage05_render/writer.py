@@ -1,0 +1,237 @@
+# -*- coding: utf-8 -*-
+"""Stage 05 writer — 재료(material) 1개 → 포스트 초안 1편 (③ Writer, claude -p 1회).
+
+설계: docs/DESIGN.md §5 Stage 5 · 제목 docs/TITLE_RULES.md · 본문 docs/BODY_RULES.md
+
+- 시스템 프롬프트: 고정 지시 + TITLE_RULES.md·BODY_RULES.md 전문 (파일에서 읽음 → 규칙 문서가 곧 프롬프트)
+- user 메시지: 재료 JSON (이슈 정보·원문 발췌·따옴표 발언·key_facts)
+- LLM 출력(스키마 강제) → 코드가 블록 순서대로 조립 → 미리보기 .md 렌더
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Any, Callable
+
+PROMPT_VERSION = "writer-v1"
+ROOT = Path(__file__).resolve().parents[2]
+RULE_FILES = ("docs/TITLE_RULES.md", "docs/BODY_RULES.md")
+TITLE_TYPES = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8"]
+
+BASE_INSTRUCTIONS = """너는 네이버 연예 블로그 글을 쓰는 작가다. 입력은 이슈 1개의 재료(이슈 정보, 원문 발췌, 원문의 따옴표 발언, 핵심 사실)다.
+이 재료로 블로그 포스트 1편의 제목 후보와 본문을 쓴다. 아래 <제목 규칙>과 <본문 규칙> 문서를 그대로 따른다.
+
+반드시 지킬 것 (규칙 문서보다 우선)
+1. 재료에 없는 사실은 쓰지 않는다. 날짜·방송사·프로그램·숫자는 원문 발췌에 있는 그대로 쓴다.
+2. 큰따옴표 안 발언은 재료의 '따옴표 발언' 또는 원문 발췌에 있는 문장만 쓴다. 바꾸거나 지어내지 않는다. 줄이 길면 여러 줄로 나눠도 된다.
+3. 원문 문장을 순서대로 바꿔 쓰지 않는다. 사실을 장면 순서로 다시 구성해 내 글로 쓴다.
+4. 한쪽 주장은 "~라고 주장했습니다" / "~라고 밝혔습니다"로 쓰고, 누가 옳은지 판단하지 않는다.
+5. 인물을 비난하거나 추측하지 않는다. 1인칭 한마디는 글쓴이의 가벼운 반응만 쓴다.
+6. 이미지는 넣지 않는다. 대신 각 전개 블록에 필요한 장면/사진 설명(image_note)만 쓴다.
+7. 인사말, 블로그 소개, 공감·댓글·구독 부탁을 쓰지 않는다. 출처 줄은 코드가 붙이므로 쓰지 않는다.
+
+출력 필드
+- title_candidates: 정확히 4개. 제목 규칙 §4 표의 1순위·2순위 타입 1개씩, T2 1개(조건이 안 되면 다른 타입), 자유 1개. tone이 heavy이면 4개 모두 T8.
+  - type: T1~T8, hidden_answer: T2일 때 제목이 숨긴 답(본문에 있는 사실), 아니면 빈 문자열
+- label: 머리 인용구 1줄 (본문 규칙 §2-②의 틀)
+- main_image_note: 대표 이미지 자리 설명
+- intro_lines: 도입 1문단. 한 줄 12~20자로 끊은 줄 목록
+- sections: 전개 블록 8~12개. 각 블록 = image_note 1개 + lines(한 줄 12~20자, 3~5줄)
+- outro_lines: 마무리 2~3문장을 줄로 끊은 목록
+- tags: 2~5개, 인물명·프로그램명 포함, # 없이"""
+
+LINES = {"type": "array", "items": {"type": "string"}}
+WRITER_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "title_candidates": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "text": {"type": "string"},
+                    "type": {"type": "string", "enum": TITLE_TYPES},
+                    "hidden_answer": {"type": "string"},
+                },
+                "required": ["text", "type", "hidden_answer"],
+                "additionalProperties": False,
+            },
+        },
+        "label": {"type": "string"},
+        "main_image_note": {"type": "string"},
+        "intro_lines": LINES,
+        "sections": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"image_note": {"type": "string"}, "lines": LINES},
+                "required": ["image_note", "lines"],
+                "additionalProperties": False,
+            },
+        },
+        "outro_lines": LINES,
+        "tags": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["title_candidates", "label", "main_image_note", "intro_lines", "sections", "outro_lines", "tags"],
+    "additionalProperties": False,
+}
+
+
+# ---------------------------------------------------------------------------
+# 프롬프트
+# ---------------------------------------------------------------------------
+
+
+def build_system_prompt(root: Path = ROOT) -> str:
+    parts = [BASE_INSTRUCTIONS]
+    for rel, tag in zip(RULE_FILES, ("제목 규칙", "본문 규칙")):
+        text = (root / rel).read_text(encoding="utf-8")
+        parts.append(f"<{tag}>\n{text}\n</{tag}>")
+    return "\n\n".join(parts)
+
+
+def build_user_message(material: dict[str, Any], post_date: str) -> str:
+    payload = {
+        "포스트 작성일": post_date,
+        "이슈": {k: material.get(k) for k in ("title", "summary", "key_points", "status", "tone", "event_type",
+                                              "headline_people", "people", "groups", "works", "time_range")},
+        "핵심 사실": material.get("key_facts") or [],
+        "따옴표 발언": [q["text"] for q in material.get("quotes") or []],
+        "원문 발췌": [
+            {"번호": e["n"], "종류": "뉴스" if e["type"] == "news" else "블로그", "출처": e["source"],
+             "제목": e["title"], "시각": e["published_at"], "본문": e["text"]}
+            for e in material.get("excerpts") or []
+        ],
+    }
+    return "아래 재료로 포스트 1편을 써라.\n\n" + json.dumps(payload, ensure_ascii=False, indent=1)
+
+
+# ---------------------------------------------------------------------------
+# 조립
+# ---------------------------------------------------------------------------
+
+
+def _clean_note(note: Any) -> str:
+    """LLM이 '[이미지: …]' 형식까지 써 오는 경우 껍데기를 벗긴다."""
+    text = " ".join(str(note or "").split())
+    while True:
+        m = re.fullmatch(r"\[\s*이미지\s*:\s*(.*)\]", text)
+        if not m:
+            return text
+        text = m.group(1).strip()
+
+
+def _clean_lines(lines: Any) -> list[str]:
+    return [" ".join(str(x).split()) for x in (lines or []) if isinstance(x, str) and x.strip()]
+
+
+def assemble_draft(data: dict[str, Any], material: dict[str, Any], *, date: str, model: str | None) -> dict[str, Any]:
+    """LLM 출력 → 블록 목록 (대표 이미지 → 인용구 → 도입 → [이미지+문단]×N → 마무리 → 출처 → 태그)."""
+    candidates = [
+        {"text": " ".join(str(c.get("text", "")).split()), "type": c.get("type"), "hidden_answer": c.get("hidden_answer") or "",
+         "score": None, "rejected": None}
+        for c in (data.get("title_candidates") or []) if isinstance(c, dict) and str(c.get("text", "")).strip()
+    ]
+    label = " ".join(str(data.get("label") or "").split())
+    blocks: list[dict[str, Any]] = [{"type": "image_slot", "note": _clean_note(data.get("main_image_note")) or "대표 이미지", "main": True}]
+    if label:
+        blocks.append({"type": "quote", "text": label})
+    intro = _clean_lines(data.get("intro_lines"))
+    if intro:
+        blocks.append({"type": "paragraph", "role": "intro", "lines": intro})
+    for sec in data.get("sections") or []:
+        if not isinstance(sec, dict):
+            continue
+        blocks.append({"type": "image_slot", "note": _clean_note(sec.get("image_note"))})
+        lines = _clean_lines(sec.get("lines"))
+        if lines:
+            blocks.append({"type": "paragraph", "role": "body", "lines": lines})
+    outro = _clean_lines(data.get("outro_lines"))
+    if outro:
+        blocks.append({"type": "paragraph", "role": "outro", "lines": outro})
+    refs = material.get("references") or {}
+    items = [{"text": f"{r['source']} 기사", "url": r.get("url")} for r in refs.get("news") or []] + \
+            [{"text": f"{r['source']} 글", "url": r.get("url")} for r in refs.get("blogs") or []]
+    if items:
+        blocks.append({"type": "sources", "items": items})
+    tags = [t.strip().lstrip("#").replace(" ", "") for t in (data.get("tags") or []) if isinstance(t, str) and t.strip()]
+    return {
+        "date": date,
+        "issue_id": material.get("issue_id"),
+        "post_order": material.get("post_order"),
+        "title": candidates[0]["text"] if candidates else "",
+        "title_status": "unchecked",  # Step 3 title_check 전: 1번 후보를 임시 제목으로
+        "title_candidates": candidates,
+        "label": label,
+        "blocks": blocks,
+        "tags": tags[:5],
+        "model": model,
+        "prompt_version": PROMPT_VERSION,
+    }
+
+
+def body_stats(draft: dict[str, Any]) -> dict[str, Any]:
+    lines = [ln for b in draft["blocks"] if b["type"] == "paragraph" for ln in b["lines"]]
+    chars = sum(len(ln.replace(" ", "")) for ln in lines)
+    quote_lines = sum(1 for ln in lines if any(q in ln for q in ('"', "“", "”")))
+    return {
+        "chars_no_space": chars,
+        "lines": len(lines),
+        "max_line": max((len(ln) for ln in lines), default=0),
+        "image_slots": sum(1 for b in draft["blocks"] if b["type"] == "image_slot"),
+        "sections": sum(1 for b in draft["blocks"] if b["type"] == "paragraph" and b.get("role") == "body"),
+        "quote_line_ratio": round(quote_lines / len(lines), 2) if lines else 0.0,
+        "tags": len(draft.get("tags") or []),
+    }
+
+
+def render_markdown(draft: dict[str, Any]) -> str:
+    out = [f"# {draft['title']}", ""]
+    out.append(f"> 초안 · {draft['date']} · {draft['issue_id']} · 모델 {draft.get('model')} · 제목 검사 전(임시 제목 = 1번 후보)")
+    st = draft.get("stats") or body_stats(draft)
+    out.append(f"> 글자 {st['chars_no_space']}자(공백 제외) · 줄 {st['lines']} · 최대 줄 {st['max_line']}자 · "
+               f"이미지 자리 {st['image_slots']} · 전개 {st['sections']}블록 · 따옴표 줄 {int(st['quote_line_ratio'] * 100)}%")
+    out += ["", "**제목 후보**", ""]
+    for k, c in enumerate(draft["title_candidates"], start=1):
+        extra = f" — 숨긴 답: {c['hidden_answer']}" if c.get("hidden_answer") else ""
+        out.append(f"{k}. [{c['type']}] {c['text']} ({len(c['text'])}자){extra}")
+    out += ["", "---", ""]
+    for b in draft["blocks"]:
+        if b["type"] == "image_slot":
+            out.append(f"[이미지: {b['note']}]" + (" ← 대표" if b.get("main") else ""))
+        elif b["type"] == "quote":
+            out.append(f"> {b['text']}")
+        elif b["type"] == "paragraph":
+            out.append("  \n".join(b["lines"]))
+        elif b["type"] == "sources":
+            out.append("참고: " + ", ".join(f"[{i['text']}]({i['url']})" for i in b["items"]))
+        out.append("")
+    out.append(" ".join(f"#{t}" for t in draft.get("tags") or []))
+    return "\n".join(out).rstrip() + "\n"
+
+
+# ---------------------------------------------------------------------------
+# 호출
+# ---------------------------------------------------------------------------
+
+
+def write_post(
+    material: dict[str, Any],
+    call_fn: Callable[..., Any],
+    *,
+    model: str,
+    effort: str | None,
+    date: str,
+    system_prompt: str | None = None,
+) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    """재료 1개 → (초안 또는 None, 호출 정보). 실패해도 예외 없이 None."""
+    user = build_user_message(material, date)
+    res = call_fn(system=system_prompt or build_system_prompt(), user=user, schema=WRITER_SCHEMA, model=model, effort=effort)
+    info = {"ok": bool(res.ok and isinstance(res.data, dict)), "error": res.error, "cost_usd": res.cost_usd or 0.0,
+            "duration_ms": res.duration_ms or 0, "usage": res.usage or {}, "user": user, "response": res.data}
+    if not info["ok"]:
+        return None, info
+    draft = assemble_draft(res.data, material, date=date, model=model)
+    draft["stats"] = body_stats(draft)
+    return draft, info
