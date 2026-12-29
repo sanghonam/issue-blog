@@ -12,13 +12,19 @@ venv/
 # 발행 계정 목록(블로그 아이디·브라우저 프로필) — 예시는 publish_accounts.example.yaml
 publish_accounts.yaml
 
-# 수집 결과·캐시 (재생성 가능)
+# 실행 결과·캐시·로그 (다른 PC로 옮길 필요 없음, 실행하면 다시 생김)
 out/
+out_*/
 data/
+*.log
+*.lock
+*.tmp
 
 # OS·에디터
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/
-out_cmp/
+
+# Claude Code 개인 설정 (이 PC 전용 권한 등)
+.claude/settings.local.json
