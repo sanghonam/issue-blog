@@ -83,6 +83,20 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--from", dest="start", default=None, choices=["images", "publish"], help="이 단계부터 (앞 단계 결과가 있을 때)")
     args = p.parse_args(argv)
 
+    # 겹침 방지: 앞 회차가 아직 돌면 이번 회차는 건너뜀 (2시간 넘은 잠금은 죽은 것으로 보고 무시)
+    lock = ROOT / "data" / "run_once.lock"
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    if lock.is_file() and time.time() - lock.stat().st_mtime < 7200:
+        print(f"[run_once] 앞 회차가 아직 도는 중이라 건너뜀 ({lock.read_text(encoding='utf-8').strip()})")
+        return 3
+    lock.write_text(datetime.now(KST).isoformat(timespec="seconds"), encoding="utf-8")
+    try:
+        return _main(args)
+    finally:
+        lock.unlink(missing_ok=True)
+
+
+def _main(args: argparse.Namespace) -> int:
     config = load_config()
     try:
         pub = publish_settings(config.settings.get("publish"))

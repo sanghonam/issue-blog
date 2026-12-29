@@ -87,11 +87,19 @@ def main(argv: list[str] | None = None) -> int:
 
     p = argparse.ArgumentParser(prog="stage07_schedule", description="그날 실행 시각 보기")
     p.add_argument("--date", default="today")
+    p.add_argument("--json", action="store_true", help="계획 작업용: [{slot, window, at(+09:00)}] 시각 순, 이미 지난 시각은 past=true")
     args = p.parse_args(argv)
     cfg = settings(load_config().settings.get("publish"))
     day = date.fromisoformat(resolve_date(args.date).iso_date)
+    runs = plan_runs(day, cfg)
+    if args.json:
+        import json
+        now = datetime.now()
+        print(json.dumps([{"slot": k, "window": r["window"], "at": r["at"].strftime("%Y-%m-%dT%H:%M:00+09:00"),
+                           "past": r["at"] <= now} for k, r in enumerate(runs, 1)], ensure_ascii=False))
+        return 0
     print(f"발행 방식: {cfg['mode']} · 한 번에 {cfg['posts_per_run']}편")
-    for r in plan_runs(day, cfg):
+    for r in runs:
         print(f"  {r['window']} {r['at']:%H:%M}")
     return 0
 
