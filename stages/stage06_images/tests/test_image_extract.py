@@ -25,9 +25,10 @@ ISSUE = {"id": "i04", "title": "이효리, '저스트 메이크업2'서 손톱 �
 def test_issue_queries_by_round():
     assert se.program_label(ISSUE) == "저스트 메이크업2"
     r1 = se.issue_queries(ISSUE, 1)
-    assert [q["q"] for q in r1] == ["이효리 저스트 메이크업2", "이효리 저스트 메이크업2 과거 손가락",
+    assert [q["q"] for q in r1] == ["이효리 저스트 메이크업2", "site:youtube.com 이효리 저스트 메이크업2",
+                                    "site:instagram.com 이효리 저스트 메이크업2", "이효리 저스트 메이크업2 과거 손가락",
                                     "이효리 저스트 메이크업2 방송 눈물"]
-    assert r1[2]["note"] == "방송에서 눈물을 보임"
+    assert r1[4]["note"] == "방송에서 눈물을 보임"
     r2 = [q["q"] for q in se.issue_queries(ISSUE, 2)]
     assert r2[0] == "이효리 저스트 메이크업2 그레이스안" and len(r2) >= 2
     assert "이효리 저스트 메이크업2 방송 장면" in [q["q"] for q in se.issue_queries(ISSUE, 3)]
@@ -75,6 +76,6 @@ def test_rounds_until_target(tmp_path):
     doc = json.loads((out / "images" / "i04_photos.json").read_text(encoding="utf-8"))
     # 1회차 3장 → 목표 5장 미달 → 2회차(출처 페이지 수 늘림)에서 채우고 멈춤
     assert [r["round"] for r in doc["rounds"]] == [1, 2] and calls == [se.PER_QUERY, 8]
-    assert doc["rounds"][0]["passed"] == 3 and doc["passed"] >= 5 and doc["warning"] is None
-    assert doc["candidates"][1]["note"] == "이효리가 과거 손가락 사고 고백"
+    assert doc["rounds"][0]["passed"] < 5 <= doc["passed"] and doc["warning"] is None
+    assert next(c["note"] for c in doc["candidates"] if "과거 손가락" in c["query"]) == "이효리가 과거 손가락 사고 고백"
     assert (out / "images" / "i04_passed.jpg").is_file()

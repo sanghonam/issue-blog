@@ -88,7 +88,10 @@ for (const item of plan.queries) {
         });
         rec.title = (found.title || rec.title).slice(0, 120);
         const list = [];
-        if (found.og) list.push({ src: found.og, width: null, height: null, caption: found.ogCaption });
+        // 유튜브 og:image는 작은 썸네일(hqdefault 480px) → 큰 썸네일(maxresdefault 1280px)을 먼저 시도
+        const yt = found.og.match(/^(https:\/\/i\.ytimg\.com\/vi\/[^/]+\/)(hq|sd|mq)default\.jpg/);
+        if (yt) list.push({ src: `${yt[1]}maxresdefault.jpg`, width: null, height: null, caption: found.title || "" });
+        if (found.og) list.push({ src: found.og, width: null, height: null, caption: found.ogCaption || (yt ? found.title || "" : "") });
         list.push(...found.imgs);
         for (const im of list) {
           if (rec.images.length >= (plan.per_page || 3)) break;

@@ -30,6 +30,7 @@ from stages.stage06_images.store import ImageStore, norm_name  # noqa: E402
 
 SCRIPT = ROOT / "ego" / "google_images.mjs"
 MAX_QUERIES = 7
+SITE_QUERIES = ("youtube.com", "instagram.com")  # 1회차에 site: 검색 추가
 PER_QUERY = 4  # 쿼리당 출처 페이지 수
 PAGE_CANDIDATES = 8  # 페이지에서 받아 올 사진 수 (이 중 구글 썸네일과 닮은 1장만 남김)
 MATCH_MAX = 12
@@ -106,6 +107,9 @@ def issue_queries(issue: dict[str, Any], round_no: int) -> list[dict[str, Any]]:
     qs: list[dict[str, Any]] = []
     if round_no == 1:
         qs.append({"slot": 0, "q": base, "note": f"{person}이(가) 잘 보이는 '{prog}' 장면"})
+        # 사이트를 좁힌 검색 (사용자 결정 2026-12-29: 인스타·유튜브. 네이버 연예 뉴스·쿠팡 뉴스룸은 쓰지 않음)
+        for site in SITE_QUERIES:
+            qs.append({"slot": f"site:{site}", "q": f"site:{site} {base}", "note": f"{person}이(가) 나온 '{prog}' 장면"})
         for k, kp in enumerate(issue.get("key_points") or [], start=1):
             w = words(kp)
             if w:
