@@ -26,7 +26,7 @@ if str(ROOT) not in sys.path:
 
 from stages.stage06_images.store import Accounts, ImageStore, load_accounts, norm_name  # noqa: E402
 
-PROMPT_VERSION = "image-review-v5"
+PROMPT_VERSION = "image-review-v6"
 KINDS = ["방송화면", "현장사진", "포스터", "화보", "셀카", "카드뉴스", "콜라주", "기타"]
 SCENE = ["맞음", "일부", "아님", "판단불가"]
 REJECT_KINDS = {"카드뉴스", "콜라주", "포스터"}
@@ -187,21 +187,26 @@ def decide(person: tuple[str, str], scene: dict[str, Any], slot: Any) -> tuple[s
 WORKERS = 4  # 모델 동시 호출 수
 
 
-WM_SYSTEM = """너는 사진 워터마크 검사자다. 사진 위에 반투명하게 겹쳐 찍힌 글자나 로고가 있는지만 본다.
-화면 구석의 작은 방송사 로고(예: 오른쪽 위 'coupang play'), 아래쪽 자막은 워터마크가 아니다.
-사진 가운데나 인물 몸·배경 위에 흐릿하게(반투명, 연한 색, 비스듬히) 겹쳐 있는 언론사·사이트 이름이나 로고가 있으면 워터마크다. 아주 흐려도 찾는다.
-found: 있음/없음, where: 위치, text: 읽히는 글자(못 읽으면 빈 문자열)"""
+WM_SYSTEM = """너는 사진 재가공 검사자다. 원본 방송 화면·사진이 아니라 누군가 손을 댄 흔적 두 가지만 본다.
+1) found(워터마크): 사진 가운데나 인물 몸·배경 위에 흐릿하게(반투명, 연한 색, 비스듬히) 겹쳐 찍힌 언론사·사이트 이름이나 로고. 아주 흐려도 찾는다.
+   화면 구석의 작은 방송사 로고(예: 오른쪽 위 'coupang play')는 워터마크가 아니다.
+2) overlay(썸네일 문구): 올린 사람(유튜버·인스타 계정·매체 SNS)이 직접 얹은 제목 글씨.
+   - 썸네일 문구: 요약·낚시성 문장("~한 이유", "~의 정체", "~가 꺼낸 속마음"), 아주 크고 굵은 글씨, 노랑·흰색 강조,
+     화면 밖 검은 여백이나 위·아래 띠에 따로 붙거나 화면의 큰 부분을 덮음. 크기가 1/5 정도여도 이런 문구면 있음.
+   - 방송 자막은 아니다: 출연자가 한 말·상황 설명을 영상 화면 안 아래쪽에 작게, 프로그램 글꼴로 넣은 것.
+found/overlay: 있음/없음, where: 위치, text: 읽히는 글자(못 읽으면 빈 문자열)"""
 WM_SCHEMA: dict[str, Any] = {
     "type": "object",
-    "properties": {"found": {"type": "string", "enum": ["있음", "없음"]}, "where": {"type": "string"}, "text": {"type": "string"}},
-    "required": ["found", "where", "text"],
+    "properties": {"found": {"type": "string", "enum": ["있음", "없음"]}, "overlay": {"type": "string", "enum": ["있음", "없음"]},
+                   "where": {"type": "string"}, "text": {"type": "string"}},
+    "required": ["found", "overlay", "where", "text"],
     "additionalProperties": False,
 }
 
 
 def watermark_check(candidate: dict[str, Any], call_fn: Callable[..., Any], model: str) -> dict[str, Any]:
     """다른 매체 워터마크 전용 검사 (I-5b)."""
-    res = call_fn(system=WM_SYSTEM, user="이 사진에 워터마크가 있는가?", schema=WM_SCHEMA, model=model, effort="low",
+    res = call_fn(system=WM_SYSTEM, user="이 사진에 워터마크나 썸네일 문구가 있는가?", schema=WM_SCHEMA, model=model, effort="low",
                   images=[candidate["file"]])
     if not res.ok or not isinstance(res.data, dict):
         return {"ok": False, "error": res.error, "cost_usd": res.cost_usd or 0.0}
@@ -311,7 +316,7 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
         else:
             rv["reasons"].append(f"기준 사진과 비교 판단불가: {r.get('reason')}")
         rv["pass"] = rv["grade"] == "P"
-    # 3차: 통과 사진만 워터마크 전용 검사 (1차 판정에 섞어 물으면 흐린 워터마크를 놓쳤다, 2026-12-29)
+    # 3차: 통과 사진만 재가공 전용 검사(워터마크·썸네일 문구) (1차 판정에 섞어 물으면 흐린 워터마크를 놓쳤다, 2026-12-29)
     def wm_for(c: dict[str, Any]) -> dict[str, Any]:
         key = f"wm|{model}|{PROMPT_VERSION}|{c.get('sha256') or c['file']}"
         if cache is not None and key in cache:
@@ -324,10 +329,13 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
     for c, r in zip(passed, _parallel(wm_for, passed, workers)):
         rv = c["review"]
         cost += r.get("cost_usd") or 0.0
-        rv["watermark_check"] = {k: r.get(k) for k in ("found", "where", "text", "error")}
+        rv["watermark_check"] = {k: r.get(k) for k in ("found", "overlay", "where", "text", "error")}
         if r.get("ok") and r.get("found") == "있음":
             rv["grade"] = "F"
             rv["reasons"].append(f"다른 매체 워터마크가 사진 위에 겹쳐 있어 쓰지 않음: {r.get('where')}")
+        if r.get("ok") and r.get("overlay") == "있음":  # 사용자 결정 2026-12-29: 재가공 이미지는 쓰지 않음
+            rv["grade"] = "F"
+            rv["reasons"].append(f"올린 사람이 얹은 썸네일 문구가 있는 재가공 이미지라 쓰지 않음: {r.get('text')}")
         rv["pass"] = rv["grade"] == "P"
     return out, cost
 

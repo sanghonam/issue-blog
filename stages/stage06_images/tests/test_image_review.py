@@ -164,3 +164,24 @@ def test_watermark_check_rejects_passed_photo(tmp_path):
 
     out, _ = rv.review_candidates([cand], {}, {"people": ["이효리"], "title": "t"}, {}, fake, "m")
     assert out[0]["review"]["grade"] == "F" and out[0]["review"]["watermark_check"]["found"] == "있음"
+
+
+def test_thumbnail_caption_overlay_rejected(tmp_path):
+    """올린 사람이 얹은 썸네일 문구가 있으면 탈락 (방송 자막은 괜찮음)."""
+    f = tmp_path / "a.jpg"
+    from PIL import Image
+    Image.new("RGB", (800, 500), "gray").save(f)
+    cand = {"n": 1, "file": str(f), "slot": 1, "query": "q", "caption": "이효리 눈물", "width": 800, "height": 500, "origin": "article"}
+
+    def fake(overlay):
+        def fn(system, user, schema, model, effort, images=None, **kw):
+            if "overlay" in schema["properties"]:
+                data = {"found": "없음", "overlay": overlay, "where": "아래", "text": "이효리가 눈물 쏟은 이유"}
+            else:
+                data = {"kind": "방송화면", "people": 1, "scene_match": "맞음", "visible_text": "", "watermark": "구석로고", "desc": "d"}
+            return LlmResult(ok=True, data=data, text="", model=model, usage={}, cost_usd=0.0, duration_ms=1, error=None, raw={})
+        return fn
+
+    issue = {"people": ["이효리"], "title": "t"}
+    assert rv.review_candidates([dict(cand)], {}, issue, {}, fake("있음"), "m")[0][0]["review"]["grade"] == "F"
+    assert rv.review_candidates([dict(cand)], {}, issue, {}, fake("없음"), "m")[0][0]["review"]["grade"] == "P"
