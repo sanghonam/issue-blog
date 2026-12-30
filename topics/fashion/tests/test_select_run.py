@@ -46,7 +46,10 @@ def fake_llm(system, user, schema, **kw):
     if "블로그 글 여러 개" in system:
         n = user.count("[B")
         won = "장원영" in user
-        claims = [{"blog": f"B{k}", "about": True, "scene": "공항", "same_scene": True, "scene_date": "2026-12-29",
+        # 블로그 아이디로 답하는 경우(실제 Haiku가 그렇게 답함)도 섞는다
+        ids = [x.split(", ")[0] for x in user.split("[B")[1:]]
+        ids = [x.split("(")[1] for x in ids]
+        claims = [{"blog": f"B{k}" if k % 2 else ids[k - 1], "about": True, "scene": "공항", "same_scene": True, "scene_date": "2026-12-29",
                    "similar": False, "brand": "미우미우" if won else "", "brand_en": "MIU MIU" if won else "",
                    "product": "울 롱코트" if won else "", "price": "4,100,000원" if won else ""} for k in range(1, n + 1)]
         return SimpleNamespace(ok=True, data={"scene_used": "공항 출국", "claims": claims}, cost_usd=0.002)
@@ -102,6 +105,8 @@ def test_shop_missing_uses_blog_price(tmp_path):
     r.run()
     p = json.loads((tmp_path / "o" / "picks.json").read_text(encoding="utf-8"))["정보형"][0]["price"]
     assert p["source"] == "blog" and p["won"] == 4100000 and "12월 30일 블로그 글 기준" in p["text"]
+    c = json.loads((tmp_path / "o" / "candidates.json").read_text(encoding="utf-8"))
+    assert all(cl["posted"] == "2026-12-30" for x in c for cl in x["claims"])
 
 
 def test_post_text_and_window():
@@ -112,3 +117,15 @@ def test_post_text_and_window():
     rows = [{"added_at": datetime(2026, 12, 28, 1, tzinfo=R.KST).isoformat()},
             {"added_at": datetime(2026, 12, 27, 1, tzinfo=R.KST).isoformat()}, {"added_at": None}]
     assert len(R.in_window(rows, end, 48)) == 1
+
+
+def test_drop_reason():
+    assert R.drop_reason({"scene_blogs": 1, "scene_date": "2026-12-29"}, 2) == "장면 일치 블로그 부족"
+    assert R.drop_reason({"scene_blogs": 3, "scene_date": None}, 2) == "장면 날짜 모름"
+    assert R.drop_reason({"scene_blogs": 3, "scene_date": "2026-11-01"}, 2) == "장면 날짜 오래됨"
+
+
+def test_brand_product():
+    assert R.brand_product("휠라", "휠라 에어플로우 다운") == "휠라 에어플로우 다운"
+    assert R.brand_product("얀얀 (YANYAN)", "얀얀 LAZA 재킷") == "얀얀 LAZA 재킷"
+    assert R.brand_product("로에베", "나파 재킷") == "로에베 나파 재킷"

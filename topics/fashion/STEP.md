@@ -28,8 +28,9 @@
 - **커밋**: `feat(fashion): Step 2 글감 고르기 실행기`
 
 ### Step 3. 하루치 실행·보고
-- **파일**: `topics/fashion/README.md`(F1~F3 절 추가), 이 `STEP.md`
+- **파일**: `topics/fashion/README.md`(F1~F3 절 추가), 이 `STEP.md`, 실행하며 고친 `select/run.py`·`select/browser.py`·`tests/test_select_run.py`
 - **검증**: `python topics/fashion/select/run.py --date <오늘>`
 - **완료 조건**:
-  - [ ] 하루치 결과: 정보형·장면형 글감 수, 걸린 시간·비용
+  - [x] 하루치 결과: 정보형·장면형 글감 수, 걸린 시간·비용 (2026-12-30: 정보형 6·장면형 5 / 고친 뒤 5·4, 9분 $0.11 — README §6)
+  - [x] 돌리며 고친 것: 블로그 API Referer(403), LLM이 블로그 아이디로 답할 때 발행일 붙이기, 탈락 사유 순서, 사용자에게 넘어간 브라우저 공간은 되찾지 않기
 - **커밋**: `docs(fashion): Step 3 하루치 글감 고르기 결과`

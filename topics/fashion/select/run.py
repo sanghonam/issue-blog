@@ -148,7 +148,10 @@ class Runner:
     def get(self, url: str, cache_path: Path) -> str | None:
         """같은 주소는 한 번만 받는다 (후보 여러 개가 같은 글을 볼 때)."""
         if url not in self._pages:
-            r = self.http.get_text(url, headers={"Referer": "https://m.naver.com/"}, cache_path=cache_path)
+            # 네이버 블로그 API는 그 블로그 주소를 Referer로 줘야 받는다 (m.naver.com이면 403)
+            m = re.search(r"m\.blog\.naver\.com/(?:api/blogs/)?([\w-]+)", url)
+            ref = f"https://m.blog.naver.com/{m.group(1)}" if m else "https://m.blog.naver.com/"
+            r = self.http.get_text(url, headers={"Referer": ref}, cache_path=cache_path)
             self._pages[url] = r.text if getattr(r, "ok", False) and r.text else None
         return self._pages[url]
 
@@ -222,11 +225,13 @@ class Runner:
             d = (self.llm("F2-1 맞춰 보기(LLM)", P.CHECK_SYS, user, P.CHECK_SCHEMA) if got else None) or {"claims": []}
             names = {f"B{k}": bid for k, (bid, _, _) in enumerate(got, 1)}
             posted = {f"B{k}": p for k, (_, _, p) in enumerate(got, 1)}
+            by_blog = {bid: p for bid, _, p in got}
             for cl in d.get("claims") or []:
                 lab = cl.get("blog") or ""
                 b = re.match(r"\s*(B\d+)", lab)
-                cl["posted"] = posted.get(b.group(1)) if b else None
                 cl["blog"] = M.claim_blog(lab, names)
+                # LLM이 'B3' 대신 블로그 아이디로 답할 때도 발행일을 붙인다
+                cl["posted"] = (posted.get(b.group(1)) if b else None) or by_blog.get(cl["blog"])
             return d
 
         for c, d in zip(cands, self.pmap(check, cands)):
@@ -300,9 +305,7 @@ class Runner:
             if self.browser:
                 self.browser.finish()
         picks = self.f3(cands)
-        dropped = Counter("장면 날짜 오래됨" if c["m1"]["scene_blogs"] >= int(self.s["need_scene"]) and not c["m1"]["scene_fresh"]
-                          else "장면 날짜 모름" if c["m1"]["scene_blogs"] >= int(self.s["need_scene"]) and not c["m1"]["scene_date"]
-                          else "장면 일치 블로그 부족" for c in cands if not c.get("type"))
+        dropped = Counter(drop_reason(c["m1"], int(self.s["need_scene"])) for c in cands if not c.get("type"))
         info = [c for c in cands if c.get("type") == "정보형"]
         report = {
             "date": self.date_iso, "ran_at": self.now.isoformat(timespec="seconds"), "total_sec": round(time.time() - t_all, 1),
@@ -324,6 +327,18 @@ class Runner:
         return report
 
 
+def brand_product(brand: str | None, product: str | None) -> str:
+    """제품명이 이미 브랜드로 시작하면 브랜드를 한 번만 ('휠라 휠라 …' 막기)."""
+    b, p = (brand or "").strip(), (product or "").strip()
+    return p if b and p.lower().startswith(re.sub(r"\s*\(.*", "", b).lower()) else f"{b} {p}".strip()
+
+
+def drop_reason(m1: dict[str, Any], need_scene: int) -> str:
+    if m1["scene_blogs"] < need_scene:
+        return "장면 일치 블로그 부족"
+    return "장면 날짜 모름" if not m1["scene_date"] else "장면 날짜 오래됨"
+
+
 def to_markdown(picks: dict[str, list[dict[str, Any]]], rep: dict[str, Any]) -> str:
     out = [f"# 스타 패션 글감 — {rep['date']}", "",
            f"- 목록 글 {rep['posts']}개 → 묶음 {rep['groups']}개 → 후보 {rep['candidates']}개 → **정보형 {rep['picks']['정보형']} · 장면형 {rep['picks']['장면형']}**",
@@ -331,7 +346,7 @@ def to_markdown(picks: dict[str, list[dict[str, Any]]], rep: dict[str, Any]) -> 
            "## 정보형", "", "| 점수 | 인물 | 아이템 | 장면(날짜) | 브랜드·제품 (블로그 수) | 가격 |", "|---|---|---|---|---|---|"]
     for p in picks["정보형"]:
         out.append(f"| {p['score']} | {p['person']} | {p['item']} | {p['scene'][:24]} ({p['scene_date']}) | "
-                   f"{p['brand']} {p['product'] or ''} ({p['brand_support']}) | {(p.get('price') or {}).get('text') or '–'} |")
+                   f"{brand_product(p['brand'], p['product'])} ({p['brand_support']}) | {(p.get('price') or {}).get('text') or '–'} |")
     out += ["", "## 장면형", "", "| 점수 | 인물 | 아이템 | 장면(날짜) | 같은 장면 블로그 |", "|---|---|---|---|---|"]
     for p in picks["장면형"]:
         out.append(f"| {p['score']} | {p['person']} | {p['item']} | {p['scene'][:30]} ({p['scene_date']}) | {p['scene_blogs']} |")

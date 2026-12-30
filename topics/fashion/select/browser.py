@@ -4,6 +4,7 @@
 네이버 검색은 일반 HTTP 요청을 막아서(403·418) 사용자의 ego lite 브라우저로 한 쪽씩 천천히 연다(쪽마다 2~3초).
 화면 글자와 블로그 글 링크만 가져온다. 사진은 받지 않는다.
 알림 허용 창이 뜨면 작업 공간이 사용자에게 넘어가므로, 열기 전에 알림·위치 권한을 '거부'로 두고 그래도 뜨면 멈춘다.
+사용자에게 넘어간 공간은 되찾지 않는다(사용자가 창을 닫고 다시 실행).
 """
 from __future__ import annotations
 
@@ -23,8 +24,9 @@ const OUT = __OUT__;
 const entry = (await listTaskSpaces()).find((s) => s.name === __SPACE__);
 const task = !entry ? await createTaskSpace(__SPACE__)
   : entry.ownership === "user" ? await claimTaskSpace(__SPACE__)
-  : entry.ownership === "agentDelegatedToUser" ? await takeOverTaskSpace(__SPACE__)
+  : entry.ownership === "agentDelegatedToUser" ? null
   : await useTaskSpace(__SPACE__);
+if (!task) { console.log("user has control: stop"); await fs.writeFile(OUT, JSON.stringify([{ id: "_", ok: false, error: "permission prompt: user now controls the space" }]), "utf8"); process.exit(0); }
 const page = task.page("p1");
 const results = [];
 const { targetInfo } = await page.cdp("Target.getTargetInfo");
