@@ -128,7 +128,7 @@ def _thumb(path: str, side: int = 560) -> str:
 
 def _mark(line: str, d: dict[str, Any]) -> str:
     s = html.escape(line)
-    for h in d.get("highlights") or []:
+    for h in d.get("_hl") or d.get("highlights") or []:
         s = s.replace(html.escape(h), f'<mark>{html.escape(h)}</mark>')
     for b in d.get("bolds") or []:
         s = s.replace(html.escape(b), f"<b>{html.escape(b)}</b>")
@@ -170,7 +170,7 @@ mark{background:#fff8b2}.tags{color:#0a6ebd;font-size:13px;margin-top:16px}table
 .fail{color:#a33}.best{background:#e8f6ea}"""
     H = [f'<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><title>패션 시험 글</title><style>{css}</style><body>']
     for mat, w in items:
-        d = w["data"]
+        d = {**w["data"], "_hl": K.product_highlight(mat, w["data"])}
         H.append('<div class="wrap"><div class="post">' + f"<h1>{html.escape(w['title'])}</h1>")
         for b in w["blocks"]:
             if b["kind"] == "photo":

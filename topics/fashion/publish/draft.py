@@ -40,7 +40,7 @@ def to_draft(mat: dict[str, Any], w: dict[str, Any]) -> dict[str, Any]:
     items = [{"id": "B-14", "grade": "F", "reason": e} for e in left if e.startswith(("없는 사실", "사진과 다름"))]
     items += [{"id": "CHK", "grade": "W", "reason": e} for e in left if not e.startswith(("없는 사실", "사진과 다름"))]
     return {"id": mat["id"], "topic": "fashion", "title": w["title"], "tags": d.get("tags") or [],
-            "highlights": d.get("highlights") or [], "bolds": d.get("bolds") or [],
+            "highlights": K.product_highlight(mat, d), "bolds": d.get("bolds") or [],
             "label": f"{mat['person']} {mat['item']}", "type": mat["type"], "blocks": blocks,
             "review": {"items": items, "qa_model": qa.get("model"), "qa_version": qa.get("prompt_version")},
             "prompt_version": w.get("prompt_version"), "cost_usd": w.get("cost_usd")}

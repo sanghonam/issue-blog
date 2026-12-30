@@ -122,6 +122,21 @@ def pick_title(cands: list[dict[str, Any]], mat: dict[str, Any], body_text: str)
 
 
 # ------------------------------------------------------------------ 본문
+def product_highlight(mat: dict[str, Any], d: dict[str, Any]) -> list[str]:
+    """형광펜 1곳 = 옷 제품 (BODY_RULES §4, 2026-12-30 사용자 "옷 제품에 형광펜 하나는 칠해 줘도 될 듯").
+    정보형은 정보 줄의 제품명(없으면 브랜드)을 코드가 넣는다 — 재료 값 그대로라 틀릴 일이 없다. 장면형은 LLM이 고른 아이템 이름 1개."""
+    if mat["type"] == "정보형":
+        b = mat.get("brand") or {}
+        name = b.get("product") or b.get("brand")
+        return [name] if name else (d.get("highlights") or [])[:1]
+    if d.get("highlights"):
+        return d["highlights"][:1]
+    # 장면형인데 LLM이 안 골랐으면 글에 그대로 있는 아이템 이름
+    text = "\n".join(ln for sec in d.get("sections") or [] for bl in sec.get("blocks") or [] for ln in bl.get("lines") or [])
+    text += "\n" + "\n".join(d.get("scene_lines") or []) + "\n" + "\n".join(d.get("intro_lines") or [])
+    return [mat["item"]] if mat.get("item") and mat["item"] in text else []
+
+
 def info_lines(mat: dict[str, Any]) -> list[str]:
     """정보 줄 — 재료 값 그대로 (BODY_RULES §2-⑤). 장면형은 빈 목록."""
     if mat["type"] != "정보형":
@@ -308,8 +323,11 @@ def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, A
     em = len(EMOJI.findall(text))
     if em > 2:
         W.append(f"이모지 {em}개 (1~2개)")
+    full = "\n".join(body_lines(blocks, with_info=True))
+    if not product_highlight(mat, d):
+        W.append("형광펜 없음 (옷 제품·아이템 이름 1곳)")
     for key, lim in (("bolds", 3), ("highlights", 1)):
-        miss = [x for x in d.get(key) or [] if x not in text]
+        miss = [x for x in d.get(key) or [] if x not in (full if key == "highlights" else text)]
         if miss:
             W.append(f"{key} 본문에 없음: {miss}")
         if len(d.get(key) or []) > lim:

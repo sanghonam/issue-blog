@@ -73,6 +73,8 @@ def test_body_check_catches_rules():
     assert any("문단 끝 ~요" in x for x in K.body_check(yo, K.assemble(yo, INFO), INFO)["errors"])
     assert K.ending_kind("미우미우 제품이라고 합니다") == "습니다" and K.ending_kind("포인트는 목걸이 하나") == "명사·기타"
     assert K.ending_kind("더 또렷하더라고요 😊") == "요:더라고요"
+    assert K.product_highlight(INFO, out(highlights=[])) == [INFO["brand"].get("product") or INFO["brand"]["brand"]]
+    assert K.product_highlight({**INFO, "type": "장면형"}, out(highlights=["실버 패딩", "x"])) == ["실버 패딩"]
     noname = out(intro_lines=["노란 체크가 먼저", "눈에 들어오더라고요"])
     assert any("이름이 없음" in x for x in K.body_check(noname, K.assemble(noname, INFO), INFO)["errors"])
     many = out(sections=[{"heading": "", "blocks": [{"photo_nos": [2], "lines": ["비니를 맞췄어요", "팬츠를 입었어요", "", "광택이 살아났어요", "색이 예뻐요", "", "잘 어울려요", "분위기가 좋아요", "", "따뜻해 보여요", "가볍게 입었어요"]}]}])
