@@ -37,6 +37,7 @@ def build_material(c: dict[str, Any], ph: dict[str, Any], today: date,
     from topics.fashion.select.run import shop_price
     m1 = c.get("m1") or {}
     kept = [p for p in ph["photos"] if not p.get("reject") and p.get("use") != "상품 확인용 (모델 화보)"]
+    kept.sort(key=lambda p: (p.get("pick") or {}).get("rank", 99))   # 사진 고르기 순서대로 (없으면 원래 순서)
     main_n = (ph.get("main") or {}).get("n")
     main = next((p for p in kept if p["n"] == main_n), None)
     order = ([main] if main else []) + [p for p in kept if p is not main]
