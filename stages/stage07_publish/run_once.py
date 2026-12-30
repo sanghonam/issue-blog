@@ -5,6 +5,10 @@
     python stages/stage07_publish/run_once.py --mode save     # 이번만 임시저장(시험)
     python stages/stage07_publish/run_once.py --until pick    # 발행 전까지만(이슈 고르기까지)
     python stages/stage07_publish/run_once.py --topic entertain   # 주제 (기본 entertain, DESIGN §9.7)
+    python stages/stage07_publish/run_once.py --slot 3        # 실행 루틴용: 오늘 3번째 회차 시각까지 기다렸다가 돈다
+
+2026-12-31 사용자 결정 (안 A): 실행 루틴은 매일 고정 시각에 깨고, `--slot N`으로 그날 무작위 시각까지 기다린다
+(schedule.wait_for_slot). 계획 루틴이 예약 시각을 매일 바꾸던 방식은 무인 실행에서 승인에 막혀 그만둠.
 
 2026-12-29 사용자 결정 (docs/DESIGN.md "Stage 7 운영 방식"):
 - 실행할 때마다 이슈를 새로 조사한다(Stage 1 --refresh). 글은 그 시각에 떠 있는 이슈여야 한다
@@ -121,6 +125,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--until", default=None, choices=STEPS, help="이 단계까지만")
     p.add_argument("--from", dest="start", default=None, choices=["images", "publish"], help="이 단계부터 (앞 단계 결과가 있을 때)")
     p.add_argument("--topic", default=DEFAULT_TOPIC, help=f"주제 (topics/<주제>, 기본 {DEFAULT_TOPIC})")
+    p.add_argument("--slot", type=int, default=None, help="오늘 N번째 회차 시각(schedule.plan_runs)까지 기다렸다가 돈다 (실행 루틴용)")
     args = p.parse_args(argv)
     try:
         check_name(args.topic)
@@ -129,6 +134,19 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as e:
         print(f"[run_once] {e}", file=sys.stderr)
         return 2
+
+    if args.slot is not None:
+        from datetime import date
+        from stages.stage07_publish.schedule import slot_at, wait_for_slot
+        try:
+            day = date.fromisoformat(resolve_date(args.date).iso_date)
+            cfg = publish_settings(load_config().settings.get("publish"))
+            print(f"[run_once] slot {args.slot}: 오늘 시각 {slot_at(day, args.slot, cfg):%H:%M}까지 기다림", flush=True)
+            w = wait_for_slot(day, args.slot, cfg)
+        except ScheduleError as e:
+            print(f"[run_once] {e}", file=sys.stderr)
+            return 2
+        print(f"[run_once] slot {args.slot}: {w['at']:%H:%M} 시작 ({w['waited_seconds']}초 기다림)", flush=True)
 
     # 겹침 방지: 앞 회차가 아직 돌면 이번 회차는 건너뜀 (2시간 넘은 잠금은 죽은 것으로 보고 무시)
     # 잠금은 주제마다 따로 (연예는 지금처럼 data/run_once.lock)

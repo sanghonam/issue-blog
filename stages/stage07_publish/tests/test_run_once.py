@@ -70,3 +70,11 @@ def test_pick_pairs_skips_history():
     accs = [{"name": "a", "posts_per_day": 7}, {"name": "b", "posts_per_day": 7}]
     drafts = [{"id": "i01", "tags": ["이효리", "저스트메이크업2"], "label": None}, {"id": "i02", "tags": ["이민정"], "label": None}]
     assert run.pick_pairs(drafts, accs, {}, 2, history=[{"tags": ["이효리"]}]) == [("a", "i02")]
+
+
+def test_slot_out_of_range_stops_before_lock(monkeypatch):
+    from stages.stage07_publish import schedule as sc
+    waited = []
+    monkeypatch.setattr(sc, "wait_for_slot", lambda *a, **k: waited.append(a) or {})
+    assert ro.main(["--slot", "10"]) == 2
+    assert waited == []
