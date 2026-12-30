@@ -282,6 +282,13 @@ def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, A
                 W.append(f"문단 5줄: '{para[0]}…'")
     if mat["type"] == "장면형":
         E += [f"장면형 태그에 브랜드 '{t}'" for t in tags if any(w.replace(" ", "") in t for w in banned_words(mat))]
+    txt_lines = [ln for ln in lines if ln.strip()]
+    if len(txt_lines) >= 12:
+        yl = sum(ending_kind(ln).startswith("요") for ln in txt_lines) / len(txt_lines)
+        if yl > 0.30:
+            E.append(f"~요로 끝나는 줄 {round(yl * 100)}% (4줄에 1줄 정도로. 나머지는 명사로 끊거나 다음 줄로 잇고, 사실은 ~습니다)")
+        elif yl > 0.26:
+            W.append(f"~요로 끝나는 줄 {round(yl * 100)}% (홈판 22%)")
     ends = ending_mix(blocks)
     if len(ends) >= 6:
         yo = sum(e.startswith("요") for e in ends) / len(ends)
