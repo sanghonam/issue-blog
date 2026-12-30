@@ -84,6 +84,8 @@ def person_check(candidate: dict[str, Any], main: str, accounts: Accounts) -> tu
     """('pass'|'fail'|'unknown'|'skip', 사유)."""
     if candidate.get("slot") == "program":
         return "skip", "프로그램 사진(인물 확인 생략)"
+    if other_post_thumb(candidate):
+        return "fail", "기사 본문 사진이 아니라 다른 기사의 썸네일(사진 주소의 게시글 번호가 다름)"
     cap = " ".join(str(candidate.get("caption") or "").split())
     if any(norm_name(n) in norm_name(cap) for n in names_of(main, accounts)):
         return "caption", f"설명 글에 '{main}' 있음"
@@ -256,20 +258,43 @@ def main_sex(reviewed: list[dict[str, Any]]) -> str | None:
     return sex if n / total >= SEX_SHARE else None
 
 
-def sex_mismatch(reviewed: list[dict[str, Any]], main: str) -> None:
-    """설명 글로만 인물이 확인된 통과 사진인데, 보이는 사람 중 주인공 성별이 아무도 없으면 탈락.
-    (2026-12-30 21:20 회차 전소미 편: 같은 화보 기사에 함께 실린 남자 연예인 사진이 기사 제목의 '전소미'로 통과했다.
-    사용자: "카더가든은 왜들어가있는거야". 여러 출연자를 다룬 종합 기사 사진이 특히 이 함정)"""
+def sex_mismatch(reviewed: list[dict[str, Any]], main: str, issue_names: list[str] | None = None,
+                 accounts: Accounts | None = None) -> None:
+    """설명 글로만 인물이 확인된 통과 사진인데, 보이는 사람 중 주인공 성별이 아무도 없으면:
+    설명 글·사진 속 글자에 이슈의 다른 인물 이름이 있으면 그 인물 사진으로 통과(review.related에 이름), 없으면 탈락.
+    (2026-12-30 21:20 회차 전소미 편: 누군지 확인 안 된 남자 사진이 기사 제목의 '전소미'로 통과했다.
+    사용자: "주인공과 같이 찍거나 관련있는 사람이면 ㅇㅋ인데.." → 주인공과 함께 찍은 사진·이슈 관련 인물 사진은 통과)"""
     sex = main_sex(reviewed)
     if not sex:
         return
+    others = [n for n in (issue_names or []) if n and n != main]
     for c in reviewed:
         rv = c["review"]
         known = [x for x in (rv.get("sexes") or []) if x in ("남", "여")]
-        if rv.get("grade") == "P" and rv.get("person") == "caption" and c.get("slot") != "program" \
-                and known and len(known) == len(rv.get("sexes") or []) and sex not in known:
+        if not (rv.get("grade") == "P" and rv.get("person") == "caption" and c.get("slot") != "program"
+                and known and len(known) == len(rv.get("sexes") or []) and sex not in known):
+            continue
+        text = " ".join([str(c.get("caption") or ""), str(rv.get("visible_text") or "")])
+        related = [n for n in others if text_has_name(text, n, accounts or {})]
+        if related:
+            rv["related"] = related
+            rv["reasons"].append(f"주인공 {main}({sex})은 없지만 이슈 인물 {', '.join(related)}의 사진으로 봄")
+        else:
             rv["grade"], rv["pass"] = "F", False
-            rv["reasons"].append(f"사진 속 사람({', '.join(known)})이 주인공 {main}({sex})과 성별이 달라 다른 인물 사진으로 봄")
+            rv["reasons"].append(f"사진 속 사람({', '.join(known)})이 주인공 {main}({sex})도 아니고 이슈 인물로도 확인 안 됨")
+
+
+POST_ID = re.compile(r"(?:posts?|articles?|news|view|idxno=|no=|aid=)[/=_-]?(\d{5,})", re.I)
+
+
+def other_post_thumb(c: dict[str, Any]) -> bool:
+    """사진 주소의 게시글 번호가 기사 주소의 번호와 다르면 같은 페이지의 다른 기사 썸네일(관련 기사·사이드바).
+    (2026-12-30 전소미 편 cashfeed: 기사 posts/16614313 인데 사진은 post/16613924/thumbnail — 기사 본문에 없는 사진.
+    사용자: "기사 본분에 없는데 그런사진")"""
+    src, page = str(c.get("source_url") or c.get("src") or ""), str(c.get("page_url") or c.get("post_url") or "")
+    ids = [i for i in POST_ID.findall(src) if not re.fullmatch(r"20\d{4}(\d{2})?", i)]  # 202612·20261230은 날짜 폴더
+    page_nums = set(re.findall(r"\d{5,}", page))
+    return bool(ids and page_nums) and not any(n in src for n in page_nums)
 
 
 def decide(person: tuple[str, str], scene: dict[str, Any], slot: Any, person_photos: bool = False,
@@ -519,7 +544,7 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
         out.append(dict(c, review={"grade": grade, "pass": grade == "P", "person": person[0], "note": note,
                                    "reasons": reasons, "use": use,
                                    **{k: scene.get(k) for k in ("kind", "people", "scene_match", "visible_text", "watermark", "desc", "sexes", "title_subject")}}))
-    sex_mismatch(out, main)
+    sex_mismatch(out, main, issue_names, accounts)
     # 2차: 기준 사진과 같은 장면인지 비교
     #  - 설명 글에 인물 정보 없음(W) → 같음 통과 / 다름 탈락
     #  - 구글 결과 중 기사 설명 글로만 확인된 사진(P) → 다름이면 '확인 필요'로 내림

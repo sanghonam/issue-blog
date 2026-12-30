@@ -271,3 +271,13 @@
 - [x] 전체 pytest 통과
 - **커밋**: `fix(stage06): 설명 글로 확인한 사진도 성별이 주인공과 다르면 탈락` (앞에 골든 지킴이 BASELINE 갱신 커밋 따로)
 
+### Step 5p. 관련 인물 사진은 살리고, 다른 기사 썸네일은 거르기 (2026-12-30)
+
+- **목표**: Step 5o 정정. 사용자: "주인공과 같이 찍거나 관련있는 사람이면 ㅇㅋ인데..", "기사 본분에 없는데 그런사진". 전소미 n=12는 cashfeed 기사(posts/16614313) 페이지의 **다른 기사 썸네일**(post/16613924/thumbnail)이었다.
+- **파일**: `stages/stage06_images/review.py`(`sex_mismatch`: 주인공 성별이 없어도 설명 글·사진 속 글자에 이슈의 다른 인물 이름이 있으면 통과하고 `review.related`에 이름, 없으면 탈락 / `other_post_thumb`: 사진 주소의 게시글 번호가 기사 주소 번호와 다르면 인물 확인 실패, 날짜 폴더 번호는 무시), `stages/stage06_images/search.py`(후보에 `source_url`), `stages/stage05_render/writer.py`(사진 목록에 `사진 속 인물` → 그 사람 문단 옆에), 테스트 2개
+- **검증**: 저장된 웹 사진 1,013장에 `other_post_thumb`를 돌리면 n=12(7ade2def) 1장만 걸림. `python -m pytest -q`
+- [x] 관련 인물 이름이 있는 다른 성별 사진은 통과, 이름 없는 사진은 탈락
+- [x] 다른 기사 썸네일 거름 (오탐 없음 확인)
+- [x] 전체 pytest 통과
+- **커밋**: `fix(stage06): 관련 인물 사진은 살리고 다른 기사 썸네일은 거르기`
+

@@ -407,7 +407,7 @@ def test_sex_mismatch_drops_other_person_from_caption():
     assert rv.main_sex(out) == "여"
     rv.sex_mismatch(out, "전소미")
     assert [(x["n"], x["review"]["grade"]) for x in out] == [(1, "P"), (3, "P"), (7, "P"), (12, "F"), (15, "P"), (20, "P")]
-    assert "성별" in out[3]["review"]["reasons"][-1]
+    assert "이슈 인물로도 확인 안 됨" in out[3]["review"]["reasons"][-1]
 
 
 def test_sex_mismatch_skips_when_unclear():
@@ -416,3 +416,25 @@ def test_sex_mismatch_skips_when_unclear():
     assert rv.main_sex(out) is None  # 확인 사진이 모자라거나 갈리면 정하지 않는다
     rv.sex_mismatch(out, "x")
     assert all(x["review"]["grade"] == "P" for x in out)
+
+
+def test_sex_mismatch_keeps_related_issue_person():
+    """주인공 성별이 없어도 설명 글에 이슈의 다른 인물 이름이 있으면 그 인물 사진으로 통과 (사용자: 관련 있는 사람이면 ㅇㅋ)."""
+    def c(n, sexes, cap=""):
+        return {"n": n, "caption": cap, "review": {"grade": "P", "pass": True, "person": "caption", "people": len(sexes),
+                                                   "sexes": sexes, "visible_text": "", "reasons": []}}
+    out = [c(1, ["여"]), c(2, ["여"]), c(3, ["여"]), c(4, ["남"], "주종혁·전소미 열혈바지사장 도전"), c(5, ["남"], "전소미 등 생업 대행")]
+    rv.sex_mismatch(out, "전소미", ["전소미", "주종혁"], {})
+    assert out[3]["review"]["grade"] == "P" and out[3]["review"]["related"] == ["주종혁"]
+    assert out[4]["review"]["grade"] == "F"
+
+
+def test_other_post_thumbnail_fails_person_check():
+    """사진 주소의 게시글 번호가 기사 번호와 다르면 다른 기사 썸네일 (2026-12-30 cashfeed)."""
+    thumb = {"source_url": "https://cdn.cashfeed.co.kr/post/16613924/thumbnail/05d458a116.jpg",
+             "page_url": "https://www.cashfeed.co.kr/posts/16614313", "caption": "전소미 등 생업 대행"}
+    assert rv.person_check(thumb, "전소미", Accounts([]))[0] == "fail"
+    own = dict(thumb, source_url="https://cdn.cashfeed.co.kr/post/16614313/body/1.jpg")
+    assert rv.person_check(own, "전소미", Accounts([]))[0] == "caption"
+    plain = dict(thumb, source_url="https://img.example.com/2026/12/30/abc.jpg")  # 번호 없는 주소는 그대로
+    assert rv.person_check(plain, "전소미", Accounts([]))[0] == "caption"

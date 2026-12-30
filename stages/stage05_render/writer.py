@@ -60,7 +60,8 @@ def build_user_message(material: dict[str, Any], post_date: str, rng: random.Ran
         "사진 목록": [
             {"번호": p["no"], "종류": p.get("kind"), "용도": "인물 사진(이번 장면 아님)" if p.get("use") == "인물" else "이번 장면",
              "설명": p.get("desc"), "사진 속 글자": p.get("visible_text") or "",
-             "기사 사진 설명": p.get("caption") or "", **({"대표": True} if p["no"] == 1 else {})}
+             "기사 사진 설명": p.get("caption") or "", **({"대표": True} if p["no"] == 1 else {}),
+             **({"사진 속 인물": p["related"]} if p.get("related") else {})}  # 관련 인물 사진 → 그 사람 문단 옆에
             for p in material.get("photos") or []
         ],
         "원문 발췌": [
@@ -233,7 +234,8 @@ def photos_from_extract(doc: dict[str, Any]) -> list[dict[str, Any]]:
         out.append({"no": k, "n": c.get("n"), "sha256": c.get("sha256"), "file": file,
                     "credit": (c.get("credit") or f"사진={c.get('site')}") + (" (자료 사진)" if rv.get("use") == "인물" else ""),
                     "use": rv.get("use") or "장면", "kind": rv.get("kind"), "desc": rv.get("desc"),
-                    "visible_text": rv.get("visible_text"), "caption": c.get("caption")})
+                    "visible_text": rv.get("visible_text"), "caption": c.get("caption"),
+                    **({"related": rv["related"]} if rv.get("related") else {})})
     return out
 
 
