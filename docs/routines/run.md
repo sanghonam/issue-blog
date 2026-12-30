@@ -1,8 +1,9 @@
+<!-- 루틴 issue-blog-run-N에 넣을 때 아래 `--slot 1`의 1을 그 루틴 번호(1~9)로 바꾼다. 예약은 매일 반복, 시각은 schedule.fire_times (2026-12-31 안 A) -->
 이슈 블로그 자동 발행을 한 번 돌린다. 모든 보고와 진행 문장은 한국어로 쓴다.
 
 작업 폴더: C:\Users\biosi\OneDrive\바탕 화면\issue_blog
 
-1. Bash로 이 폴더에서 `python -X utf8 stages/stage07_publish/run_once.py`를 run_in_background로 실행한다. 보통 20~30분 걸린다. 끝났다는 알림이 올 때까지 기다린다. 출력 파일을 반복해서 들여다보거나 sleep으로 기다리지 않는다.
+1. Bash로 이 폴더에서 `python -X utf8 stages/stage07_publish/run_once.py --slot 1`을 run_in_background로 실행한다(1 자리는 이 루틴 번호). 처음에 오늘 이 회차 시각까지 기다린다(최대 몇 시간, 출력 첫 줄 "slot 번호: HH:MM까지 기다림"). 그 뒤 보통 20~30분 걸린다. 끝났다는 알림이 올 때까지 기다린다. 출력 파일을 반복해서 들여다보거나 sleep으로 기다리지 않는다.
    이 명령이 하는 일: 이슈를 캐시 없이 새로 수집한다 → 오늘 이미 쓴 이슈를 빼고 지금 이슈를 고른다 → 사진을 모은다 → 글을 쓴다 → 계정마다 다른 이슈로 네이버 블로그에 발행한다(settings.yaml settings.publish.mode대로).
 2. 끝나면 출력 마지막 부분과 `out/entertain/<오늘 날짜>/runs/` 안 가장 최근 json을 읽는다. 아래를 짧게 보고한다.
    - 발행된 글(계정, 제목, 글 주소)

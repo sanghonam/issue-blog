@@ -396,3 +396,68 @@ def test_scene_vote_majority():
     fn, calls = seq([("방송화면", "맞음"), ("콜라주", "일부"), ("기타", "아님")])
     r = rv.scene_vote(c, "n", fn, "m", 3)
     assert r["scene_match"] == "판단불가"
+
+
+def test_sex_mismatch_drops_other_person_from_caption():
+    """설명 글로만 확인된 사진인데 사람 성별이 주인공과 다르면 탈락 (2026-12-30 전소미 편에 남자 연예인 화보가 들어감)."""
+    def c(n, sexes, person="caption", grade="P"):
+        return {"n": n, "review": {"grade": grade, "pass": grade == "P", "person": person, "people": len(sexes),
+                                   "sexes": sexes, "reasons": []}}
+    out = [c(1, ["여"]), c(3, ["여", "여"]), c(7, ["여", "남"]), c(12, ["남"]), c(15, ["여"]), c(20, ["남"], person="pass")]
+    assert rv.main_sex(out) == "여"
+    rv.sex_mismatch(out, "전소미")
+    assert [(x["n"], x["review"]["grade"]) for x in out] == [(1, "P"), (3, "P"), (7, "P"), (12, "F"), (15, "P"), (20, "P")]
+    assert "이슈 인물로도 확인 안 됨" in out[3]["review"]["reasons"][-1]
+
+
+def test_sex_mismatch_skips_when_unclear():
+    out = [{"n": k, "review": {"grade": "P", "person": "caption", "sexes": s, "reasons": []}}
+           for k, s in enumerate([["여"], ["남"], ["모름"]])]
+    assert rv.main_sex(out) is None  # 확인 사진이 모자라거나 갈리면 정하지 않는다
+    rv.sex_mismatch(out, "x")
+    assert all(x["review"]["grade"] == "P" for x in out)
+
+
+def test_sex_mismatch_keeps_related_issue_person():
+    """주인공 성별이 없어도 설명 글에 이슈의 다른 인물 이름이 있으면 그 인물 사진으로 통과 (사용자: 관련 있는 사람이면 ㅇㅋ)."""
+    def c(n, sexes, cap=""):
+        return {"n": n, "caption": cap, "review": {"grade": "P", "pass": True, "person": "caption", "people": len(sexes),
+                                                   "sexes": sexes, "visible_text": "", "reasons": []}}
+    out = [c(1, ["여"]), c(2, ["여"]), c(3, ["여"]), c(4, ["남"], "주종혁·전소미 열혈바지사장 도전"), c(5, ["남"], "전소미 등 생업 대행")]
+    rv.sex_mismatch(out, "전소미", ["전소미", "주종혁"], {})
+    assert out[3]["review"]["grade"] == "P" and out[3]["review"]["related"] == ["주종혁"]
+    assert out[4]["review"]["grade"] == "F"
+
+
+def test_other_post_thumbnail_fails_person_check():
+    """사진 주소의 게시글 번호가 기사 번호와 다르면 다른 기사 썸네일 (2026-12-30 cashfeed)."""
+    thumb = {"source_url": "https://cdn.cashfeed.co.kr/post/16613924/thumbnail/05d458a116.jpg",
+             "page_url": "https://www.cashfeed.co.kr/posts/16614313", "caption": "전소미 등 생업 대행"}
+    assert rv.person_check(thumb, "전소미", Accounts([]))[0] == "fail"
+    own = dict(thumb, source_url="https://cdn.cashfeed.co.kr/post/16614313/body/1.jpg")
+    assert rv.person_check(own, "전소미", Accounts([]))[0] == "caption"
+    plain = dict(thumb, source_url="https://img.example.com/2026/12/30/abc.jpg")  # 번호 없는 주소는 그대로
+    assert rv.person_check(plain, "전소미", Accounts([]))[0] == "caption"
+
+
+def test_related_issue_person_photo_passes(tmp_path):
+    """주인공 이름은 없어도 설명 글이 이슈의 다른 인물을 가리키면 그 인물 사진으로 통과 (2026-12-30 SBS 연예대상 편:
+    문근영·주우재 사진이 '주인공과 다른 장면'으로 다 떨어져 글 뒤쪽에 사진이 없었다)."""
+    issue = {"title": "SBS 연예대상", "summary": "s", "headline_people": ["이서진", "문근영"], "people": ["이서진", "문근영"]}
+
+    def call(**kw):
+        subj = "문근영" if "문근영" in kw["user"] else ("이서진" if "이서진" in kw["user"] else "")
+        if "기준 사진" in kw["user"]:
+            return LlmResult(ok=True, data={"same_scene": "다름", "target": 0, "reason": "옷이 다름"}, cost_usd=0.0)
+        if "schema" in kw and "watermark" not in kw["schema"]["properties"] or "kind" not in kw["schema"]["properties"]:
+            return LlmResult(ok=True, data={k: ("없음" if v.get("enum") else "") for k, v in kw["schema"]["properties"].items()} , cost_usd=0.0)
+        return LlmResult(ok=True, data={"kind": "방송화면", "people": 1, "scene_match": "맞음", "visible_text": "",
+                                        "watermark": "없음", "desc": "d", "sexes": ["모름"], "title_subject": subj}, cost_usd=0.0)
+    cands = [{"n": 1, "file": "a.jpg", "sha256": "a", "caption": "이서진, 올해의 예능인상", "slot": "s1", "origin": "article", "width": 800, "height": 600},
+             {"n": 2, "file": "b.jpg", "sha256": "b", "caption": "배우 문근영, 여자 신인상 수상", "slot": "s1", "origin": "google", "width": 800, "height": 600},
+             {"n": 3, "file": "c.jpg", "sha256": "c", "caption": "배우 김아무개 축하 무대", "slot": "s1", "origin": "google", "width": 800, "height": 600}]
+    out, _ = rv.review_candidates(cands, {}, issue, Accounts([]), call, "m", votes=1, workers=1)
+    by = {c["n"]: c["review"] for c in out}
+    assert by[1]["grade"] == "P" and not by[1].get("related")
+    assert by[2]["grade"] == "P" and by[2]["related"] == ["문근영"]
+    assert by[3]["grade"] == "F"

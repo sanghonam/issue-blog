@@ -5,6 +5,10 @@
     python stages/stage07_publish/run_once.py --mode save     # 이번만 임시저장(시험)
     python stages/stage07_publish/run_once.py --until pick    # 발행 전까지만(이슈 고르기까지)
     python stages/stage07_publish/run_once.py --topic entertain   # 주제 (기본 entertain, DESIGN §9.7)
+    python stages/stage07_publish/run_once.py --slot 3        # 실행 루틴용: 오늘 3번째 회차 시각까지 기다렸다가 돈다
+
+2026-12-31 사용자 결정 (안 A): 실행 루틴은 매일 고정 시각에 깨고, `--slot N`으로 그날 무작위 시각까지 기다린다
+(schedule.wait_for_slot). 계획 루틴이 예약 시각을 매일 바꾸던 방식은 무인 실행에서 승인에 막혀 그만둠.
 
 2026-12-29 사용자 결정 (docs/DESIGN.md "Stage 7 운영 방식"):
 - 실행할 때마다 이슈를 새로 조사한다(Stage 1 --refresh). 글은 그 시각에 떠 있는 이슈여야 한다
@@ -50,21 +54,25 @@ def issue_as_post(issue: dict[str, Any]) -> dict[str, Any]:
 
 
 def drop_posted(issues: list[dict[str, Any]], posted: list[dict[str, Any]], need: int) -> dict[str, Any]:
-    """오늘 이미 쓴 이슈를 선별에서 빼고, 후보 풀(in_pool)에서 화제성 순으로 채운다. issues를 고쳐 쓴다.
-    같은 이슈 판단은 run.same_issue (태그 2개 이상 겹침)."""
+    """오늘 이미 쓴 이슈를 선별에서 빼고, 후보 풀(in_pool)에서 → 모자라면 풀 밖에서 화제성(rank) 순으로 채운다. issues를 고쳐 쓴다.
+    같은 이슈 판단은 run.same_issue (태그 2개 이상 겹침). Stage 4 제외 이슈(expired·episode)는 채우지 않는다."""
+    from stages.stage06_images.extract import SKIP_FLAGS
     dup = lambda i: any(same_issue(issue_as_post(i), p) for p in posted)  # noqa: E731
-    dropped = [i["id"] for i in issues if i.get("selected") and dup(i)]
-    keep = sorted((i for i in issues if i.get("selected") and not dup(i)), key=lambda i: i.get("post_order") or 0)
-    spare = sorted((i for i in issues if not i.get("selected") and i.get("in_pool") and not dup(i)),
-                   key=lambda i: i.get("rank") or 999)
+    dups = {i["id"] for i in issues if dup(i)}
+    dropped = [i["id"] for i in issues if i.get("selected") and i["id"] in dups]
+    keep = sorted((i for i in issues if i.get("selected") and i["id"] not in dups), key=lambda i: i.get("post_order") or 0)
+    rank = lambda i: i.get("rank") or 999  # noqa: E731
+    ok = [i for i in issues if not i.get("selected") and i["id"] not in dups
+          and not any(f in (i.get("flags") or []) for f in SKIP_FLAGS)]
+    spare = sorted((i for i in ok if i.get("in_pool")), key=rank) + sorted((i for i in ok if not i.get("in_pool")), key=rank)
     chosen = (keep + spare)[:need]
     ids = {i["id"] for i in chosen}
     for i in issues:
         i["selected"] = i["id"] in ids
         i["post_order"] = None
-        if i.get("in_pool") and dup(i):
+        if i["id"] in dups:
             i["in_pool"] = False  # 사진 단계가 예비로 끌어오지 않게 (12-30 09:20 회차: 오늘 쓴 전현무가 예비로 들어와 작성됨)
-            i["posted_dup"] = True
+            i["posted_dup"] = True  # 풀 밖 이슈도 표시 — 사진 단계가 풀 밖까지 예비를 찾으므로 (12-30 21:20 회차)
     for k, i in enumerate(chosen, 1):
         i["post_order"] = k
     return {"dropped": dropped, "chosen": [i["id"] for i in chosen]}
@@ -117,6 +125,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--until", default=None, choices=STEPS, help="이 단계까지만")
     p.add_argument("--from", dest="start", default=None, choices=["images", "publish"], help="이 단계부터 (앞 단계 결과가 있을 때)")
     p.add_argument("--topic", default=DEFAULT_TOPIC, help=f"주제 (topics/<주제>, 기본 {DEFAULT_TOPIC})")
+    p.add_argument("--slot", type=int, default=None, help="오늘 N번째 회차 시각(schedule.plan_runs)까지 기다렸다가 돈다 (실행 루틴용)")
     args = p.parse_args(argv)
     try:
         check_name(args.topic)
@@ -125,6 +134,19 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as e:
         print(f"[run_once] {e}", file=sys.stderr)
         return 2
+
+    if args.slot is not None:
+        from datetime import date
+        from stages.stage07_publish.schedule import slot_at, wait_for_slot
+        try:
+            day = date.fromisoformat(resolve_date(args.date).iso_date)
+            cfg = publish_settings(load_config().settings.get("publish"))
+            print(f"[run_once] slot {args.slot}: 오늘 시각 {slot_at(day, args.slot, cfg):%H:%M}까지 기다림", flush=True)
+            w = wait_for_slot(day, args.slot, cfg)
+        except ScheduleError as e:
+            print(f"[run_once] {e}", file=sys.stderr)
+            return 2
+        print(f"[run_once] slot {args.slot}: {w['at']:%H:%M} 시작 ({w['waited_seconds']}초 기다림)", flush=True)
 
     # 겹침 방지: 앞 회차가 아직 돌면 이번 회차는 건너뜀 (2시간 넘은 잠금은 죽은 것으로 보고 무시)
     # 잠금은 주제마다 따로 (연예는 지금처럼 data/run_once.lock)

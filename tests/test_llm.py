@@ -142,3 +142,24 @@ def test_retryable_flag_by_status():
     assert not res.ok and not res.retryable
     res = parse_cli_output(_cli_json(is_error=True, api_error_status=529, result="overloaded", structured_output=None).decode("utf-8"), "m")
     assert not res.ok and res.retryable
+
+
+def test_clean_text_drops_lone_surrogate():
+    """기사 페이지의 반쪽 이모지가 섞여도 UTF-8로 보낼 수 있다 (2026-12-30 17:00 회차 실패)."""
+    from common.llm import clean_text
+    bad = "엑소 \ud83d 탈퇴"
+    assert clean_text(bad) == "엑소  탈퇴"
+    clean_text(bad).encode("utf-8")
+    assert clean_text("웃음 \ud83d\ude02") == "웃음 😂"  # 짝이 맞으면 원래 이모지로
+    assert clean_text("그대로 😊") == "그대로 😊"
+
+
+def test_call_claude_with_lone_surrogate_does_not_crash():
+    from common.llm import call_claude
+    seen = {}
+    def runner(cmd, input=None, **kw):
+        seen["input"] = input
+        raise OSError("가짜 실행")
+    r = call_claude(system="s", user="반쪽 \ud83d", schema=None, model="haiku", bin_path="claude", runner=runner)
+    assert not r.ok and "가짜 실행" in r.error
+    assert seen["input"] == "반쪽 ".encode("utf-8")

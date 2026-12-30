@@ -52,12 +52,18 @@ def _quotes_ok(lines: list[str], src_norm: str) -> bool:
 
 
 def drop_mismatched_photos(draft: dict[str, Any], items: list[dict[str, Any]]) -> list[int]:
-    """B-18: 문단과 맥락이 안 맞는 사진은 글을 고치지 않고 사진을 뺀다(이미지 자리는 메모만 남김). 대표 사진은 건드리지 않는다."""
+    """B-18: 문단과 맥락이 안 맞는 사진은 글을 고치지 않고 사진을 뺀다(이미지 자리는 메모만 남김). 대표 사진은 건드리지 않는다.
+    빼면 사진이 최소 장수(Stage 6 MIN_OK) 밑으로 내려가면 빼지 않는다 (2026-12-31 사용자 결정: 가인 글이 4장 → 3장,
+    사진 사이 29줄. 최소 장수 확인은 사진 단계에서 끝나는데 이 검수는 그 뒤에 돌아 최소가 깨졌음)."""
+    from stages.stage06_images.extract import MIN_OK
+
+    left = sum(1 for b in draft["blocks"] if b.get("type") == "image_slot" and b.get("file"))
     out = []
     for it in items:
         k = it.get("block")
         b = draft["blocks"][k - 1] if k else None
-        if b and b.get("type") == "image_slot" and b.get("file") and not b.get("main"):
+        if b and b.get("type") == "image_slot" and b.get("file") and not b.get("main") and left > MIN_OK:
+            left -= 1
             draft["blocks"][k - 1] = dict(b, file=None, dropped=f"B-18 {it['reason'][:80]}")
             out.append(k - 1)
     return out

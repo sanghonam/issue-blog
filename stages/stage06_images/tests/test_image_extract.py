@@ -171,11 +171,37 @@ def test_fill_posts_replaces_photo_poor_issue():
     def fn(i):
         seen.append(i["id"])
         return passed[i["id"]]
-    sel = ex.fill_posts(issues, fn)
+    sel = ex.fill_posts(issues, fn, min_ok=2)
     assert sel["posts"] == ["i01", "i04"] and [x["id"] for x in sel["skipped"]] == ["i02", "i05"]
-    assert seen == ["i01", "i02", "i05", "i04"]  # 풀 밖(i03)은 안 봄, 다 채우면 멈춤
+    assert seen == ["i01", "i02", "i05", "i04"]  # 풀 안 예비 먼저, 다 채우면 멈춤(풀 밖 i03은 안 봄)
     sel = ex.fill_posts(issues, lambda i: 9)
     assert sel["posts"] == ["i01", "i02"] and sel["tried_spare"] == 0
+
+
+def test_fill_posts_goes_outside_pool_when_spare_runs_out():
+    """풀 안 예비가 바닥나면 풀 밖 이슈를 rank 순으로 (2026-12-30 21:20 회차: 예비 2개뿐이라 1편만 발행).
+    최근에 쓴 이슈(posted_dup)·Stage 4 제외(expired·episode)는 건너뛴다."""
+    issues = [
+        {"id": "i01", "selected": True, "post_order": 1, "in_pool": True, "rank": 1},
+        {"id": "i02", "selected": True, "post_order": 2, "in_pool": True, "rank": 2},
+        {"id": "i03", "selected": False, "in_pool": True, "rank": 3},
+        {"id": "i04", "selected": False, "in_pool": False, "rank": 4, "posted_dup": True},
+        {"id": "i05", "selected": False, "in_pool": False, "rank": 5, "flags": ["episode"]},
+        {"id": "i06", "selected": False, "in_pool": False, "rank": 7},
+        {"id": "i07", "selected": False, "in_pool": False, "rank": 6, "flags": ["expired"]},
+        {"id": "i08", "selected": False, "in_pool": False, "rank": 8},
+        {"id": "i09", "selected": False, "in_pool": False, "rank": 9},
+    ]
+    seen = []
+
+    def fn(i):
+        seen.append(i["id"])
+        return {"i01": 5, "i08": 4}.get(i["id"], 0)
+    sel = ex.fill_posts(issues, fn, min_ok=2)
+    assert sel["posts"] == ["i01", "i08"]
+    assert seen == ["i01", "i02", "i03", "i06", "i08"]
+    sel = ex.fill_posts(issues, lambda i: 0, max_spare=2)
+    assert sel["tried_spare"] == 2  # 시도 상한은 그대로
 
 
 def test_fallback_only_when_few():
@@ -189,3 +215,38 @@ def test_fallback_only_when_few():
     assert ex.with_fallback(many, 0.1, rerun, False) == (many, 0.1, False) and not calls
     out, cost, fb = ex.with_fallback(few, 0.1, rerun, False)
     assert len(out) == 2 and fb and abs(cost - 0.6) < 1e-9
+
+
+def test_load_plan_only_for_same_issue(tmp_path):
+    """같은 번호라도 다른 이슈의 검색 계획은 다시 쓰지 않는다 (2026-12-30: SBS 연예대상이 앞 회차 김민경 검색어로 찾음)."""
+    import json as _json
+    from stages.stage06_images import query_plan as qp
+    p = tmp_path / "i01_query_plan.json"
+    p.write_text(_json.dumps({"version": qp.PROMPT_VERSION, "issue_title": "김민경 근황", "scene_queries": []}), encoding="utf-8")
+    assert ex.load_plan(p, {"title": "김민경 근황"}) is not None
+    assert ex.load_plan(p, {"title": "2026 SBS 연예대상"}) is None
+    p.write_text(_json.dumps({"version": qp.PROMPT_VERSION, "scene_queries": []}), encoding="utf-8")
+    assert ex.load_plan(p, {"title": "김민경 근황"}) is None  # 이슈 표시가 없는 옛 계획도 다시 만든다
+
+
+def test_fill_person_tops_up_to_minimum_only(tmp_path, monkeypatch):
+    """이슈 사진이 모자라면 뺀 페이지의 주인공 단독 사진으로 최소까지만 채운다 (2026-12-30 사용자 결정)."""
+    issue = {"title": "조보아 아들 공개", "headline_people": ["조보아"], "people": ["조보아"]}
+    cands = [{"n": 1, "sha256": "a", "caption": "조보아 아들 공개", "origin": "article"}]
+    extra = [{"n": k, "sha256": f"x{k}", "caption": cap, "origin": "google"} for k, cap in
+             enumerate(["조보아 인터뷰", "조보아 제작발표회", "조보아 화보", "다른 배우 인터뷰"], start=2)]
+    monkeypatch.setattr(ex.se, "register", lambda *a, **k: [dict(c) for c in cands + extra])
+
+    def fake_review(cs, *a, **k):
+        out = []
+        for c in cs:
+            people = 2 if c["caption"] == "조보아 제작발표회" else 1
+            out.append(dict(c, review={"grade": "P", "pass": True, "people": people, "reasons": []}))
+        return out, 0.1
+    monkeypatch.setattr(ex, "review_candidates", fake_review)
+    reviewed, cost, added = ex.fill_person(cands, [{"q": "q", "pages": [1]}], [], issue, None, tmp_path, ex.load_accounts(None) if False else __import__("stages.stage06_images.store", fromlist=["Accounts"]).Accounts([]),
+                                           None, "m", {}, None, {}, need=1)
+    by = {c["caption"]: c["review"]["grade"] for c in reviewed}
+    assert added == 1 and by["조보아 인터뷰"] == "P"
+    assert by["조보아 제작발표회"] == "W" and by["조보아 화보"] == "W"  # 여럿 나온 사진·최소를 넘는 사진은 안 씀
+    assert "다른 배우 인터뷰" not in by  # 제목에 주인공 이름이 없는 페이지 사진은 보지도 않음

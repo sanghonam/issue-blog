@@ -10,7 +10,8 @@ from __future__ import annotations
 import re
 from typing import Any, Callable
 
-PROMPT_VERSION = "query-plan-v2"  # v2: 포스터·프로필 검색어 금지
+PROMPT_VERSION = "query-plan-v3"  # v2: 포스터·프로필 검색어 금지 / v3: 이슈 자체를 찾는 검색어(issue)
+MAX_ISSUE_Q = 2      # 이슈 자체 검색어 수 (1회차 맨 앞)
 KINDS = ["방송발언", "행사", "SNS근황", "논란", "열애결혼", "작품공개", "컴백음원", "사건사고", "기타"]
 SOURCES = ["방송캡처", "행사현장", "본인SNS", "공식스틸", "최근공식석상"]
 MAX_LEN = 30        # 검색어 최대 글자 수 (긴 작품 이름이 붙는 것 막기)
@@ -26,7 +27,10 @@ SYSTEM = """너는 연예 뉴스 블로그의 사진 담당이다. 이슈 하나
    - source: 그 장면 사진이 있을 곳 — 방송캡처, 행사현장, 본인SNS, 공식스틸, 최근공식석상
      · 사건사고·논란은 사고 현장·논란 이미지 대신 최근공식석상이나 방송캡처
    - queries: 그 장면을 찾는 검색어 2~3개
-3. broad: 사진이 모자랄 때 쓸 넓은 검색어 2~4개 (인물 + 이슈 핵심어 1개 정도)
+3. issue: **이 이슈 자체**를 보도한 기사 사진을 찾는 검색어 2개. 인물 + 이 일을 가리키는 핵심어 1~3개
+   (기사 제목에 실제로 쓰인 말. 예: "박나래 무혐의", "박나래 매니저 갑질 무혐의", "박병은 결혼", "문근영 신인상")
+   - 여기서는 사건·논란을 가리키는 단어를 써도 된다 (그 일을 보도한 기사 사진을 찾는 것이므로)
+4. broad: 사진이 모자랄 때 쓸 넓은 검색어 2~4개 (인물 + 이슈 핵심어 1개 정도)
 
 검색어 규칙
 - 사람이 실제로 검색창에 칠 말. 명사 키워드만, 2~5단어. 문장 조각·조사·어미 금지 ("재반격하", "부부 보낸" 같은 말 금지)
@@ -35,7 +39,7 @@ SYSTEM = """너는 연예 뉴스 블로그의 사진 담당이다. 이슈 하나
 - 장면마다 출처에 맞는 말: 방송캡처 → 프로그램명·회차·"방송", 행사현장 → 행사명·"포토월"·"현장", 본인SNS → "인스타그램"
 - 유튜브 검색 1개 이상, 인스타 검색 1개 이상을 넣는다: "site:youtube.com {인물} {핵심어}", "site:instagram.com {인물} {핵심어}"
 - "포스터"·"프로필"·"화보 모음" 같은 말은 넣지 않는다 (포스터는 검수에서 탈락)
-- 폭로·결별·논란 같은 자극적인 단어는 넣지 않는다 (카드뉴스·썸네일 문구 이미지만 걸림)
+- scenes·broad 검색어에는 폭로·결별·논란 같은 자극적인 단어를 넣지 않는다 (카드뉴스·썸네일 문구 이미지만 걸림). issue 검색어만 예외
 - 기사에 없는 사실을 지어내지 않는다"""
 
 SCHEMA: dict[str, Any] = {
@@ -47,9 +51,10 @@ SCHEMA: dict[str, Any] = {
             "properties": {"desc": {"type": "string"}, "source": {"type": "string", "enum": SOURCES},
                            "queries": {"type": "array", "items": {"type": "string"}}},
             "required": ["desc", "source", "queries"], "additionalProperties": False}},
+        "issue": {"type": "array", "items": {"type": "string"}},
         "broad": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["kind", "scenes", "broad"],
+    "required": ["kind", "scenes", "issue", "broad"],
     "additionalProperties": False,
 }
 
@@ -93,6 +98,14 @@ def normalize(data: Any, issue: dict[str, Any]) -> dict[str, Any] | None:
         seen.add(key)
         return q
 
+    # 이슈 자체 검색어를 맨 앞에 (2026-12-30: 박나래 무혐의 편이 "박나래 공식석상" 같은 말만 찾아 통과 2장.
+    # 사용자가 구글에서 그 이슈를 직접 찾으니 보도 사진이 수십 장 — "이렇게 사진이많은데 어떻게 2개만 된건지")
+    issue_q: list[dict[str, Any]] = []
+    for q in (data.get("issue") or [])[:MAX_ISSUE_Q]:
+        q = take(q) if isinstance(q, str) else None
+        if q:
+            issue_q.append({"slot": "issue", "q": q, "note": f"이번 이슈를 보도한 기사 사진: {issue.get('title') or ''}",
+                            "source": "이슈기사"})
     scene_q: list[dict[str, Any]] = []
     for k, sc in enumerate(data["scenes"], start=1):
         if not isinstance(sc, dict):
@@ -121,8 +134,8 @@ def normalize(data: Any, issue: dict[str, Any]) -> dict[str, Any] | None:
         for v in by_slot.values():
             if v:
                 mixed.append(v.pop(0))
-    keep_rest = max(0, MAX_SCENE_Q - min(len(sites), 4))
-    scene_q = mixed[:keep_rest] + sites[:4]
+    keep_rest = max(0, MAX_SCENE_Q - min(len(sites), 4) - len(issue_q))
+    scene_q = issue_q + mixed[:keep_rest] + sites[:4]
     person = (issue.get("headline_people") or issue.get("people") or [""])[0]
     broad = []
     for q in data.get("broad") or []:

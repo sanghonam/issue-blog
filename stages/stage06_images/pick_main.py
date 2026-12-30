@@ -89,6 +89,8 @@ def pick_main(cands: list[dict[str, Any]], issue: dict[str, Any], call_fn: Calla
     passed = [c for c in cands if (c.get("review") or {}).get("grade") == "P"]
     scene = [c for c in passed if (c.get("review") or {}).get("use") != "인물"]
     passed = scene or passed  # 대표 사진은 이번 장면 사진에서 먼저 고른다 (인물 사진은 장면 사진이 없을 때만)
+    lead = [c for c in passed if not (c.get("review") or {}).get("related")]
+    passed = lead or passed  # 대표 사진은 주인공 사진에서 (관련 인물 사진은 주인공 사진이 없을 때만, 2026-12-30)
     if not passed:
         return {"n": None, "reason": "통과 사진 없음", "alternatives": [], "scores": {}, "cost_usd": 0.0}
     scored = sorted(((score(c, use_count(c["sha256"])), c) for c in passed), key=lambda x: -x[0][0])

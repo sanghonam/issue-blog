@@ -31,6 +31,7 @@ if str(ROOT) not in sys.path:
 from common.config import resolve_date  # noqa: E402
 from common.jsonl import write_json  # noqa: E402
 from stages.stage06_images import article_list as al  # noqa: E402
+from stages.stage06_images import page_check  # noqa: E402
 from stages.stage06_images import query_plan as qp  # noqa: E402
 from stages.stage06_images import search as se  # noqa: E402
 from stages.stage06_images.review import review_candidates  # noqa: E402
@@ -40,7 +41,9 @@ from common.topic import cache_rel, current_topic, out_rel  # noqa: E402,F401  �
 TABS = 3     # 구글 검색 동시 탭 수 (2026-12-29 속도 개선)
 WORKERS = 3  # 이슈 몇 개의 사진을 동시에 모을지 (2026-12-29 사용자: 동시에 처리 가능한 건 동시에)
 TARGET = 10  # 사용자 결정 2026-12-29: 기본 10장, 안 되면 있는 만큼
-MIN_OK = 2   # 통과 사진이 이보다 적으면 그 이슈는 쓰지 않고 다음 이슈로 (2026-12-29 사용자: "그정도면 그냥 다른 주제 쓰자")
+MIN_OK = 5   # 통과 사진이 이보다 적으면 그 이슈는 쓰지 않고 다음 이슈로 (2026-12-29 사용자: "그정도면 그냥 다른 주제 쓰자".
+             # 2026-12-30 2 → 5: 사진 2~3장 글은 사진 사이가 20줄 넘게 벌어짐. 사용자: "2장은 오바", "5장은 있어야")
+FILL_MAX = 30  # 모자랄 때 주인공 단독 사진으로 채우려고 다시 보는 후보 수 상한
 MAX_SPARE = 5
 FEW_PHOTOS = 5  # 이번 장면 사진이 이보다 적으면 자료 사진(설명 글로 인물 확인, 장면은 다름)도 쓴다
                 # (2026-12-29 사용자: "사진 많이 없으면 문맥상 괜찮으면 써도 되는 거 같은데")  # 빠진 자리를 채우려고 더 볼 후보 이슈 수
@@ -74,6 +77,7 @@ def run_round(iid: str, issue: dict[str, Any], round_no: int, used: set[str], wo
             "per_query": PER_QUERY, "per_page": se.PAGE_CANDIDATES, "queries": queries}
     plan_path = work / f"{iid}_plan_r{round_no}.json"
     write_json(plan_path, plan)
+    Path(plan["results"]).unlink(missing_ok=True)  # 앞 회차(같은 번호 다른 이슈) 결과를 읽지 않게
     print(f"{iid} {round_no}회차: 검색어 {len(queries)}개 — " + " / ".join(q["q"] for q in queries))
     timing: dict[str, Any] = {}
     t = time.perf_counter()
@@ -86,7 +90,11 @@ def run_round(iid: str, issue: dict[str, Any], round_no: int, used: set[str], wo
         raw = {"queries": []}
     if relevance is not None:  # 출처 페이지가 이번 이슈인지 (글자만, 사진 검수 전)
         t = time.perf_counter()
-        raw["queries"], c, info_pages = al.filter_pages(issue, raw.get("queries") or [], *relevance)
+        before = raw.get("queries") or []
+        raw["queries"], c, info_pages = al.filter_pages(issue, before, *relevance)
+        kept = {id(p) for q in raw["queries"] for p in q.get("pages") or []}
+        # 이번 이슈 페이지가 아니라서 뺀 것 — 사진이 모자라면 주인공 단독 사진을 여기서 채운다 (fill_person)
+        dropped = [dict(q, pages=[p for p in q.get("pages") or [] if id(p) not in kept]) for q in before]
         timing.update(page_filter_s=round(time.perf_counter() - t, 1), page_filter_cost=c, **info_pages)
         print(f"{iid} {round_no}회차: 출처 페이지 {info_pages['pages']}개 중 이번 이슈 {info_pages['related']}개")
     note = {q["q"]: q.get("note") for q in queries}
@@ -94,21 +102,30 @@ def run_round(iid: str, issue: dict[str, Any], round_no: int, used: set[str], wo
         q.setdefault("note", note.get(q.get("q")))
     for q in queries:
         used.add(norm_name(q["q"]))
-    return raw.get("queries") or [], {"queries": [q["q"] for q in queries], "rc": rc, "timing": timing}
+    return raw.get("queries") or [], {"queries": [q["q"] for q in queries], "rc": rc, "timing": timing,
+                                      "_dropped": [q for q in (dropped if relevance is not None else []) if q["pages"]]}
 
 
-def load_plan(path: Path) -> dict[str, Any] | None:
-    """같은 날 다시 돌릴 때 검색어가 바뀌지 않게 저장한 계획을 다시 쓴다 (프롬프트가 바뀌면 새로)."""
+def load_plan(path: Path, issue: dict[str, Any] | None = None) -> dict[str, Any] | None:
+    """같은 날 다시 돌릴 때 검색어가 바뀌지 않게 저장한 계획을 다시 쓴다 (프롬프트가 바뀌면 새로).
+    **같은 이슈일 때만**: 이슈 번호는 회차마다 새로 매겨져서, 번호만 보고 다시 쓰면 앞 회차 다른 이슈의 검색어로 찾는다
+    (2026-12-30 발견: SBS 연예대상 i01이 앞 회차 i01 김민경 검색어로 찾아 구글 결과가 전부 '이번 이슈 아님'으로 빠졌다.
+    그날 여러 회차에서 구글 회차가 사진을 하나도 못 더해 사진 4장짜리 긴 글이 나왔다)."""
     try:
         plan = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    return plan if isinstance(plan, dict) and plan.get("version") == qp.PROMPT_VERSION else None
+    if not (isinstance(plan, dict) and plan.get("version") == qp.PROMPT_VERSION):
+        return None
+    if issue is not None and plan.get("issue_title") != issue.get("title"):
+        return None
+    return plan
 
 
 def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageStore, accounts: Any,
                   call_fn: Callable[..., Any], model: str, script_fn: ScriptFn, article_fn: ArticleFn,
-                  target: int = TARGET) -> dict[str, Any]:
+                  target: int = TARGET, page_fn: Any = None) -> dict[str, Any]:
+    """page_fn: 기사 페이지 HTML을 받는 함수(page_check). 주면 구글 사진 중 페이지 안 다른 기사 사진을 거른다."""
     date_iso = out_dir.name
     work = out_dir / "images"
     work.mkdir(parents=True, exist_ok=True)
@@ -117,11 +134,12 @@ def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageSt
     timing: dict[str, Any] = {}
     rounds, reviewed, cost = [], [], 0.0
     t = time.perf_counter()
-    plan = load_plan(work / f"{iid}_query_plan.json")
+    plan = load_plan(work / f"{iid}_query_plan.json", issue)
     if plan is None:
         plan, c = qp.plan_queries(issue, call_fn, model)
         cost += c
         if plan is not None:
+            plan = dict(plan, issue_title=issue.get("title"))
             write_json(work / f"{iid}_query_plan.json", plan)
     timing["plan_s"] = round(time.perf_counter() - t, 1)
     print(f"{iid}: 사진 계획 — " + (f"{plan['kind']}, 장면 " + " / ".join(x['desc'] for x in plan['scenes'])
@@ -146,13 +164,19 @@ def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageSt
                                           "pages": art, "error": None}]
     used: set[str] = set()
     cache: dict[str, Any] = {}  # 회차마다 전체 재검수하되, 이미 판정한 사진은 모델을 다시 부르지 않음
+    page_done: dict[str, Any] = {}  # 다른 기사 사진 판정 (사진별, 회차마다 다시 안 봄)
+    dropped_q: list[dict[str, Any]] = []  # 이번 이슈가 아니라서 뺀 구글 페이지
     for r, stages in enumerate([(), *ROUND_GROUPS]):
         info: dict[str, Any] = {"queries": ["이슈 기사"], "timing": {}}
         if r > 0:
             new_q, info = run_round(iid, issue, r, used, work, date_iso, script_fn, stages, plan, relevance=(call_fn, model))
             all_queries += new_q
+            dropped_q += info.pop("_dropped", [])
         cands = se.register({"queries": all_queries}, issue, store, keep)
         t = time.perf_counter()
+        n_other = page_check.mark(cands, page_fn, page_done)
+        if n_other:
+            print(f"{iid} {r}회차: 페이지 안 다른 기사 사진 {n_other}장 제외 ({time.perf_counter() - t:.1f}초)")
         reviewed, c = review_candidates(cands, {}, issue, accounts, call_fn, model, cache=cache)
         info["timing"]["review_s"] = round(time.perf_counter() - t, 1)
         cost += c
@@ -165,6 +189,15 @@ def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageSt
         cands, {}, issue, accounts, call_fn, model, cache=cache, person_photos=True), False)
     if fb:
         print(f"{iid}: 이번 장면 사진이 {FEW_PHOTOS}장 미만 → 자료 사진 허용, 통과 {sum(x['review']['grade'] == 'P' for x in reviewed)}장")
+    n_pass = sum(x["review"]["grade"] == "P" for x in reviewed)
+    if n_pass < MIN_OK and dropped_q:
+        t = time.perf_counter()
+        reviewed, c, added = fill_person(cands, dropped_q, all_queries, issue, store, keep, accounts, call_fn, model, cache,
+                                         page_fn, page_done, MIN_OK - n_pass)
+        cost += c
+        fb = fb or bool(added)
+        timing["fill_s"] = round(time.perf_counter() - t, 1)
+        print(f"{iid}: 통과 {n_pass}장 < 최소 {MIN_OK}장 → 주인공 단독 사진 {added}장으로 채움 ({timing['fill_s']}초)")
     timing["total_s"] = round(time.perf_counter() - t_all, 1)
     for x in reviewed:
         if x["review"]["grade"] == "F" and x["sha256"] in store.images:
@@ -180,10 +213,58 @@ def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageSt
     return doc
 
 
+def fill_person(cands: list[dict[str, Any]], dropped_q: list[dict[str, Any]], all_queries: list[dict[str, Any]],
+                issue: dict[str, Any], store: ImageStore, keep: Path, accounts: Any, call_fn: Callable[..., Any], model: str,
+                cache: dict[str, Any], page_fn: Any, page_done: dict[str, Any], need: int) -> tuple[list[dict[str, Any]], float, int]:
+    """이슈 사진이 최소에 못 미치면 주인공 단독 사진(작품 스틸·행사·셀카)으로 **최소까지만** 채운다.
+    (2026-12-30 사용자: "없으면 작품스틸 행사사진 셀카등 조보아 단독사진들로 최소만 채우면되지")
+    재료: 구글이 찾았지만 '이번 이슈 페이지 아님'으로 뺀 페이지의 사진 중, 페이지 제목에 주인공 이름이 있는 것.
+    검수는 자료 사진 기준(review.is_person_photo: 글 주인공이 주인공, 혼자 나온 사진, 워터마크·카드뉴스 등은 그대로 탈락).
+    반환: (전체 검수 결과, 비용, 채운 장수)."""
+    from stages.stage06_images.review import person_check
+
+    main = (issue.get("headline_people") or issue.get("people") or [""])[0]
+    old = {c["sha256"] for c in cands}
+    every = se.register({"queries": all_queries + dropped_q}, issue, store, keep)
+    new = [c for c in every if c["sha256"] not in old and person_check(c, main, accounts)[0] == "caption"][:FILL_MAX]
+    if not new:
+        return review_candidates(cands, {}, issue, accounts, call_fn, model, cache=cache, person_photos=True) + (0,)
+    for k, c in enumerate(new, start=len(cands) + 1):
+        c.update(n=k, fill=True)
+    page_check.mark(new, page_fn, page_done)
+    reviewed, cost = review_candidates(cands + new, {}, issue, accounts, call_fn, model, cache=cache, person_photos=True)
+    added = 0
+    for c in reviewed:
+        rv = c["review"]
+        if not (c.get("fill") and rv["grade"] == "P"):
+            continue
+        if rv.get("people") == 1 and added < need:
+            added += 1
+            rv["use"] = "인물"
+            rv["reasons"].append("이슈 사진이 모자라 주인공 단독 자료 사진으로 채움")
+        else:
+            rv.update(grade="W", **{"pass": False})
+            rv["reasons"].append("자료 사진은 최소 장수까지만, 혼자 나온 사진만 씀")
+    return reviewed, cost, added
+
+
+SKIP_FLAGS = ("expired", "episode")  # Stage 4가 후보에서 뺀 이슈 (처음 터진 지 오래됨, 회차 줄거리)
+
+
+def can_spare(issue: dict[str, Any]) -> bool:
+    """예비로 쓸 수 있는 이슈: 선별 밖, 최근에 쓴 이슈 아님, Stage 4 제외 아님."""
+    return (not issue.get("selected") and not issue.get("posted_dup")
+            and not any(f in (issue.get("flags") or []) for f in SKIP_FLAGS))
+
+
 def post_order_candidates(issues: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """(선별 이슈 post_order 순, 예비 이슈 = 선별 밖 후보 풀 rank 순)."""
+    """(선별 이슈 post_order 순, 예비 이슈 = 후보 풀 rank 순 → 그다음 풀 밖 rank 순).
+    풀 밖까지 보는 이유: 2026-12-30 21:20 회차에 풀 8개 중 4개가 오늘 쓴 이슈라 예비가 2개뿐이어서 2편 중 1편만 발행됨
+    (사용자: "없으면 후보풀 밖이라도 쳐다봐야지")."""
     chosen = sorted((i for i in issues if i.get("selected")), key=lambda i: i.get("post_order") or 0)
-    spare = sorted((i for i in issues if not i.get("selected") and i.get("in_pool")), key=lambda i: i.get("rank") or 999)
+    rank = lambda i: i.get("rank") or 999  # noqa: E731
+    ok = [i for i in issues if can_spare(i)]
+    spare = sorted((i for i in ok if i.get("in_pool")), key=rank) + sorted((i for i in ok if not i.get("in_pool")), key=rank)
     return chosen, spare
 
 
@@ -297,6 +378,7 @@ def main(argv: list[str] | None = None, *, script_fn: ScriptFn | None = None, ar
             info["articles"] = [{k: a.get(k) for k in ("press", "published_at", "title", "url", "status", "score")}
                                 | {"photos": len(a.get("photos") or [])} for a in info["articles"]]
             return pages, info
+    page_fn = page_check.default_page_fn() if script_fn is None else None  # 시험(가짜 검색)에서는 페이지를 받지 않음
     store = ImageStore(args.images_dir) if args.images_dir else ImageStore()
     accounts = load_accounts(args.accounts)
     code = 0
@@ -310,7 +392,7 @@ def main(argv: list[str] | None = None, *, script_fn: ScriptFn | None = None, ar
                                person_photos=args.person_photos)
             else:
                 doc = extract_issue(issue["id"], issue, out_dir, store, accounts, call_fn or call_claude, model,
-                                    script_fn or se.run_script, article_fn, target=args.target)
+                                    script_fn or se.run_script, article_fn, target=args.target, page_fn=page_fn)
             return int(doc.get("passed") or 0)
         sel = fill_posts(list(issues.values()), photos_fn, workers=WORKERS)
         write_json(out_dir / "images" / "selection.json", {"date": date_iso, "min_ok": MIN_OK, **sel})
@@ -327,7 +409,7 @@ def main(argv: list[str] | None = None, *, script_fn: ScriptFn | None = None, ar
             rereview(iid, issues[iid], out_dir, accounts, call_fn or call_claude, model, person_photos=args.person_photos)
             continue
         extract_issue(iid, issues[iid], out_dir, store, accounts, call_fn or call_claude, model,
-                      script_fn or se.run_script, article_fn, target=args.target)
+                      script_fn or se.run_script, article_fn, target=args.target, page_fn=page_fn)
     return code
 
 

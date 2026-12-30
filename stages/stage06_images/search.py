@@ -228,6 +228,7 @@ def register(results: dict[str, Any], issue: dict[str, Any], store: ImageStore, 
                 cands.append({"n": len(cands) + 1, "sha256": row["sha256"], "file": row["file"], "slot": q["slot"],
                               "match_dist": im.get("match_dist"), "caption": clean_text(im.get("caption")),
                               "query": q["q"], "note": q.get("note") or "", "site": p["site"], "page_url": p["page_url"], "page_title": clean_text(p.get("title")),
+                              "source_url": im.get("src"),  # 다른 기사 썸네일 거르기용 (review.other_post_thumb)
                               "width": w, "height": ht, "origin": "article" if q["slot"] == "article" else "google"})
     return cands
 

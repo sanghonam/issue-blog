@@ -194,6 +194,18 @@ def last_result_line(stdout: str) -> str:
 Runner = Callable[..., subprocess.CompletedProcess]
 
 
+def clean_text(s: str) -> str:
+    """UTF-8로 못 바꾸는 깨진 문자(짝 잃은 서로게이트, 예: 이모지 반쪽 '\\ud83d')를 지운다.
+    짝이 맞는 서로게이트는 원래 글자로 합친다 (2026-12-30 17:00 회차: 기사 페이지의 반쪽 이모지로 사진 단계가 멈춤)."""
+    if not s:
+        return s
+    try:
+        s.encode("utf-8")
+        return s
+    except UnicodeEncodeError:
+        return s.encode("utf-16", "surrogatepass").decode("utf-16", "replace").replace("\ufffd", "")
+
+
 def call_claude(
     *,
     system: str,
@@ -208,6 +220,7 @@ def call_claude(
 ) -> LlmResult:
     """claude -p 1회 호출. 어떤 실패도 예외 없이 LlmResult(ok=False)로 돌려준다.
     images: 이미지 파일 경로 목록 — 있으면 stream-json으로 이미지와 user 텍스트를 함께 보낸다."""
+    system, user = clean_text(system), clean_text(user)
     bin_path = bin_path or find_claude_bin()
     if not bin_path:
         return LlmResult(ok=False, model=model, retryable=False,
