@@ -80,8 +80,17 @@ def names_of(name: str, accounts: Accounts) -> list[str]:
     return [n for n in [name, *((acc or {}).get("aliases") or [])] if len(norm_name(n)) >= 2]
 
 
-def person_check(candidate: dict[str, Any], main: str, accounts: Accounts) -> tuple[str, str]:
-    """('pass'|'fail'|'unknown'|'skip', 사유)."""
+def related_names(candidate: dict[str, Any], main: str, issue_names: list[str] | None, accounts: Accounts,
+                  visible: str = "") -> list[str]:
+    """설명 글·사진 속 글자에 이름이 있는, 주인공 말고 이슈에 나오는 인물."""
+    text = " ".join([str(candidate.get("caption") or ""), visible or ""])
+    return [n for n in (issue_names or []) if n and n != main and text_has_name(text, n, accounts)]
+
+
+def person_check(candidate: dict[str, Any], main: str, accounts: Accounts,
+                 issue_names: list[str] | None = None) -> tuple[str, str]:
+    """('pass'|'fail'|'unknown'|'skip', 사유). issue_names: 이슈에 나오는 인물들 — 설명 글이 그중 한 명을 가리키면
+    '다른 인물'로 떨어뜨리지 않고 unknown으로 넘긴다(관련 인물 사진, review_candidates에서 처리)."""
     if candidate.get("slot") == "program":
         return "skip", "프로그램 사진(인물 확인 생략)"
     if candidate.get("other_article"):  # 기사 페이지 안 관련 기사·사이드바 사진 (page_check, 2026-12-30 사용자: 절대 쓰지 않음)
@@ -91,7 +100,7 @@ def person_check(candidate: dict[str, Any], main: str, accounts: Accounts) -> tu
     cap = " ".join(str(candidate.get("caption") or "").split())
     if any(norm_name(n) in norm_name(cap) for n in names_of(main, accounts)):
         return "caption", f"설명 글에 '{main}' 있음"
-    if OTHER_ROLE.search(cap):
+    if OTHER_ROLE.search(cap) and not related_names(candidate, main, issue_names, accounts):
         return "fail", f"설명 글이 다른 인물을 가리킴: {cap[:50]}"
     # 출처 표기뿐이거나 인물 정보가 없는 설명 글 → 기준 사진 비교로 넘김 (2026-12-29: "OSEN DB" 캡션 이효리 사진이 탈락했었다)
     return "unknown", "설명 글에 인물 정보 없음" if cap else "설명 글 없음(인물 확인 안 됨)"
@@ -205,7 +214,8 @@ def ref_check(candidate: dict[str, Any], refs: list[dict[str, Any]], call_fn: Ca
 def pick_refs(reviewed: list[dict[str, Any]], cand: dict[str, Any]) -> list[dict[str, Any]]:
     """기준 사진: 설명 글·사진 속 글자로 주인공이 확인된 사진. 원문 기사 사진을 먼저, 같은 검색어 결과를 다음으로."""
     ok = [c for c in reviewed if c["review"]["person"] in ("pass", "caption") and c["review"]["grade"] == "P"
-          and c is not cand and c["review"].get("scene_match") != "아님" and c["review"].get("kind") != "화보"]
+          and c is not cand and c["review"].get("scene_match") != "아님" and c["review"].get("kind") != "화보"
+          and not c["review"].get("related")]  # 관련 인물 사진은 주인공 기준이 될 수 없다
     # 이번 장면이 아닌 사진·연출 화보는 기준으로 쓰지 않음 (2026-12-29: i04 옛 화보가 기준이 됨)
     ok.sort(key=lambda c: (c.get("origin") != "article", c.get("query") != cand.get("query")))
     return ok[:MAX_REFS]
@@ -512,7 +522,7 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
     todo = []
     for c in cands:
         key = f"scene|{model}|{PROMPT_VERSION}|{c.get('sha256') or c['file']}|{note_for(c, notes, main, program, issue)}"
-        if ratio_ok(c) and person_check(c, main, accounts)[0] != "fail" and key not in cache:
+        if ratio_ok(c) and person_check(c, main, accounts, issue_names)[0] != "fail" and key not in cache:
             todo.append((key, c))
 
     def run_scene(item: tuple[str, dict[str, Any]]) -> tuple[str, dict[str, Any]]:
@@ -523,7 +533,8 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
         cost += res.get("cost_usd") or 0.0
         cache[key] = dict(res, cost_usd=0.0) if res.get("ok") else res  # 실패는 다음 회차에 다시
     for c in cands:
-        person = person_check(c, main, accounts)
+        person = person_check(c, main, accounts, issue_names)
+        related: list[str] = []
         note = note_for(c, notes, main, program, issue)
         if not ratio_ok(c):  # 모델을 부르지 않고 탈락
             out.append(dict(c, review={"grade": "F", "pass": False, "person": person[0], "note": note,
@@ -538,13 +549,24 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
                 cache.pop(key, None)
             if person[0] == "unknown" and text_has_name(scene.get("visible_text") or "", main, accounts):
                 person = ("pass", f"사진 속 글자에 '{main}' 있음")
+            elif person[0] == "unknown":
+                # 주인공 이름은 없지만 이슈에 나오는 다른 인물 이름이 있으면 그 인물 사진으로 본다
+                # (2026-12-30 SBS 연예대상 편: 문근영·주우재 수상 사진 19장이 '주인공 이서진과 다른 장면'으로 다 떨어져
+                #  글 뒤쪽 25줄에 사진이 없었다. 사용자: "관련있는 사람이면 ㅇㅋ", "사진과 사진 사이에 글이 길어")
+                related = related_names(c, main, issue_names, accounts, scene.get("visible_text") or "")
+                if related:
+                    person = subject_check(("caption", f"설명 글에 이슈 인물 '{related[0]}' 있음"),
+                                           scene.get("title_subject") or "", issue_names, accounts)
             elif person[0] == "caption":  # 제목에 이름이 '들어 있는지'가 아니라 제목의 '주인공'이 누구인지 (2026-12-29)
                 person = subject_check(person, scene.get("title_subject") or "", issue_names, accounts)
             named = sum(1 for nm in issue_names if nm and nm in (c.get("caption") or "") + " " + (scene.get("visible_text") or ""))
             grade, reasons = decide(person, scene, c.get("slot"), person_photos, named)
+            if related and grade == "P" and scene.get("scene_match") not in ("맞음", "일부"):
+                grade = "W"  # 관련 인물 사진은 이번 이슈 장면일 때만 (주인공 기준 사진과 비교할 수 없으므로)
+                reasons.append("관련 인물 사진인데 이번 이슈 장면인지 확인 안 됨")
         use = "인물" if grade == "P" and scene.get("scene_match") == "아님" else "장면"
         out.append(dict(c, review={"grade": grade, "pass": grade == "P", "person": person[0], "note": note,
-                                   "reasons": reasons, "use": use,
+                                   "reasons": reasons, "use": use, **({"related": related} if related and grade == "P" else {}),
                                    **{k: scene.get(k) for k in ("kind", "people", "scene_match", "visible_text", "watermark", "desc", "sexes", "title_subject")}}))
     sex_mismatch(out, main, issue_names, accounts)
     # 2차: 기준 사진과 같은 장면인지 비교
@@ -565,7 +587,8 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
 
     # (a) 기사 설명 글로만 확인된 구글 사진 → 다름이면 '확인 필요'
     group_a = [c for c in out if c["review"]["grade"] == "P" and c["review"]["person"] == "caption"
-               and c.get("origin") != "article" and c["review"].get("use") != "인물"]  # 인물 사진은 장면이 원래 다르다
+               and c.get("origin") != "article" and c["review"].get("use") != "인물"  # 인물 사진은 장면이 원래 다르다
+               and not c["review"].get("related")]  # 관련 인물은 주인공 기준 사진과 다른 게 당연
     for c, (r, refs) in zip(group_a, _parallel(ref_for, group_a, workers)):
         rv = c["review"]
         if not refs:

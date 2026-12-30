@@ -438,3 +438,26 @@ def test_other_post_thumbnail_fails_person_check():
     assert rv.person_check(own, "전소미", Accounts([]))[0] == "caption"
     plain = dict(thumb, source_url="https://img.example.com/2026/12/30/abc.jpg")  # 번호 없는 주소는 그대로
     assert rv.person_check(plain, "전소미", Accounts([]))[0] == "caption"
+
+
+def test_related_issue_person_photo_passes(tmp_path):
+    """주인공 이름은 없어도 설명 글이 이슈의 다른 인물을 가리키면 그 인물 사진으로 통과 (2026-12-30 SBS 연예대상 편:
+    문근영·주우재 사진이 '주인공과 다른 장면'으로 다 떨어져 글 뒤쪽에 사진이 없었다)."""
+    issue = {"title": "SBS 연예대상", "summary": "s", "headline_people": ["이서진", "문근영"], "people": ["이서진", "문근영"]}
+
+    def call(**kw):
+        subj = "문근영" if "문근영" in kw["user"] else ("이서진" if "이서진" in kw["user"] else "")
+        if "기준 사진" in kw["user"]:
+            return LlmResult(ok=True, data={"same_scene": "다름", "target": 0, "reason": "옷이 다름"}, cost_usd=0.0)
+        if "schema" in kw and "watermark" not in kw["schema"]["properties"] or "kind" not in kw["schema"]["properties"]:
+            return LlmResult(ok=True, data={k: ("없음" if v.get("enum") else "") for k, v in kw["schema"]["properties"].items()} , cost_usd=0.0)
+        return LlmResult(ok=True, data={"kind": "방송화면", "people": 1, "scene_match": "맞음", "visible_text": "",
+                                        "watermark": "없음", "desc": "d", "sexes": ["모름"], "title_subject": subj}, cost_usd=0.0)
+    cands = [{"n": 1, "file": "a.jpg", "sha256": "a", "caption": "이서진, 올해의 예능인상", "slot": "s1", "origin": "article", "width": 800, "height": 600},
+             {"n": 2, "file": "b.jpg", "sha256": "b", "caption": "배우 문근영, 여자 신인상 수상", "slot": "s1", "origin": "google", "width": 800, "height": 600},
+             {"n": 3, "file": "c.jpg", "sha256": "c", "caption": "배우 김아무개 축하 무대", "slot": "s1", "origin": "google", "width": 800, "height": 600}]
+    out, _ = rv.review_candidates(cands, {}, issue, Accounts([]), call, "m", votes=1, workers=1)
+    by = {c["n"]: c["review"] for c in out}
+    assert by[1]["grade"] == "P" and not by[1].get("related")
+    assert by[2]["grade"] == "P" and by[2]["related"] == ["문근영"]
+    assert by[3]["grade"] == "F"
