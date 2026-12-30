@@ -49,6 +49,14 @@ def load_topic(name: str) -> ModuleType:
     return mod
 
 
+def require_part(name: str, part: str) -> None:
+    """주제에 이 단계 몫(예: extract_prompt)이 있는지. 없으면 ValueError → 단계는 종료 코드 2 (DESIGN §9.5).
+    지금 단계 코드는 연예 몫을 쓰므로, 몫이 없는 주제가 연예 값으로 도는 일을 여기서 막는다."""
+    d = topic_dir(name)
+    if not ((d / f"{part}.py").is_file() or (d / part).is_dir()):
+        raise ValueError(f"주제 {name}에는 {part}가 아직 없습니다 (topics/{name}/)")
+
+
 def settings_defaults(name: str) -> dict:
     """주제 코드 기본값 (설정 읽는 순서 2번, DESIGN §9.6). 없으면 빈 dict."""
     if not topic_dir(name).is_dir():

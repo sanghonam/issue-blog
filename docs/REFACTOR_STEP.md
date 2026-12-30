@@ -101,3 +101,15 @@
   - [x] 전체 430 passed, 1 skipped / `tests/refactor` 68 passed (C1 수집 결과·요청·캐시·로그 같음)
   - [x] `path.resolve('topics/entertain/collect','..','..','..')` = 프로젝트 루트
 - **커밋**: `refactor: 연예 수집 코드를 topics/entertain/collect로`
+
+### Step 8. (반복 3) 추출·병합 프롬프트 옮기기 — C6
+- **목표**: Stage 2·4의 연예 프롬프트를 주제 몫으로.
+- **파일**: `topics/entertain/extract_prompt.py`(새), `topics/entertain/merge_prompt.py`(새), `stages/stage02_extract/extract.py`, `stages/stage04_merge/merge.py`(다시 내보내기만), `stages/stage0{2,4}_*/run.py`, `common/topic.py`(`require_part`)
+- **구현 내용**:
+  - 프롬프트·사건 종류·응답 모양·길이 한도를 글자 하나 안 바꾸고 옮김. 옛 모듈은 같은 이름으로 다시 내보내 기존 테스트·캐시 키(`PROMPT_VERSION`) 그대로
+  - 프롬프트가 없는 주제(패션)로 Stage 2·4를 부르면 연예 값으로 돌지 않고 "설정 오류" 종료 코드 2
+- **검증**: `python -m pytest -q`, `ISSUE_TOPIC=fashion python stages/stage02_extract/run.py --date today`
+- **완료 조건**:
+  - [x] 전체 430 passed, 1 skipped / `tests/refactor` 68 passed (C6 프롬프트 글자 같음)
+  - [x] 패션 주제로 Stage 2·4 → 종료 코드 2
+- **커밋**: `refactor: 추출·병합 프롬프트를 topics/entertain으로`
