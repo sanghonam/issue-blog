@@ -4,7 +4,7 @@
 
 1. Bash로 이 폴더에서 `python -X utf8 stages/stage07_publish/schedule.py --date today --json`을 실행한다.
    출력은 시각 순서로 된 JSON 배열이다: [{"slot": 1~9, "window": "새벽|오전|오후|밤", "at": "YYYY-MM-DDTHH:MM:00+09:00", "past": true|false}]
-   규칙(sources.yaml settings.publish.runs): 새벽 4번, 오전 2번, 오후 2번, 밤(20~23시) 1번. 같은 구간 안에서는 시(hour)가 겹치지 않는다.
+   규칙(settings.yaml settings.publish.runs): 새벽 4번, 오전 2번, 오후 2번, 밤(20~23시) 1번. 같은 구간 안에서는 시(hour)가 겹치지 않는다.
 2. 배열의 항목마다 update_scheduled_task를 부른다.
    - taskId는 "issue-blog-run-<slot>"(slot 1~9)
    - fireAt에는 그 항목의 at 값을 그대로 넣는다

@@ -34,6 +34,7 @@ if str(ROOT) not in sys.path:
 from common.config import KST, Config, load_config, resolve_date  # noqa: E402
 from common.jsonl import read_jsonl, write_json, write_jsonl  # noqa: E402
 from common.llm import call_claude, find_claude_bin  # noqa: E402
+from common.topic import require_part  # noqa: E402
 from stages.stage02_extract.extract import PROMPT_VERSION, build_items, extract_items  # noqa: E402
 
 
@@ -45,9 +46,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--batch-size", type=int, default=None, help="한 호출당 항목 수 (기본: settings.llm.batch_size)")
     parser.add_argument("--limit", type=int, default=None, help="앞에서 N개 항목만 (시험용)")
     parser.add_argument("--refresh", action="store_true", help="추출 캐시 무시")
-    parser.add_argument("--sources", default=None, help="sources.yaml 경로")
-    parser.add_argument("--out-dir", default=None, help="출력 루트 (기본: sources.yaml 옆 out/)")
-    parser.add_argument("--cache-dir", default=None, help="캐시 루트 (기본: sources.yaml 옆 data/cache/)")
+    parser.add_argument("--sources", default=None, help="설정 파일 하나를 직접 줄 때 (기본: settings.yaml + topics/<주제>/topic.yaml)")
+    parser.add_argument("--out-dir", default=None, help="출력 루트 (기본: out/<주제>/, 연예 out/entertain/)")
+    parser.add_argument("--cache-dir", default=None, help="캐시 루트 (기본: data/cache/<주제>/)")
     return parser.parse_args(argv)
 
 
@@ -79,8 +80,8 @@ def run_extract(config: Config, args: argparse.Namespace, call_fn: Callable[...,
     batch_size = args.batch_size or int(llm_cfg.get("batch_size") or 8)
     timeout = float(llm_cfg.get("timeout_sec") or 300)
 
-    out_dir = (Path(args.out_dir) if args.out_dir else config.root / "out") / date_iso
-    cache_dir = (Path(args.cache_dir) if args.cache_dir else config.root / "data" / "cache") / "extract"
+    out_dir = (Path(args.out_dir) if args.out_dir else config.out_root) / date_iso
+    cache_dir = (Path(args.cache_dir) if args.cache_dir else config.cache_root) / "extract"
     log_path = out_dir / "run.log"
     extracted_path, report_path = output_paths(out_dir, model, args.model is not None)
 
@@ -173,6 +174,7 @@ def main(argv: list[str] | None = None, *, call_fn: Callable[..., Any] | None = 
     args = parse_args(argv)
     try:
         config = load_config(args.sources)
+        require_part(config.topic, "extract_prompt")  # 이 주제의 프롬프트가 없으면 멈춤 (DESIGN §9.5)
         resolve_date(args.date)
     except (FileNotFoundError, ValueError, OSError, yaml.YAMLError) as exc:
         print(f"설정 오류: {exc}", file=sys.stderr)

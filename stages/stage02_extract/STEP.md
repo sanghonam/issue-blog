@@ -3,6 +3,7 @@
 > 관련 문서: [`AGENTS.md`](../../AGENTS.md) · [`docs/WORKFLOW.md`](../../docs/WORKFLOW.md) · [`docs/DESIGN.md`](../../docs/DESIGN.md) — §4.4 LLM 호출, §5 Stage 2, §5-1
 > 폴더: `stages/stage02_extract/`
 > 실행 진입점: `python stages/stage02_extract/run.py --date today`
+> 경로 읽는 법 (2026-12-30 주제별 구조): `sources.yaml` → `settings.yaml`(공통)·`topics/entertain/topic.yaml`(연예), `out/{date}` → `out/entertain/{date}`, 연예 전용 코드는 `topics/entertain/`. 아래 작업 기록은 당시 이름 그대로 둔다.
 > 진행 방법: STEP 하나 끝날 때마다 검증 통과 확인 → 이 문서 진행표·완료 조건 체크 → 코드와 같은 커밋 (1 STEP = 1 커밋).
 
 ---
@@ -24,10 +25,10 @@
 ## 1. 입출력
 
 ### 입력
-- `out/{date}/news.jsonl`, `out/{date}/posts.jsonl` (Stage 1 출력, 둘 중 하나만 있어도 동작)
-- `sources.yaml` → `settings.llm`, `settings.body_excerpt_chars`
+- `out/entertain/{date}/news.jsonl`, `out/entertain/{date}/posts.jsonl` (Stage 1 출력, 둘 중 하나만 있어도 동작)
+- `settings.yaml` → `settings.llm`, `settings.body_excerpt_chars`
 
-### 출력 (`out/{date}/`)
+### 출력 (`out/entertain/{date}/`)
 | 파일 | 내용 |
 |---|---|
 | `extracted.jsonl` | 항목별 추출 결과 (`--model` 지정 시 `extracted.{model}.jsonl`) |
@@ -36,7 +37,7 @@
 | `run.log` | append |
 
 ### 캐시
-- `data/cache/extract/{sha1}.json` — `sha1(model + prompt_version + title + text)` 항목 단위
+- `data/cache/entertain/extract/{sha1}.json` — `sha1(model + prompt_version + title + text)` 항목 단위
 
 ### `extracted.jsonl` 레코드
 ```json
@@ -70,10 +71,11 @@
 common/llm.py                 ← claude -p 래퍼 (실행 파일 탐색, 호출, 결과 파싱)
 stages/stage02_extract/
 ├─ STEP.md                    ← 이 문서
-├─ extract.py                 ← 항목 구성·배치·프롬프트·검증·캐시
+├─ extract.py                 ← 항목 구성·배치·검증·캐시
 ├─ run.py                     ← CLI + extract_report
 ├─ compare.py                 ← 모델별 결과 비교 리포트
 └─ tests/
+topics/entertain/extract_prompt.py ← 연예 추출 프롬프트·분류 목록 (2026-12-30에 extract.py에서 옮김)
 ```
 
 ---

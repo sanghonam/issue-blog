@@ -1,7 +1,8 @@
 # Stage 08 homefeed — STEP 진행표
 
 > 목적: 네이버 **홈판**에 노출되는 연예 블로그 글을 대량으로 모아 제목·본문·시간·블로그 신호를 분석하고, 우리 파이프라인(제목 규칙·Stage 5 작성 프롬프트·발행 시간대)에 반영할 것을 제안한다.
-> 보고서: `docs/HOMEFEED_ANALYSIS.md`. 원자료: `data/homefeed/`(커밋 안 함).
+> 보고서: `docs/HOMEFEED_ANALYSIS.md`(2026-12-30 분석 스냅샷). 제안과 반영·보류 현황: `docs/HOMEFEED_CHANGE_PROPOSAL.md`. 원자료: `data/homefeed/`(커밋 안 함).
+> 경로 읽는 법 (2026-12-30 주제별 구조): `sources.yaml` → `settings.yaml`(공통)·`topics/entertain/topic.yaml`(연예), `out/{date}` → `out/entertain/{date}`, 연예 전용 코드는 `topics/entertain/`. 아래 작업 기록은 당시 이름 그대로 둔다.
 > 경계: 공개 페이지만 읽는다. 이미지 파일은 받지 않는다(HTML 속 가로·세로·캡션만). 로그인 정보는 입력·저장하지 않는다.
 
 ## 확인한 사실 (2026-12-30, 다음 작업자용)

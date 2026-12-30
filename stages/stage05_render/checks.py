@@ -14,10 +14,20 @@ from stages.stage05_render.material import norm_quote, source_text
 
 ORDER = {"P": 0, "W": 1, "F": 2}
 
-# B-2 길이 (공백 제외)
-LEN_OK = (1000, 1400)
-LEN_WARN_MIN = 800
-LEN_SHORT_OK = 600       # 재료가 원문 2건 이하면 짧은 글 허용 (REVIEW_RULES §6-2)
+# 글 길이·제목 기준값(사건 종류별 제목 모양 등)은 주제 몫 (DESIGN §9.3) — 다시 내보내기만.
+# 이 모듈 이름으로 묶이므로 monkeypatch(ck.LEN_OK 등)도 예전처럼 듣는다
+from topics.entertain.write.check_rules import (  # noqa: E402,F401
+    BROADCAST_EVENTS,
+    HEAVY_EVENTS,
+    LEN_OK,
+    LEN_SHORT_OK,
+    LEN_WARN_MIN,
+    TITLE_LEN,
+    TYPE_BONUS,
+    TYPE_TABLE,
+    WORK_ALIASES,
+)
+
 # B-3 줄 길이
 LINE_OK, LINE_WARN = 20, 22
 # B-6c 가독성 (코드로 볼 수 있는 부분)
@@ -251,25 +261,6 @@ def body_check(draft: dict[str, Any], material: dict[str, Any]) -> dict[str, Any
 
 
 # ───────────────────────── 제목 검사 (REVIEW_RULES §2, TITLE_RULES §1-1·§3·§4·§6) ─────────────────────────
-
-TITLE_LEN = (25, 40)
-BROADCAST_EVENTS = {"예능", "방송발언", "작품출연", "작품공개", "시청률", "수상"}
-HEAVY_EVENTS = {"사건사고", "사망", "건강"}
-# TITLE_RULES §4: event_type → (1순위, 2순위)
-TYPE_TABLE = {
-    **dict.fromkeys(["열애", "결혼", "임신출산"], ("T1", "T3")),
-    **dict.fromkeys(["결별", "이혼"], ("T2", "T1")),
-    **dict.fromkeys(["근황", "가족", "자녀", "예능", "방송발언", "SNS"], ("T2", "T3")),
-    **dict.fromkeys(["캐스팅", "작품출연"], ("T5", "T6")),
-    **dict.fromkeys(["작품공개", "시청률"], ("T7", "T6")),
-    **dict.fromkeys(["수상", "차트기록"], ("T6", "T4")),
-    **dict.fromkeys(["컴백", "신곡", "앨범"], ("T4", "T1")),
-    "기부선행": ("T1", "T4"),
-    **dict.fromkeys(["사건사고", "사망", "건강"], ("T8", "T8")),
-}
-TYPE_BONUS = {"T2": 3, "T3": 3, "T1": 2, "T6": 2, "T4": 2, "T5": 1, "T7": 0, "T8": 0}
-# 누구나 아는 장수 프로그램 줄임말만 허용 (TITLE_RULES §1-1)
-WORK_ALIASES = {"슈퍼맨이돌아왔다": ["슈돌"], "나혼자산다": ["나혼산"], "미운우리새끼": ["미우새"]}
 
 _SPECIAL = re.compile(r"[\[\]｜|/…]|!!|\?\?|\?!|\.{3,}|[\U0001F300-\U0001FAFF\u2600-\u27BF]")
 _YESNO_END = re.compile(r"(까|과연)\?*$")  # ~할까?·~일까?·~맡을까?·과연? (T2의 '이유?'·'어디길래?'는 통과)

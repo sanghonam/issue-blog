@@ -36,13 +36,8 @@ from common.config import Config, KST, load_config, resolve_date  # noqa: E402
 from common.http_client import HttpClient  # noqa: E402
 from common.jsonl import write_json, write_jsonl  # noqa: E402
 
-try:
-    from stages.stage01_collect.blogs import collect_blogs
-    from stages.stage01_collect.news import collect_news
-except ModuleNotFoundError:  # pragma: no cover - 스크립트 직접 실행 시
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from blogs import collect_blogs  # type: ignore
-    from news import collect_news  # type: ignore
+from common.collect import CollectContext  # noqa: E402
+from common.topic import load_topic  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
@@ -62,9 +57,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--skip-bodies", action="store_true", help="본문(기사·블로그) 수집 생략")
     parser.add_argument("--refresh", action="store_true", help="캐시를 무시하고 재다운로드")
     parser.add_argument("--body-top-n", type=int, default=None, help="본문을 받을 상위 기사 수 (기본: settings.news.body_top_n)")
-    parser.add_argument("--sources", default=None, help="sources.yaml 경로 (기본: 프로젝트 루트)")
-    parser.add_argument("--out-dir", default=None, help="출력 루트 디렉터리 (기본: sources.yaml 옆 out/)")
-    parser.add_argument("--cache-dir", default=None, help="캐시 루트 디렉터리 (기본: sources.yaml 옆 data/cache/)")
+    parser.add_argument("--sources", default=None, help="설정 파일 하나를 직접 줄 때 (기본: settings.yaml + topics/<주제>/topic.yaml)")
+    parser.add_argument("--out-dir", default=None, help="출력 루트 (기본: out/<주제>/, 연예 out/entertain/)")
+    parser.add_argument("--cache-dir", default=None, help="캐시 루트 (기본: data/cache/<주제>/)")
     return parser.parse_args(argv)
 
 
@@ -96,7 +91,7 @@ def run_collect(
     *,
     now: datetime | None = None,
 ) -> int:
-    """수집 1회 실행. 반환값은 종료 코드(0)."""
+    """수집 1회 실행 (공통 틀). 수집 자체는 주제의 collect(ctx). 반환값은 종료 코드(0)."""
     now = now or datetime.now(KST)
     started_at = now.isoformat(timespec="seconds")
     started_mono = time.monotonic()
@@ -104,80 +99,40 @@ def run_collect(
     date_info = resolve_date(args.date, now=now)
     date_iso = date_info.iso_date
 
-    out_root = Path(args.out_dir) if args.out_dir else config.root / "out"
+    out_root = Path(args.out_dir) if args.out_dir else config.out_root
     out_dir = out_root / date_iso
-    cache_root = Path(args.cache_dir) if args.cache_dir else config.root / "data" / "cache"
-    news_cache = cache_root / "news" / date_iso
-    blog_cache = cache_root / "raw" / date_iso
+    cache_root = Path(args.cache_dir) if args.cache_dir else config.cache_root
     log_path = out_dir / "run.log"
 
     def log(message: str, at: datetime | None = None) -> None:
         append_log(log_path, message, at or datetime.now(now.tzinfo))
 
-    settings = config.settings
-    news_cfg = settings.get("news") or {}
-    news_ran = (not args.skip_news) and bool(news_cfg.get("enabled", True))
-    blogs_ran = (not args.skip_blogs) and bool(config.enabled_blogs)
+    def write(name: str, data: Any) -> None:
+        if name.endswith(".jsonl"):
+            write_jsonl(out_dir / name, data)
+        else:
+            write_json(out_dir / name, data)
 
-    log(
-        f"[start] date={date_iso} news={news_ran} blogs={blogs_ran} "
-        f"refresh={args.refresh} skip_bodies={args.skip_bodies} skip_newsstand={args.skip_newsstand} "
-        f"sources={config.sources_path}"
+    collector = load_topic(config.topic).collect
+    ctx = CollectContext(write=write, 
+        client=client, date_iso=date_iso, now=now, settings=config.settings, sources=config.enabled_blogs,
+        cache_root=cache_root, refresh=args.refresh, log=log, config=config,
+        options={"skip_news": args.skip_news, "skip_blogs": args.skip_blogs, "skip_bodies": args.skip_bodies,
+                 "skip_newsstand": args.skip_newsstand, "body_top_n": args.body_top_n},
     )
+    note = collector.start_note(ctx) if hasattr(collector, "start_note") else f"topic={config.topic}"
+    log(f"[start] date={date_iso} {note} sources={config.sources_path}")
 
-    news_report: dict[str, Any] | None = None
-    trend: dict[str, Any] | None = None
-    blog_report: list[dict[str, Any]] = []
-
-    if news_ran:
-        rows, trend, news_report = collect_news(
-            client,
-            date_iso=date_iso,
-            settings=settings,
-            cache_dir=news_cache,
-            body_top_n=args.body_top_n,
-            skip_bodies=args.skip_bodies,
-            skip_newsstand=args.skip_newsstand,
-            refresh=args.refresh,
-            now=now,
-        )
-        write_jsonl(out_dir / "news.jsonl", rows)
-        if trend is not None:
-            write_json(out_dir / "trend_keywords.json", trend)
-        n_err = len(news_report.get("errors") or [])
-        log(
-            f"[news] articles={news_report.get('unique_articles', 0)} "
-            f"bodies={news_report.get('bodies_fetched', 0)} trend={news_report.get('trend_keywords', 0)} "
-            f"newsstand={news_report.get('newsstand_ct6', '-')} errors={n_err}"
-        )
-    else:
-        log("[news] skipped")
-
-    if blogs_ran:
-        posts, blog_report = collect_blogs(
-            client,
-            config.enabled_blogs,
-            date_iso=date_iso,
-            settings=settings,
-            cache_dir=blog_cache,
-            skip_bodies=args.skip_bodies,
-            refresh=args.refresh,
-            now=now,
-        )
-        write_jsonl(out_dir / "posts.jsonl", posts)
-        blogs_ok = sum(1 for r in blog_report if not r.get("errors"))
-        log(f"[blogs] posts={len(posts)} blogs_ok={blogs_ok}/{len(blog_report)}")
-    else:
-        log("[blogs] skipped")
+    result = collector.collect(ctx)
+    for name, data in result.files.items():
+        write(name, data)
 
     finished = datetime.now(now.tzinfo)
     report = {
         "date": date_iso,
         "started_at": started_at,
         "finished_at": finished.isoformat(timespec="seconds"),
-        "skipped": {"news": not news_ran, "blogs": not blogs_ran},
-        "news": news_report,
-        "blogs": blog_report,
+        **result.report,
     }
     write_json(out_dir / "collect_report.json", report)
 
@@ -205,7 +160,7 @@ def main(argv: list[str] | None = None, *, client: HttpClient | None = None, now
     except Exception as exc:  # 예상 못한 오류도 치명적으로 취급
         try:
             date_iso = date_info.iso_date
-            log_path = (Path(args.out_dir) if args.out_dir else config.root / "out") / date_iso / "run.log"
+            log_path = (Path(args.out_dir) if args.out_dir else config.out_root) / date_iso / "run.log"
             append_log(log_path, f"[fatal] {type(exc).__name__}: {exc}", datetime.now(KST))
         except Exception:
             pass

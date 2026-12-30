@@ -4,6 +4,7 @@
     python stages/stage07_publish/run_once.py                 # 지금 시각 이슈로 계정마다 1편씩, settings.publish.mode대로
     python stages/stage07_publish/run_once.py --mode save     # 이번만 임시저장(시험)
     python stages/stage07_publish/run_once.py --until pick    # 발행 전까지만(이슈 고르기까지)
+    python stages/stage07_publish/run_once.py --topic entertain   # 주제 (기본 entertain, DESIGN §9.7)
 
 2026-12-29 사용자 결정 (docs/DESIGN.md "Stage 7 운영 방식"):
 - 실행할 때마다 이슈를 새로 조사한다(Stage 1 --refresh). 글은 그 시각에 떠 있는 이슈여야 한다
@@ -20,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
@@ -32,8 +34,9 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from common.config import KST, load_config, resolve_date  # noqa: E402
-from stages.stage07_publish.accounts import AccountError, load_accounts  # noqa: E402
-from stages.stage07_publish.run import DONE, load_log, pick_pairs, same_issue  # noqa: E402
+from common.topic import DEFAULT_TOPIC, ENV_NAME, check_name, lock_name, topic_dir  # noqa: E402
+from stages.stage07_publish.accounts import AccountError, accounts_for_topic, load_accounts  # noqa: E402
+from stages.stage07_publish.run import DONE, load_drafts, load_log, pick_pairs, same_issue  # noqa: E402
 from stages.stage07_publish.schedule import MODES, ScheduleError, settings as publish_settings  # noqa: E402
 
 PY = [sys.executable, "-X", "utf8"]
@@ -91,9 +94,14 @@ def archive_drafts(drafts_dir: Path, dest: Path) -> int:
     return len(files)
 
 
-def stage(cmd: list[str], log: list[dict[str, Any]], name: str) -> int:
+def child_env(topic: str) -> dict[str, str]:
+    """자식 단계에 주제를 넘긴다 (단계 명령·인자는 그대로, DESIGN §9.7)."""
+    return {**os.environ, ENV_NAME: topic}
+
+
+def stage(cmd: list[str], log: list[dict[str, Any]], name: str, topic: str = DEFAULT_TOPIC) -> int:
     t = time.perf_counter()
-    proc = subprocess.run(PY + cmd, cwd=ROOT, capture_output=True)
+    proc = subprocess.run(PY + cmd, cwd=ROOT, capture_output=True, env=child_env(topic))
     out = (proc.stdout + proc.stderr).decode("utf-8", "replace")
     tail = "\n".join(out.strip().splitlines()[-8:])
     log.append({"step": name, "rc": proc.returncode, "seconds": round(time.perf_counter() - t, 1), "tail": tail})
@@ -105,21 +113,36 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="run_once", description="한 번 돌기: 이슈 가져오기 → 작성 → 발행")
     p.add_argument("--date", default="today")
     p.add_argument("--mode", default=None, choices=list(MODES), help="이번만 발행 방식 바꾸기")
-    p.add_argument("--out-dir", default=None, help="Stage 1~6·5 결과 폴더 (기본: out/). 발행 기록은 항상 out/{date}/publish")
+    p.add_argument("--out-dir", default=None, help="Stage 1~7 결과 폴더 (기본: out/<주제>/, 연예 out/entertain/). 발행 기록은 늘 out/<주제>/{date}/publish")
     p.add_argument("--until", default=None, choices=STEPS, help="이 단계까지만")
     p.add_argument("--from", dest="start", default=None, choices=["images", "publish"], help="이 단계부터 (앞 단계 결과가 있을 때)")
+    p.add_argument("--topic", default=DEFAULT_TOPIC, help=f"주제 (topics/<주제>, 기본 {DEFAULT_TOPIC})")
     args = p.parse_args(argv)
+    try:
+        check_name(args.topic)
+        if not topic_dir(args.topic).is_dir():
+            raise ValueError(f"주제가 없습니다: {args.topic}")
+    except ValueError as e:
+        print(f"[run_once] {e}", file=sys.stderr)
+        return 2
 
     # 겹침 방지: 앞 회차가 아직 돌면 이번 회차는 건너뜀 (2시간 넘은 잠금은 죽은 것으로 보고 무시)
-    lock = ROOT / "data" / "run_once.lock"
+    # 잠금은 주제마다 따로 (연예는 지금처럼 data/run_once.lock)
+    lock = ROOT / "data" / lock_name(args.topic)
     lock.parent.mkdir(parents=True, exist_ok=True)
     if lock.is_file() and time.time() - lock.stat().st_mtime < 7200:
         print(f"[run_once] 앞 회차가 아직 도는 중이라 건너뜀 ({lock.read_text(encoding='utf-8').strip()})")
         return 3
     lock.write_text(datetime.now(KST).isoformat(timespec="seconds"), encoding="utf-8")
+    prev_topic = os.environ.get(ENV_NAME)
+    os.environ[ENV_NAME] = args.topic  # 이 프로세스의 설정 읽기도 같은 주제로 (끝나면 되돌림)
     try:
         return _main(args)
     finally:
+        if prev_topic is None:
+            os.environ.pop(ENV_NAME, None)
+        else:
+            os.environ[ENV_NAME] = prev_topic
         lock.unlink(missing_ok=True)
 
 
@@ -127,15 +150,19 @@ def _main(args: argparse.Namespace) -> int:
     config = load_config()
     try:
         pub = publish_settings(config.settings.get("publish"))
-        accounts = load_accounts(None, pub)
+        accounts = accounts_for_topic(load_accounts(None, pub), args.topic)
+        if not accounts:
+            raise AccountError(f"주제 {args.topic}를 쓰는 계정이 없음 (publish_accounts.yaml의 topic)")
     except (ScheduleError, AccountError) as e:
         print(f"[run_once] {e}", file=sys.stderr)
         return 2
     mode = args.mode or pub["mode"]
     date_iso = resolve_date(args.date).iso_date
-    out_root = Path(args.out_dir) if args.out_dir else config.root / "out"
+    out_root = Path(args.out_dir) if args.out_dir else config.out_root  # out/<주제>/ (DESIGN §9.7)
     day_dir = out_root / date_iso
-    pub_dir = config.root / "out" / date_iso / "publish"
+    # 발행 기록은 --out-dir와 상관없이 늘 out/<주제>/{date}/publish (옛 코드와 같음. 발행 단계가 늘 거기 쓰므로
+    # 읽는 곳도 같아야 이미 쓴 이슈·하루 글 수를 맞게 센다. 2026-12-30 합친 뒤 시험에서 발견)
+    pub_dir = config.out_root / date_iso / "publish"
     n = min(int(pub["posts_per_run"]), len(accounts))
     od = ["--out-dir", str(out_root)]
     run = {"started": datetime.now(KST).isoformat(timespec="seconds"), "mode": mode, "posts": n, "steps": []}
@@ -157,7 +184,7 @@ def _main(args: argparse.Namespace) -> int:
         ("merge", ["stages/stage04_merge/run.py", "--date", date_iso, "--posts", str(n)]),
     ]
     for name, cmd in ([] if args.start else plan):
-        if stage(cmd + od, log, name) != 0:
+        if stage(cmd + od, log, name, args.topic) != 0:
             return finish(2)
         if args.until == name:
             return finish(0)
@@ -185,19 +212,16 @@ def _main(args: argparse.Namespace) -> int:
             moved = archive_drafts(day_dir / "drafts", day_dir / "drafts_old" / datetime.now(KST).strftime("%H%M%S"))
             if moved:
                 print(f"[run_once] 앞 회차 초안 {moved}개를 drafts_old로 옮김")
-        if stage(cmd + od, log, name) != 0:
+        if stage(cmd + od, log, name, args.topic) != 0:
             return finish(2)
         if args.until == name:
             return finish(0)
 
     # 발행: 계정마다 다른 이슈, 동시에
     drafts_dir = day_dir / "drafts"
-    import re
-    drafts = []
-    for f in sorted(drafts_dir.glob("*_*.json")):
-        if m := re.fullmatch(r"\d+_(\w+)", f.stem):
-            d = json.loads(f.read_text(encoding="utf-8"))
-            drafts.append({"id": m.group(1), "tags": d.get("tags") or [], "label": d.get("label")})
+    skipped: list[dict[str, str]] = []
+    drafts = load_drafts(drafts_dir, skipped)  # 사실·발언 F가 남은 초안은 발행하지 않음 (run.BLOCK_F)
+    run["blocked"] = skipped
     logs = {a["name"]: load_log(pub_dir / f"{a['name']}.json") for a in accounts}
     history = recent_posted(pub_dir.parent.parent, date_iso, int(pub.get("dedup_days") or 1))
     pairs = pick_pairs(drafts, accounts, logs, n, extra=True, history=history)  # 이미 쓴 글이 남으면 무작위 계정에 더
@@ -212,7 +236,8 @@ def _main(args: argparse.Namespace) -> int:
         out_codes = []
         for i in ids:  # 같은 계정(같은 브라우저 프로필)은 차례로
             pr = subprocess.run(PY + ["stages/stage07_publish/run.py", "--date", date_iso, "--only", i, "--account", a,
-                                      "--mode", mode, "--drafts-dir", str(drafts_dir)], cwd=ROOT, capture_output=True, timeout=1800)
+                                      "--mode", mode, "--drafts-dir", str(drafts_dir)], cwd=ROOT, capture_output=True, timeout=1800,
+                                env=child_env(args.topic))
             tail = "\n".join((pr.stdout + pr.stderr).decode("utf-8", "replace").strip().splitlines()[-3:])
             print(f"[run_once] 발행 {a}←{i}: rc={pr.returncode}\n{tail}", flush=True)
             log.append({"step": f"publish {a}<-{i}", "rc": pr.returncode, "seconds": None, "tail": tail})

@@ -3,6 +3,7 @@
 > 관련 문서: [`AGENTS.md`](../../AGENTS.md) · [`docs/WORKFLOW.md`](../../docs/WORKFLOW.md) · [`docs/DESIGN.md`](../../docs/DESIGN.md) — §5 Stage 4
 > 폴더: `stages/stage04_merge/`
 > 실행 진입점: `python stages/stage04_merge/run.py --date today`
+> 경로 읽는 법 (2026-12-30 주제별 구조): `sources.yaml` → `settings.yaml`(공통)·`topics/entertain/topic.yaml`(연예), `out/{date}` → `out/entertain/{date}`, 연예 전용 코드는 `topics/entertain/`. 아래 작업 기록은 당시 이름 그대로 둔다.
 > 진행 방법: STEP 하나 끝날 때마다 검증 통과 확인 → 이 문서 진행표·완료 조건 체크 → 코드와 같은 커밋 (1 STEP = 1 커밋).
 
 ---
@@ -21,13 +22,13 @@
 
 ## 1. 입출력
 
-### 입력 (`out/{date}/`)
+### 입력 (`out/entertain/{date}/`)
 - `clusters.json` (Stage 3)
 - `trend_keywords.json`, `collect_report.json` (Stage 1, 없으면 해당 점수 0)
-- `out/{어제}/issues.json` (있으면 "오늘 첫 등장" 판정)
-- `sources.yaml` → `settings.posts_per_day`, `settings.scoring`, `settings.llm.merge_model`
+- `out/entertain/{어제}/issues.json` (있으면 "오늘 첫 등장" 판정)
+- `settings.yaml`(`settings.llm.merge_model` 등 공통) + `topics/entertain/topic.yaml`(`settings.scoring` 등 연예 값)
 
-### 출력 (`out/{date}/`)
+### 출력 (`out/entertain/{date}/`)
 | 파일 | 내용 |
 |---|---|
 | `issues.json` | 이슈 전체(점수·breakdown·role·selected·post_order·sources) |
@@ -41,10 +42,12 @@
 ```
 stages/stage04_merge/
 ├─ STEP.md     ← 이 문서
-├─ merge.py    ← LLM 입력 축약·프롬프트·응답 검증·폴백·이슈 조립
-├─ score.py    ← Heat·Opportunity·비율 선별
+├─ merge.py    ← LLM 입력 축약·응답 검증·폴백·이슈 조립
+├─ score.py    ← Heat·Opportunity·비율 선별 (계산 방법, 주제 공통)
 ├─ run.py      ← CLI + merge_report
 └─ tests/
+topics/entertain/merge_prompt.py ← 연예 병합 프롬프트 (2026-12-30에 merge.py에서 옮김)
+topics/entertain/pick.py         ← 연예 고르는 기준: 기본 배점·논란 0.9배·회차 줄거리 제외 (2026-12-30에 score.py에서 옮김)
 ```
 
 ---
@@ -56,6 +59,9 @@ stages/stage04_merge/
 > - [x] Step 1. LLM 병합·검증·이슈 조립 — `feat(stage04): Step 1 LLM 병합·검증·이슈 조립`
 > - [x] Step 2. 점수·비율 선별 — `feat(stage04): Step 2 Heat·Opportunity·비율 선별`
 > - [x] Step 3. `run.py` CLI + 실데이터·모델 비교 — `feat(stage04): Step 3 run CLI·merge_report·모델 비교`
+> - [x] Step 4. 처음 터진 시각 기준 신선도 — `feat(stage04): 처음 터진 시각 기준 신선도 감점·후보 제외`
+> - [x] Step 5. 논란·사건 이슈 선정 점수 0.9배 — `feat(stage04): 논란·사건 이슈 선정 점수 0.9배`
+> - [x] Step 6. 회차 줄거리 이슈 후보에서 빼기 — `feat(stage04): 회차 줄거리 이슈 후보에서 빼기`
 
 ### Step 0. 선별 방식 변경 기록·STEP 작성
 - **목표**: 단순 합산 → 화제성 관문 + 비율 슬롯으로 바꾼 근거를 남기고, `max_issues_in_post`를 `posts_per_day`로 바꾼다.
@@ -123,7 +129,7 @@ stages/stage04_merge/
   - 결론: 결과가 같으므로 원칙대로 **merge_model = Haiku**로 확정 (DESIGN §4.4, sources.yaml)
 - **선별 결과** (Haiku): ① 송혜교·수지 VIP 시사회 [anchor] ② 옥순·영호 폭로전 [anchor] ③ 이효리 손가락 사고 고백 ④ 이서진 SBS 연예대상 후보 ⑤ 공효진 뉴욕 귀국
   - 단순 합산(6:4)도 오늘은 같은 5개를 고름 — 오늘은 진입 기회가 높은 이슈가 거의 없어(대부분 0~22점) 역전이 일어나지 않음
-- **발견한 문제 (다음에 고칠 것)**
+- **고친 문제** (12-29에 발견, 같은 날 고침)
   - 뉴스 66건 중 30건의 시각이 날짜만(`T00:00:00`) 있어 Velocity 0 → **Stage 1 수정(2026-12-29)으로 22건으로 줄임**. 재실행 결과 선별: ① 옥순·영호 ② 송혜교·수지 ③ 이효리 ④ 공효진 ⑤ 조윤희. 아일릿 원희 기사는 실제로 20시간 전 기사라 Velocity 0이 맞았음
   - 임영웅 300주 1위(9건)는 '공감 많은' 1위에만 있어 Reach 10점 → 화제성 44로 선별 밖. **수정(2026-12-29)**: 공감 배점 10 → 20, `scoring.reach_weights`로 설정화 → 화제성 50.0(전체 9위), 후보 풀 안. 5편 기준으로는 여전히 선별 밖(5위 66.5와 차이 16.5). 편수를 9편 이상으로 늘리면 선별 대상이 될 수 있음
 

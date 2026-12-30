@@ -37,8 +37,8 @@ python -m pytest -q
 python -X utf8 stages/stage07_publish/run_once.py --mode save
 ```
 
-`--mode save`는 임시저장까지만 한다(발행 안 함). 결과: `out/<날짜>/runs/*.json`, 임시저장 글은 각 블로그 글쓰기 화면에서 확인.
-발행 방식 기본값은 `sources.yaml`의 `settings.publish.mode` (`now` 즉시 발행).
+`--mode save`는 임시저장까지만 한다(발행 안 함). 결과: `out/entertain/<날짜>/runs/*.json`, 임시저장 글은 각 블로그 글쓰기 화면에서 확인.
+발행 방식 기본값은 `settings.yaml`의 `settings.publish.mode` (`now` 즉시 발행).
 
 ## 5. 자동 발행 루틴 다시 등록
 
@@ -49,5 +49,24 @@ python -X utf8 stages/stage07_publish/run_once.py --mode save
 - 프롬프트 원문: [`docs/routines/run.md`](routines/run.md)(발행 한 번), [`docs/routines/planner.md`](routines/planner.md)(그날 시각 정하기)
 - **프롬프트 안 "작업 폴더" 경로를 새 PC의 경로로 바꾼다.**
 - 등록 뒤 각 루틴 편집에서 **🛡 권한을 "자동"으로**, **워크트리는 끔**(발행 기록 `out/`을 같이 써야 함).
-- 시각 규칙: `sources.yaml` `settings.publish.runs` (새벽 4·오전 2·오후 2·밤 1, 구간 안에서 시 안 겹침. 밤 1은 2026-12-30 추가).
+- 시각 규칙: `settings.yaml` `settings.publish.runs` (새벽 4·오전 2·오후 2·밤 1, 구간 안에서 시 안 겹침. 밤 1은 2026-12-30 추가).
 - 앱이 켜져 있고 PC가 깨어 있어야 돈다.
+
+## 설정 파일 위치 (2026-12-30 주제별 구조)
+
+주제(연예, 나중에 스타 패션 …)를 붙일 수 있게 폴더를 나눴다. 설계: `docs/DESIGN.md` §9.
+
+| 고칠 것 | 파일 |
+|---|---|
+| LLM 모델·발행 방식·발행 시각 등 공통 설정 | `settings.yaml` |
+| 연예 소스 블로그·수집·점수 설정 | `topics/entertain/topic.yaml` |
+| 연예 글 제목·본문 규칙 (작성 프롬프트에 그대로 들어감) | `topics/entertain/write/TITLE_RULES.md`, `BODY_RULES.md` |
+
+- 명령은 그대로다. `run_once.py`는 기본이 연예(`--topic entertain`)다.
+- 결과물·캐시는 주제 폴더 안: `out/<주제>/<날짜>/`, `data/cache/<주제>/` (연예 `out/entertain/…`). 발행 기록도 `out/entertain/<날짜>/publish/`.
+- 계정마다 주제를 정하려면 `publish_accounts.yaml`의 계정에 `topic:`을 쓴다(없으면 연예).
+
+## 주제별 구조 되돌리는 법 (2026-12-30 합침)
+
+주제별 구조는 `stage03-cluster`에 합쳐 끝났다(합친 커밋 `e6d167e`). 되돌려야 하면 그 합친 커밋을 거꾸로 적용하고(`git revert -m 1 e6d167e`, 그 뒤 커밋이 있으면 충돌을 살핀다), 옮긴 기록(`out/entertain/` → `out/`)과 루틴 프롬프트 경로도 되돌린다.
+자세한 순서는 [`docs/archive/topic_structure_merge_2026-12-30.md`](archive/topic_structure_merge_2026-12-30.md) 9번.

@@ -1,0 +1,8 @@
+# 시험 전용 가짜 주제 설정 (tests/refactor/test_topics.py가 이 값을 확인한다)
+blogs: []
+settings:
+  posts_per_day: 1
+  llm:
+    writer_model: dummy-writer
+  dummy:
+    only: true

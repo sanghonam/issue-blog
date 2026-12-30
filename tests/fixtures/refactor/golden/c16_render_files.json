@@ -1,0 +1,18 @@
+{
+ "files": [
+  "2026-12-30/drafts/01_i01.json",
+  "2026-12-30/drafts/01_i01.md",
+  "2026-12-30/drafts/02_i02.json",
+  "2026-12-30/drafts/02_i02.md",
+  "2026-12-30/issues.json",
+  "2026-12-30/llm/render/claude-opus-5-5/i01.json",
+  "2026-12-30/llm/render/claude-opus-5-5/i02.json",
+  "2026-12-30/render_report.json",
+  "2026-12-30/run.log"
+ ],
+ "rc": 0,
+ "titles": {
+  "01_i01.json": "이렇게 단아할 줄은.. 서인영, 십자가 앞 재혼 본식 사진 공개",
+  "02_i02.json": "이렇게 단아할 줄은.. 서인영, 십자가 앞 재혼 본식 사진 공개"
+ }
+}

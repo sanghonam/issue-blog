@@ -1,8 +1,9 @@
 # Stage 01 — 수집(collect) 구현 STEP
 
 > 관련 문서: [`AGENTS.md`](../../AGENTS.md) · [`docs/WORKFLOW.md`](../../docs/WORKFLOW.md) · [`docs/DESIGN.md`](../../docs/DESIGN.md) — Stage 1 (1-A 뉴스 / 1-B 블로그)
-> 폴더: `stages/stage01_collect/`
-> 실행 진입점(예정): `python stages/stage01_collect/run.py --date today`
+> 폴더: `stages/stage01_collect/`(실행 틀) + `topics/entertain/collect/`(연예 수집 코드)
+> 실행 진입점: `python stages/stage01_collect/run.py --date today` (보통은 `stages/stage07_publish/run_once.py`가 부름)
+> 경로 읽는 법 (2026-12-30 주제별 구조): `sources.yaml` → `settings.yaml`(공통)·`topics/entertain/topic.yaml`(연예), `out/{date}` → `out/entertain/{date}`, 연예 전용 코드는 `topics/entertain/`. 아래 작업 기록은 당시 이름 그대로 둔다.
 > 진행 방법: STEP 하나 끝날 때마다 검증 통과 확인 → 이 문서 진행표·완료 조건 체크 → 코드와 같은 커밋 (1 STEP = 1 커밋).
 
 ---
@@ -27,11 +28,11 @@
 ## 1. 입출력
 
 ### 입력
-- `sources.yaml` — 블로그 목록 + `settings.news` + `settings.body_excerpt_chars`
+- `topics/entertain/topic.yaml`(블로그 목록 + `settings.news`) + `settings.yaml`(`settings.body_excerpt_chars` 등 공통)
 - 대상 날짜 — `--date today`(KST 오늘) 또는 `YYYY-MM-DD`
-- (선택) `data/cache/news/{date}/newsstand_ct6.json` — ego-browser가 미리 긁어둔 뉴스스탠드 결과
+- (선택) `data/cache/entertain/news/{date}/newsstand_ct6.json` — ego-browser가 미리 긁어둔 뉴스스탠드 결과
 
-### 출력 (`out/{YYYY-MM-DD}/`)
+### 출력 (`out/entertain/{YYYY-MM-DD}/`)
 | 파일 | 내용 |
 |---|---|
 | `news.jsonl` | 랭킹/본문 수집한 뉴스 기사 (아래 레코드) |
@@ -40,16 +41,16 @@
 | `collect_report.json` | 채널·블로그별 수집 건수/오류/소요시간 |
 | `run.log` | 단계 시작/종료/건수/오류 로그 append |
 
-### 캐시 (`data/cache/`)
+### 캐시 (`data/cache/entertain/`)
 ```
-data/cache/news/{date}/ranking_most_viewed.json
-data/cache/news/{date}/ranking_five_minutes.json
-data/cache/news/{date}/ranking_sympathy.json
-data/cache/news/{date}/trend_keywords.json
-data/cache/news/{date}/article_{officeId}_{articleId}.html
-data/cache/news/{date}/newsstand_ct6.json
-data/cache/raw/{date}/{blogId}/list_p{n}.json
-data/cache/raw/{date}/{blogId}/{logNo}.html
+data/cache/entertain/news/{date}/ranking_most_viewed.json
+data/cache/entertain/news/{date}/ranking_five_minutes.json
+data/cache/entertain/news/{date}/ranking_sympathy.json
+data/cache/entertain/news/{date}/trend_keywords.json
+data/cache/entertain/news/{date}/article_{officeId}_{articleId}.html
+data/cache/entertain/news/{date}/newsstand_ct6.json
+data/cache/entertain/raw/{date}/{blogId}/list_p{n}.json
+data/cache/entertain/raw/{date}/{blogId}/{logNo}.html
 ```
 - 같은 날 재실행 시 캐시 존재하면 재다운로드 스킵 (`--refresh`로 강제)
 - 원본 응답은 그대로 저장(디버깅·파서 수정 후 재파싱용)
@@ -58,21 +59,25 @@ data/cache/raw/{date}/{blogId}/{logNo}.html
 
 ## 2. 폴더·파일 구성
 
+지금 구조 (2026-12-30 주제별 구조 이후):
 ```
 stages/stage01_collect/
 ├─ STEP.md                  ← 이 문서
 ├─ run.py                   ← CLI 진입점: 오케스트레이션 + 출력 저장
-├─ news.py                  ← [1-A] 랭킹 API 4종 + 뉴스스탠드 병합 + 본문 수집
-├─ blogs.py                 ← [1-B] 블로그 목록/본문 수집
-├─ parsers.py               ← 날짜/JSON/HTML 텍스트 정제 파서 모음
-├─ newsstand_ct6.mjs        ← (ego-browser) 뉴스스탠드 ct6 순회 수집 → raw JSON
+├─ news.py·blogs.py·parsers.py ← 옛 경로 별칭 (진짜 코드는 topics/entertain/collect/)
 └─ tests/
    ├─ fixtures/             ← 실제 응답 샘플(익명화 불필요, 공개 응답)
-   └─ test_parsers.py       ← 파서 단위 테스트(pytest)
+   └─ test_*.py             ← 단위 테스트(pytest)
 
-common/                     ← 여러 단계가 공유하는 최소 유틸
-├─ __init__.py
-├─ config.py                ← sources.yaml / .env 로드, KST 날짜 유틸
+topics/entertain/collect/   ← 연예 수집 코드
+├─ news.py                  ← [1-A] 랭킹 API + 뉴스스탠드 병합 + 본문 수집
+├─ blogs.py                 ← [1-B] 블로그 목록/본문 수집
+├─ parsers.py               ← 날짜/JSON/HTML 텍스트 정제 파서 모음
+└─ newsstand_ct6.mjs        ← (ego-browser) 뉴스스탠드 ct6 순회 수집 → raw JSON
+
+common/                     ← 여러 단계가 공유하는 유틸
+├─ config.py                ← settings.yaml + topics/<주제>/topic.yaml / .env 로드, KST 날짜 유틸
+├─ topic.py                 ← 주제 이름 → 설정·출력(out/<주제>/)·캐시(data/cache/<주제>/) 위치
 ├─ jsonl.py                 ← JSONL 읽기/쓰기(원자적 저장)
 └─ http_client.py           ← httpx 래퍼(UA, 타임아웃, 재시도, 호스트별 스로틀, raw 캐시)
 ```
@@ -348,11 +353,11 @@ REFERER = "https://m.entertain.naver.com/ranking"
 - [x] 캐시 재실행 시 네트워크 요청 최소화 (재실행 31.8s→0.2s, 캐시 mtime 불변, 실패 응답만 재시도)
 - [x] `--skip-blogs`(뉴스 단독 71건) / `--skip-news`(블로그 단독 75건, news.jsonl 보존) 모드 동작
 - [x] pytest 통과(121), 실제 날짜(2026-12-23) 스모크 성공
-- **Stage 1 완료. 다음 단계**: Stage 02 (LLM 인물/이벤트 추출) — LLM API 키·provider 필요
+- **Stage 1 완료. 다음 단계**: Stage 02 (LLM 인물/이벤트 추출) — 이후 Claude Code CLI(`claude -p`)로 확정, API 키 불필요
 
 ---
 
-## 4. `sources.yaml` (Stage 1이 읽는 부분)
+## 4. 설정 (Stage 1이 읽는 부분 — 지금은 `topics/entertain/topic.yaml`의 `blogs`·`settings.news`, 공통값은 `settings.yaml`)
 ```yaml
 blogs:
   - id: blogid1
@@ -389,7 +394,7 @@ settings:
 
 ## 6. 실제 소스 블로그 (2026-12-23 등록)
 
-`sources.yaml`에 등록 완료. 7곳 모두 목록 API 응답 확인됨.
+`sources.yaml`에 등록 완료(지금은 `topics/entertain/topic.yaml`). 7곳 모두 목록 API 응답 확인됨.
 
 | # | blog_id | 이름(RSS 기준) | 주소(제공된 것) | 비고 |
 |---|---|---|---|---|

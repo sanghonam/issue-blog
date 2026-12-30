@@ -1,8 +1,9 @@
 # Stage 05 — 이슈별 포스트 초안(render) 구현 STEP
 
-> 관련 문서: [`AGENTS.md`](../../AGENTS.md) · [`docs/WORKFLOW.md`](../../docs/WORKFLOW.md) · [`docs/DESIGN.md`](../../docs/DESIGN.md) — §5 Stage 5 · [`docs/TITLE_RULES.md`](../../docs/TITLE_RULES.md) · [`docs/BODY_RULES.md`](../../docs/BODY_RULES.md)
+> 관련 문서: [`AGENTS.md`](../../AGENTS.md) · [`docs/WORKFLOW.md`](../../docs/WORKFLOW.md) · [`docs/DESIGN.md`](../../docs/DESIGN.md) — §5 Stage 5 · [`TITLE_RULES.md`](../../topics/entertain/write/TITLE_RULES.md) · [`BODY_RULES.md`](../../topics/entertain/write/BODY_RULES.md) (연예 규칙, `topics/entertain/write/`)
 > 폴더: `stages/stage05_render/`
-> 실행 진입점: `python stages/stage05_render/run.py --date today`
+> 실행 진입점: `python stages/stage05_render/run.py --date today` (보통은 `stages/stage07_publish/run_once.py`가 부름)
+> 경로 읽는 법 (2026-12-30 주제별 구조): `sources.yaml` → `settings.yaml`(공통)·`topics/entertain/topic.yaml`(연예), `out/{date}` → `out/entertain/{date}`, 연예 전용 코드는 `topics/entertain/`. 아래 작업 기록은 당시 이름 그대로 둔다.
 > 진행 방법: STEP 하나 끝날 때마다 검증 통과 확인 → 이 문서 진행표·완료 조건 체크 → 코드와 같은 커밋 (1 STEP = 1 커밋).
 
 ---
@@ -15,20 +16,20 @@
 - 사람이 확인할 미리보기(`.md`)와 발행용 블록(`.json`)을 함께 쓴다
 
 **안 하는 것**
-- 실제 이미지 넣기(이미지 자리 메모만) → 사람 확인 또는 Stage 06
+- 실제 이미지 넣기(이미지 자리 메모만) → 사람 확인 또는 Stage 06 (이후 바뀜 2026-12-29: Stage 6이 사진을 먼저 모으고, Writer가 확보한 사진 번호로 배치 — writer-v3)
 - 네이버 발행 → Stage 07. 이 단계는 초안까지만
 
 ---
 
 ## 1. 입출력
 
-### 입력 (`out/{date}/`)
+### 입력 (`out/entertain/{date}/`)
 - `issues.json` (Stage 4) — `selected`, `post_order`, 이슈 필드, `sources[]`
 - `extracted.jsonl` (Stage 2) — 항목별 `key_facts`, `event_type`
 - `news.jsonl`, `posts.jsonl` (Stage 1) — 원문 발췌용 `body_text`
-- `sources.yaml` → `settings.llm.writer_model`
+- `settings.yaml` → `settings.llm.writer_model` (= `claude-opus-5-5`)
 
-### 출력 (`out/{date}/`)
+### 출력 (`out/entertain/{date}/`)
 | 파일 | 내용 |
 |---|---|
 | `drafts/{NN}_{issue_id}.json` | 포스트 1편 (스키마: DESIGN §5 Stage 5) |
@@ -45,9 +46,17 @@ stages/stage05_render/
 ├─ STEP.md        ← 이 문서
 ├─ material.py    ← 이슈 → 원문 발췌·사실 묶음 (Writer 입력)
 ├─ checks.py      ← title_check()·body_check()
-├─ writer.py      ← 프롬프트·스키마·호출·재작성 1회·미리보기 렌더
+├─ writer.py      ← 스키마·호출·조립·꾸밈(굵게·형광펜) 맞추기·미리보기 렌더
+├─ distance.py    ← 원문 거리 검사(B-17)·걸린 문단 다시 쓰기
+├─ qa.py          ← 모델 검사(B-14~16 등)
+├─ fix.py         ← 검수 실패 시 고치기
 ├─ run.py         ← CLI + render_report
 └─ tests/
+topics/entertain/write/     ← 연예 글쓰기 규칙 (2026-12-30에 옮김)
+├─ prompt.py               ← 작성 프롬프트 (PROMPT_VERSION writer-vNN)
+├─ check_rules.py          ← 검사 기준값 (글자 수·태그 수 등)
+├─ review_prompts.py       ← 검수 프롬프트
+└─ TITLE_RULES.md·BODY_RULES.md ← 제목·본문 규칙 (프롬프트에 그대로 들어감)
 ```
 
 ---
@@ -61,7 +70,8 @@ stages/stage05_render/
 > - [x] Step 3. 제목·본문 검사·재작성 (3a~3d) — `feat(stage05): Step 3 title_check·body_check·재작성 1회`
 >
 > 순서 변경 2026-12-29: 검사(구 Step 2)보다 작성(구 Step 3)을 먼저 한다. 근거: 실제 초안 1편을 먼저 보고 규칙·검사 기준을 다듬는 편이 낫다(사용자 결정).
-> - [ ] Step 4. `run.py` + 실데이터·모델 비교 — `feat(stage05): Step 4 run CLI·render_report·모델 비교`
+> - [x] Step 4. `run.py` + 실데이터·모델 비교 — `feat(stage05): Step 4 run CLI·render_report·모델 비교` (writer_model = Opus로 결정)
+> - [x] Step 4a~4h. 홈판 분석 반영·시험 뒤 다듬기 (태그·굵게/형광펜·소제목·제목·이모지·형광펜 고치기) — 아래 각 Step
 
 ### Step 0. 설계 정리(1이슈 1포스트)
 - **목표**: 모음 글 전제를 지우고, Stage 5를 이슈별 포스트로 다시 정의한다.
@@ -99,8 +109,7 @@ stages/stage05_render/
 - **검증**: `python -m pytest stages/stage05_render/tests -q` (가짜 LLM)
 - **완료 조건**:
   - [x] 정상 작성·LLM 실패 시 해당 편만 실패 처리·블록 순서 테스트 통과
-  - [ ] 실제 이슈 1편 초안을 사용자가 읽고 의견 (§4에 기록)
-  > 대기: 1편(i04 이효리) 작성 완료, 사용자 의견 대기
+  - [x] 실제 이슈 1편 초안을 사용자가 읽고 의견 (§4에 기록) — 이효리 편, "결승서" 맥락 의견 → TITLE_RULES §1-1 맥락 규칙(writer-v2)
 - **커밋**: `feat(stage05): Step 2 Writer 호출·미리보기·1편 시험 작성`
 
 ### Step 3. 제목·본문 검사·재작성
@@ -153,9 +162,9 @@ stages/stage05_render/
   - `python stages/stage05_render/run.py --date 2026-12-29 --model claude-opus-5-5`
   - `python stages/stage05_render/run.py --date 2026-12-29 --model claude-haiku-5-5`
 - **완료 조건**:
-  - [ ] 테스트 통과
-  - [ ] 12-29 선별 5편 초안 생성, 검사 결과 기록 (§4)
-  - [ ] Opus·Haiku 초안을 사용자가 읽고 writer_model 결정 (글 품질에 결정적이므로 사람 판단)
+  - [x] 테스트 통과
+  - [x] 12-29 선별 5편 초안 생성, 검사 결과 기록 (§4 "Step 4 1차")
+  - [x] Opus·Haiku 초안을 사용자가 읽고 writer_model 결정 (글 품질에 결정적이므로 사람 판단) → **Opus로 결정** (`settings.yaml` `writer_model: claude-opus-5-5`). 지금은 하루 9번 돌며 매일 발행 중
 - **커밋**: `feat(stage05): Step 4 run CLI·render_report·모델 비교`
 
 ### Step 4a. 태그 8~10개 (2026-12-30 사용자 승인, 홈판 분석 제안 4)
@@ -208,6 +217,24 @@ stages/stage05_render/
 - **완료 조건**:
   - [x] 테스트 추가, pytest 통과
 - **커밋**: `fix: 임시저장 시험 버그 고치기, 소제목 크기·스티커·이모지 (stage05·07)`
+
+### Step 4f. 굵게 구절의 과거 어미 거르기 (2026-12-30)
+- **바꾼 것**: 굵게 구절이 ~마쳤다·~했다 같은 과거 어미로 끝나도 문장 조각으로 보고 뺌 (`writer.py`, 테스트)
+- **커밋**: `fix(stage05): 굵게 구절의 과거 어미(~마쳤다 등)도 거르기`
+
+### Step 4g. 형광펜이 따옴표 발언 조각에 칠해지지 않게 (2026-12-30)
+- 자세한 기록은 Stage 7 STEP.md Step 5j (발행 글에서 발견해 거기 적음). 고친 코드는 `writer.py`(`recheck_marks`)
+- **커밋**: `fix(stage05): 형광펜이 따옴표 발언 조각에 칠해지지 않게`
+
+### Step 4h. 형광펜 문장 끝까지 (2026-12-30)
+- **목표**: 형광펜이 문장 첫 줄에서 끊기지 않게 (사용자: '평소 좋아하는 최민수를'만 칠해지고 '따라 해 본 것이라고 밝혔는데요'가 빠져 어중간함)
+- **파일**: `stages/stage05_render/writer.py` (`_complete_sentences`, 초안 조립·`recheck_marks`에 적용), `tests/test_writer.py`
+- **구현 내용**: 형광펜이 걸린 문장이 3줄 이하이고 따옴표가 없으면, 걸린 마지막 줄 뒤 문장 끝 줄까지 칠한다
+- **검증**: `python -m pytest -q`
+- **완료 조건**:
+  - [x] 김민 예시가 두 줄 모두 칠해짐, 이미 문장 끝이면 그대로, 따옴표 문장은 늘리지 않음
+  - [x] 전체 pytest 통과 (440 passed, 2 skipped), 구조 개편 골든 그대로
+- **커밋**: `fix(stage05): 형광펜을 문장 끝 줄까지 칠하기`
 
 ---
 
@@ -266,21 +293,24 @@ stages/stage05_render/
     - 인물 사진 배치는 자연스러움(i02 수지 사진 → 두 사람 인연 문단, i04 화보 → 다큐 회상 문단)
     - 재검수는 Haiku 판정이 흔들려 i02가 4→3장으로 줄었다(캐시 없이 다시 물음) → 같은 후보라도 판정 편차 있음
   - 검사 오탐 2건 수정(f372a42): B-4 머리 인용구 틀, '때마다/보다' 문장 끝
-  - Opus·Haiku 작성 비교와 writer_model 결정은 아직 (Step 4 미완)
+  - Opus·Haiku 작성 비교와 writer_model 결정은 아직 (Step 4 미완) → 이후 Opus로 결정
+
 ## 5. 열린 문제
 
-### 보강 목록 (2026-12-29 5편 1차 실행에서 나옴, 사용자 확인 대기)
+> 2026-12-30 정리. 처음 목록은 2026-12-29 5편 1차 실행에서 나왔다(비교 문서 `out_cmp/2026-12-29/drafts/compare.md`, 비커밋).
 
-> 비교 문서: `out_cmp/2026-12-29/drafts/compare.md` (A = 장면 사진만, B = 인물 사진 허용). 결정 대기: 인물 사진 허용(I-4c)을 기본으로 켤지.
-
-1. 재료 보강 — 5편 모두 556~798자. 같은 이슈의 다른 기사 본문을 더 모은다 (가장 큼)
-2. 사진 검색어를 이슈 종류에 맞게 — 행사(i02 시사회)에 '방송 장면·방송 캡처' 틀을 써서 4장. 행사는 '시사회·포토월·레드카펫'
-3. 사진 추출 시간 — 1회차에 10장 못 채우면 3회차까지, 편당 6~7분 ← 진행 중
-4. 사진 판정 흔들림 — 같은 후보 재검수에서 i02 4→3장. 판정을 파일 캐시에 남겨 재사용
-5. 고치기 후에도 남는 사실 오류(B-14) — 2회 고쳐도 남으면 문단 삭제 또는 사람 확인으로
-6. 논란 이슈 tone — i01 폭로 공방이 tone normal → "진실공방 점입가경.." 제목. 논란·폭로는 heavy로
-7. 이슈 묶음 — i03 공효진 부부 + 김고은 근황이 한 글. 1이슈 1포스트가 흐려짐 (Stage 3·4)
-8. 긴 작품명 제목 — i02 '실연당한 사람들을 위한 일곱 시 조찬 모임'(21자)이 제목을 차지. 긴 작품명은 줄이거나 '영화'로
-
+### 아직 열린 것
+1. **재료 보강·글 길이** — 5편 모두 556~798자(목표 1,000~1,400자). 같은 이슈의 다른 기사 본문을 더 모은다. 홈판 제안서 제안 3(본문 길이)과 같은 일이라 함께 **보류** (`docs/HOMEFEED_CHANGE_PROPOSAL.md`)
+2. ~~고치기 후에도 남는 사실 오류(B-14)가 그대로 발행됨~~ → 해결 2026-12-30: 사실·발언 F(B-1·B-14·B-15·B-16)가 남은 초안은 Stage 7이 발행하지 않는다(`run.py` `BLOCK_F`, Stage 7 Step 5k). 남은 과제: 막힌 만큼 그 회차 편수가 줄어든다(12-29·30 초안 20편 중 3편). 줄면 문단 삭제로 살리는 방안을 본다
+3. **논란 이슈 tone** — i01 폭로 공방이 tone normal → "진실공방 점입가경.." 제목. 지금도 heavy는 사망·사건사고만(`topics/entertain/merge_prompt.py` `HEAVY_EVENTS`). 논란 이슈는 선정 점수만 0.9배로 낮춤(Stage 4 Step 5)
+4. **이슈 묶음** — i03 공효진 부부 + 김고은 근황이 한 글. 병합 프롬프트의 "다른 사건이면 합치지 않는다" 규칙 말고 따로 고친 것은 없음 (Stage 3·4)
+5. **긴 작품명 제목** — i02 '실연당한 사람들을 위한 일곱 시 조찬 모임'(21자)이 제목을 차지. 긴 작품명을 줄이는 규칙은 아직 없음
+6. 사진 없는 글(머리 인용구로 시작)의 정렬 빠짐 — Stage 7 Step 5h (실제 영향 없음)
 - BODY_RULES §6: 방송 기반 인물 발언 이슈를 뉴스만 있는 이슈보다 먼저 고르라는 권고 — Stage 4 선별에는 아직 반영하지 않음 (표본이 작아 발행 후 통계로 판단)
-- 이미지 자리 8~15개를 사람이 채우는 부담이 큼 — Stage 6 공식 SNS 이미지로 일부 채우는 방안은 Stage 6에서 정함
+
+### 해결된 것
+- 사진 검색어를 이슈 종류에 맞게 → Haiku가 이슈 종류·장면별로 검색어를 만듦 (Stage 6, `d8895db`)
+- 사진 추출 시간 → 이슈 기사 사진 먼저·3탭 동시 검색·이슈 동시 처리 (Stage 6 `fa5c0c3`·`f4463ed`, `9dfc5a1`)
+- 사진 판정 흔들림 → 판정 결과 재사용·장면 판정 다수결 (Stage 6 `c5184d0`·`fa4fc63`)
+- 인물 사진 허용(I-4c)을 기본으로 켤지 → 이번 장면 사진이 5장 미만일 때만 자동으로 씀 (Stage 6 `15310ee`, I-4d)
+- 이미지 자리 8~15개를 사람이 채우는 부담 → 없어짐: 사진은 Stage 6이 자동으로 채움(기사 사진 → 구글). 공식 SNS 계정 방식은 쓰지 않기로 함

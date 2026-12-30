@@ -158,7 +158,7 @@ def main(argv: list[str] | None = None) -> int:
 
     config = load_config(args.sources)
     date_iso = resolve_date(args.date).iso_date
-    out_dir = (Path(args.out_dir) if args.out_dir else config.root / "out") / date_iso
+    out_dir = (Path(args.out_dir) if args.out_dir else config.out_root) / date_iso
 
     records: dict[str, list[dict[str, Any]]] = {}
     summaries: dict[str, Any] = {}

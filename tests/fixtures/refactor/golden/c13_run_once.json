@@ -1,0 +1,603 @@
+{
+ "default": {
+  "calls": [
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage01_collect/run.py",
+     "--date",
+     "2026-12-30",
+     "--refresh",
+     "--out-dir",
+     "<TMP>/out"
+    ],
+    "cwd": "<TMP>"
+   },
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage02_extract/run.py",
+     "--date",
+     "2026-12-30",
+     "--out-dir",
+     "<TMP>/out"
+    ],
+    "cwd": "<TMP>"
+   },
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage03_cluster/run.py",
+     "--date",
+     "2026-12-30",
+     "--out-dir",
+     "<TMP>/out"
+    ],
+    "cwd": "<TMP>"
+   },
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage04_merge/run.py",
+     "--date",
+     "2026-12-30",
+     "--posts",
+     "2",
+     "--out-dir",
+     "<TMP>/out"
+    ],
+    "cwd": "<TMP>"
+   },
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage06_images/extract.py",
+     "--date",
+     "2026-12-30",
+     "--out-dir",
+     "<TMP>/out"
+    ],
+    "cwd": "<TMP>"
+   },
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage06_images/pick_main.py",
+     "--date",
+     "2026-12-30",
+     "--out-dir",
+     "<TMP>/out"
+    ],
+    "cwd": "<TMP>"
+   },
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage05_render/run.py",
+     "--date",
+     "2026-12-30",
+     "--out-dir",
+     "<TMP>/out"
+    ],
+    "cwd": "<TMP>"
+   },
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage07_publish/run.py",
+     "--date",
+     "2026-12-30",
+     "--only",
+     "i01",
+     "--account",
+     "acc_a",
+     "--mode",
+     "now",
+     "--drafts-dir",
+     "<TMP>/out/2026-12-30/drafts"
+    ],
+    "cwd": "<TMP>"
+   },
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage07_publish/run.py",
+     "--date",
+     "2026-12-30",
+     "--only",
+     "i02",
+     "--account",
+     "acc_b",
+     "--mode",
+     "now",
+     "--drafts-dir",
+     "<TMP>/out/2026-12-30/drafts"
+    ],
+    "cwd": "<TMP>"
+   }
+  ],
+  "files": [
+   "out/2026-12-30/drafts/01_i01.json",
+   "out/2026-12-30/drafts/02_i02.json",
+   "out/2026-12-30/drafts_old/HHMMSS/01_i99.json",
+   "out/2026-12-30/drafts_old/HHMMSS/01_i99.md",
+   "out/2026-12-30/issues.json",
+   "out/2026-12-30/runs/HHMMSS.json"
+  ],
+  "lock_after": false,
+  "lock_during_calls": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "mode": "now",
+  "pairs": [
+   [
+    "acc_a",
+    "i01"
+   ],
+   [
+    "acc_b",
+    "i02"
+   ]
+  ],
+  "posts": 2,
+  "rc": 0,
+  "steps": [
+   "collect",
+   "extract",
+   "cluster",
+   "merge",
+   "pick",
+   "images",
+   "main_photo",
+   "write",
+   "publish",
+   "publish acc_a<-i01",
+   "publish acc_b<-i02"
+  ]
+ },
+ "from_publish": {
+  "calls": [
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage07_publish/run.py",
+     "--date",
+     "2026-12-30",
+     "--only",
+     "i01",
+     "--account",
+     "acc_a",
+     "--mode",
+     "now",
+     "--drafts-dir",
+     "<TMP>/out/2026-12-30/drafts"
+    ],
+    "cwd": "<TMP>"
+   },
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage07_publish/run.py",
+     "--date",
+     "2026-12-30",
+     "--only",
+     "i02",
+     "--account",
+     "acc_b",
+     "--mode",
+     "now",
+     "--drafts-dir",
+     "<TMP>/out/2026-12-30/drafts"
+    ],
+    "cwd": "<TMP>"
+   }
+  ],
+  "files": [
+   "out/2026-12-30/drafts/01_i01.json",
+   "out/2026-12-30/drafts/02_i02.json",
+   "out/2026-12-30/issues.json",
+   "out/2026-12-30/runs/HHMMSS.json"
+  ],
+  "lock_after": false,
+  "lock_during_calls": [
+   true,
+   true
+  ],
+  "mode": "now",
+  "pairs": [
+   [
+    "acc_a",
+    "i01"
+   ],
+   [
+    "acc_b",
+    "i02"
+   ]
+  ],
+  "posts": 2,
+  "rc": 0,
+  "steps": [
+   "pick",
+   "publish",
+   "publish acc_a<-i01",
+   "publish acc_b<-i02"
+  ]
+ },
+ "save": {
+  "calls": [
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage01_collect/run.py",
+     "--date",
+     "2026-12-30",
+     "--refresh",
+     "--out-dir",
+     "<TMP>/out"
+    ],
+    "cwd": "<TMP>"
+   },
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage02_extract/run.py",
+     "--date",
+     "2026-12-30",
+     "--out-dir",
+     "<TMP>/out"
+    ],
+    "cwd": "<TMP>"
+   },
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage03_cluster/run.py",
+     "--date",
+     "2026-12-30",
+     "--out-dir",
+     "<TMP>/out"
+    ],
+    "cwd": "<TMP>"
+   },
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage04_merge/run.py",
+     "--date",
+     "2026-12-30",
+     "--posts",
+     "2",
+     "--out-dir",
+     "<TMP>/out"
+    ],
+    "cwd": "<TMP>"
+   },
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage06_images/extract.py",
+     "--date",
+     "2026-12-30",
+     "--out-dir",
+     "<TMP>/out"
+    ],
+    "cwd": "<TMP>"
+   },
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage06_images/pick_main.py",
+     "--date",
+     "2026-12-30",
+     "--out-dir",
+     "<TMP>/out"
+    ],
+    "cwd": "<TMP>"
+   },
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage05_render/run.py",
+     "--date",
+     "2026-12-30",
+     "--out-dir",
+     "<TMP>/out"
+    ],
+    "cwd": "<TMP>"
+   },
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage07_publish/run.py",
+     "--date",
+     "2026-12-30",
+     "--only",
+     "i01",
+     "--account",
+     "acc_a",
+     "--mode",
+     "save",
+     "--drafts-dir",
+     "<TMP>/out/2026-12-30/drafts"
+    ],
+    "cwd": "<TMP>"
+   },
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage07_publish/run.py",
+     "--date",
+     "2026-12-30",
+     "--only",
+     "i02",
+     "--account",
+     "acc_b",
+     "--mode",
+     "save",
+     "--drafts-dir",
+     "<TMP>/out/2026-12-30/drafts"
+    ],
+    "cwd": "<TMP>"
+   }
+  ],
+  "files": [
+   "out/2026-12-30/drafts/01_i01.json",
+   "out/2026-12-30/drafts/02_i02.json",
+   "out/2026-12-30/drafts_old/HHMMSS/01_i99.json",
+   "out/2026-12-30/drafts_old/HHMMSS/01_i99.md",
+   "out/2026-12-30/issues.json",
+   "out/2026-12-30/runs/HHMMSS.json"
+  ],
+  "lock_after": false,
+  "lock_during_calls": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "mode": "save",
+  "pairs": [
+   [
+    "acc_a",
+    "i01"
+   ],
+   [
+    "acc_b",
+    "i02"
+   ]
+  ],
+  "posts": 2,
+  "rc": 0,
+  "steps": [
+   "collect",
+   "extract",
+   "cluster",
+   "merge",
+   "pick",
+   "images",
+   "main_photo",
+   "write",
+   "publish",
+   "publish acc_a<-i01",
+   "publish acc_b<-i02"
+  ]
+ },
+ "until_merge": {
+  "calls": [
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage01_collect/run.py",
+     "--date",
+     "2026-12-30",
+     "--refresh",
+     "--out-dir",
+     "<TMP>/out"
+    ],
+    "cwd": "<TMP>"
+   },
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage02_extract/run.py",
+     "--date",
+     "2026-12-30",
+     "--out-dir",
+     "<TMP>/out"
+    ],
+    "cwd": "<TMP>"
+   },
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage03_cluster/run.py",
+     "--date",
+     "2026-12-30",
+     "--out-dir",
+     "<TMP>/out"
+    ],
+    "cwd": "<TMP>"
+   },
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage04_merge/run.py",
+     "--date",
+     "2026-12-30",
+     "--posts",
+     "2",
+     "--out-dir",
+     "<TMP>/out"
+    ],
+    "cwd": "<TMP>"
+   }
+  ],
+  "files": [
+   "out/2026-12-30/drafts/01_i99.json",
+   "out/2026-12-30/drafts/01_i99.md",
+   "out/2026-12-30/issues.json",
+   "out/2026-12-30/runs/HHMMSS.json"
+  ],
+  "lock_after": false,
+  "lock_during_calls": [
+   true,
+   true,
+   true,
+   true
+  ],
+  "mode": "now",
+  "pairs": [],
+  "posts": 2,
+  "rc": 0,
+  "steps": [
+   "collect",
+   "extract",
+   "cluster",
+   "merge"
+  ]
+ },
+ "until_pick": {
+  "calls": [
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage01_collect/run.py",
+     "--date",
+     "2026-12-30",
+     "--refresh",
+     "--out-dir",
+     "<TMP>/out"
+    ],
+    "cwd": "<TMP>"
+   },
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage02_extract/run.py",
+     "--date",
+     "2026-12-30",
+     "--out-dir",
+     "<TMP>/out"
+    ],
+    "cwd": "<TMP>"
+   },
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage03_cluster/run.py",
+     "--date",
+     "2026-12-30",
+     "--out-dir",
+     "<TMP>/out"
+    ],
+    "cwd": "<TMP>"
+   },
+   {
+    "cmd": [
+     "<PY>",
+     "-X",
+     "utf8",
+     "stages/stage04_merge/run.py",
+     "--date",
+     "2026-12-30",
+     "--posts",
+     "2",
+     "--out-dir",
+     "<TMP>/out"
+    ],
+    "cwd": "<TMP>"
+   }
+  ],
+  "files": [
+   "out/2026-12-30/drafts/01_i99.json",
+   "out/2026-12-30/drafts/01_i99.md",
+   "out/2026-12-30/issues.json",
+   "out/2026-12-30/runs/HHMMSS.json"
+  ],
+  "lock_after": false,
+  "lock_during_calls": [
+   true,
+   true,
+   true,
+   true
+  ],
+  "mode": "now",
+  "pairs": [],
+  "posts": 2,
+  "rc": 0,
+  "steps": [
+   "collect",
+   "extract",
+   "cluster",
+   "merge",
+   "pick"
+  ]
+ }
+}
