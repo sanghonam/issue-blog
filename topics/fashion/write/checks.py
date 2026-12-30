@@ -276,10 +276,8 @@ def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, A
         W.append(f"태그 {len(tags)}개 ({TAG_RANGE[0]}~{TAG_RANGE[1]}개)")
     for blk_lines in [b["lines"] for b in blocks if b["kind"] == "text"]:
         for para in paragraphs(blk_lines):
-            if len(para) > 5:
-                E.append(f"문단 {len(para)}줄 (2~4줄, 최대 5줄): '{para[0]}…'")
-            elif len(para) == 5:
-                W.append(f"문단 5줄: '{para[0]}…'")
+            if len(para) > 4:
+                E.append(f"문단 {len(para)}줄 (2~4줄, 넘으면 빈 줄로 나눔): '{para[0]}…'")
     if mat["type"] == "장면형":
         E += [f"장면형 태그에 브랜드 '{t}'" for t in tags if any(w.replace(" ", "") in t for w in banned_words(mat))]
     txt_lines = [ln for ln in lines if ln.strip()]
@@ -289,6 +287,8 @@ def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, A
             E.append(f"~요로 끝나는 줄 {round(yl * 100)}% (4줄에 1줄 정도로. 나머지는 명사로 끊거나 다음 줄로 잇고, 사실은 ~습니다)")
         elif yl > 0.26:
             W.append(f"~요로 끝나는 줄 {round(yl * 100)}% (홈판 22%)")
+        elif yl < 0.15:
+            W.append(f"~요로 끝나는 줄 {round(yl * 100)}% (너무 적음, 20~25%로. 명사 끝이 몰리면 딱딱함)")
     ends = ending_mix(blocks)
     if len(ends) >= 6:
         yo = sum(e.startswith("요") for e in ends) / len(ends)
