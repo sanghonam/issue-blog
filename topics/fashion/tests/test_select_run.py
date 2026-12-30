@@ -190,3 +190,15 @@ def test_rejudge_without_llm(tmp_path):
     rep = r2.run(saved, rejudge=True)
     # 장면 날짜 12-29는 상한 0일이면 오래됨
     assert rep["picks"] == {"정보형": 0, "장면형": 0} and rep["dropped"] == {"장면 날짜 오래됨": 2} and rep["llm_calls"] == 0
+
+
+def test_shop_price_status():
+    from datetime import date
+    m1 = {"blog_price": 259000, "blog_price_date": "2026-12-28T10:00+09:00"}
+    t = date(2026, 12, 30)
+    a = R.shop_price({"same": True, "sold_out": False, "official_price": "239,000원", "low_price": ""}, m1, t)
+    assert a["status"] == "판매 중" and a["won"] == 239000 and "네이버 쇼핑 기준" in a["text"]
+    b = R.shop_price({"same": True, "sold_out": True, "official_price": "", "low_price": ""}, m1, t)
+    assert b["status"] == "품절" and b["status_text"] == "12월 30일 기준 품절" and b["won"] == 259000 and "블로그 글 기준" in b["text"]
+    c = R.shop_price({"found": False, "same": False}, m1, t)
+    assert c["status"] == "검색 안 됨" and c["text"] == "259,000원 (12월 28일 블로그 글 기준)"

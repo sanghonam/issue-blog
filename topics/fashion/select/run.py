@@ -40,8 +40,8 @@ DEFAULTS = {"lookback_hours": 48, "max_candidates": 18, "per_person": 2, "search
             "browser_space": "fashion pick", "title_batch": 60,
             # F2 확인 단계 순서. 새 확인(예: 뉴스)은 이름을 지어 Runner(checks=...)로 넘기고 여기 순서에 넣는다
             "f2_checks": ["blogs", "shop"],
-            # 날짜 없는 착장 (2026-12-30 확정): 정보형은 지금 판매 중이면, 장면형은 첫 글이 48시간 안이면. 지난 일 언급이 있으면 뺌
-            "undated": {"allow": True, "scene_first_post_hours": 48, "info_needs_sale": True}}
+            # 날짜 없는 착장 (2026-12-30 확정): 정보형은 브랜드 확인이면(품절이어도 씀), 장면형은 첫 글이 48시간 안이면. 지난 일 언급이 있으면 뺌
+            "undated": {"allow": True, "scene_first_post_hours": 48, "info_needs_sale": False}}
 MOBILE_UA = ("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 "
              "(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1")
 
@@ -284,14 +284,7 @@ class Runner:
             on_sale = bool(d.get("same") and not d.get("sold_out"))
             if c["m1"].get("needs_sale"):
                 c["type"] = M.after_sale_check(c["m1"], on_sale)
-            if on_sale:
-                won = M.parse_won(d.get("official_price")) or M.parse_won(d.get("low_price"))
-                c["price"] = {"won": won, "source": "shop", "as_of": self.today.isoformat(),
-                              "text": M.price_text(won, "shop", self.today), "seller": d.get("seller")}
-            else:
-                won, as_of = c["m1"]["blog_price"], M.to_date(c["m1"]["blog_price_date"])
-                c["price"] = {"won": won, "source": "blog", "as_of": c["m1"]["blog_price_date"],
-                              "text": M.price_text(won, "blog", as_of), "sold_out": bool(d.get("sold_out"))}
+            c["price"] = shop_price(d, c["m1"], self.today)
         self.meter.wall("F2-2 쇼핑 판정(LLM)", t0)
 
     # ---------------- F3
@@ -328,7 +321,9 @@ class Runner:
                 c["note"] = "쇼핑 확인 기록 없음 (--rejudge)"
             elif c["m1"].get("needs_sale") and c["type"] == "정보형":
                 c["type"] = M.after_sale_check(c["m1"], bool(m2.get("same") and not m2.get("sold_out")))
-            if c["type"] != "정보형":
+            if c["type"] == "정보형" and m2 is not None:
+                c["price"] = shop_price(m2, c["m1"], self.today)
+            elif c["type"] != "정보형":
                 c.pop("price", None)
 
     def run(self, cands: list[dict[str, Any]] | None = None, rejudge: bool = False) -> dict[str, Any]:
@@ -378,6 +373,31 @@ class Runner:
         return report
 
 
+def shop_price(m2: dict[str, Any], m1: dict[str, Any], today) -> dict[str, Any]:
+    """쇼핑 판정 → 글쓰기 재료: 가격 + 판매 상태(판매 중 / 품절 / 검색 안 됨). 2026-12-30: 품절이어도 글감에서 빼지 않는다.
+
+    판매 중: 쇼핑 값(공식 판매처 > 최저가) '○월 ○일 네이버 쇼핑 기준'.
+    품절: 쇼핑에 값이 남아 있으면 그 값, 없으면 블로그 값. 상태 문구 '○월 ○일 기준 품절'.
+    검색 안 됨: 블로그 값 '○월 ○일 블로그 글 기준'.
+    """
+    day = f"{today.month}월 {today.day}일"
+    shop_won = M.parse_won(m2.get("official_price")) or M.parse_won(m2.get("low_price"))
+    blog_won, blog_day = m1.get("blog_price"), M.to_date(m1.get("blog_price_date"))
+    if m2.get("same") and not m2.get("sold_out"):
+        status, st_text = "판매 중", f"{day} 기준 판매 중"
+    elif m2.get("same"):
+        status, st_text = "품절", f"{day} 기준 품절"
+    else:
+        status, st_text = "검색 안 됨", f"{day} 네이버 쇼핑에서 찾지 못함"
+    if status != "검색 안 됨" and shop_won:
+        won, source, text = shop_won, "shop", M.price_text(shop_won, "shop", today)
+    else:
+        won, source, text = blog_won, "blog", M.price_text(blog_won, "blog", blog_day)
+    return {"won": won, "source": source, "as_of": today.isoformat() if source == "shop" else m1.get("blog_price_date"),
+            "text": text, "status": status, "status_text": st_text, "seller": m2.get("seller") or None,
+            "sold_out": status == "품절"}
+
+
 def reuse_candidate(c: dict[str, Any], k: int) -> dict[str, Any]:
     """지난 실행의 후보에서 F1 결과만 남긴다 (F2 결과는 버림). 예전 F2 비교 시험 모양도 받는다."""
     keep = {x: c[x] for x in ("person", "item", "scene", "posts", "blogs", "info_hint") if x in c}
@@ -414,10 +434,10 @@ def to_markdown(picks: dict[str, list[dict[str, Any]]], rep: dict[str, Any]) -> 
     out = [f"# 스타 패션 글감 — {rep['date']}", "",
            f"- 목록 글 {rep['posts']}개 → 묶음 {rep['groups']}개 → 후보 {rep['candidates']}개 → **정보형 {rep['picks']['정보형']} · 장면형 {rep['picks']['장면형']}**",
            f"- 걸린 시간 {rep['total_sec']}초 · LLM {rep['llm_calls']}번 · ${rep['cost_usd']}", "",
-           "## 정보형", "", "| 점수 | 인물 | 아이템 | 장면(날짜) | 브랜드·제품 (블로그 수) | 가격 |", "|---|---|---|---|---|---|"]
+           "## 정보형", "", "| 점수 | 인물 | 아이템 | 장면(날짜) | 브랜드·제품 (블로그 수) | 가격 | 판매 |", "|---|---|---|---|---|---|---|"]
     for p in picks["정보형"]:
         out.append(f"| {p['score']} | {p['person']} | {p['item']} | {p['scene'][:24]} ({p['scene_date']}) | "
-                   f"{brand_product(p['brand'], p['product'])} ({p['brand_support']}) | {(p.get('price') or {}).get('text') or '–'} |")
+                   f"{brand_product(p['brand'], p['product'])} ({p['brand_support']}) | {(p.get('price') or {}).get('text') or '–'} | {(p.get('price') or {}).get('status_text') or '–'} |")
     out += ["", "## 장면형", "", "| 점수 | 인물 | 아이템 | 장면(날짜) | 같은 장면 블로그 |", "|---|---|---|---|---|"]
     for p in picks["장면형"]:
         out.append(f"| {p['score']} | {p['person']} | {p['item']} | {p['scene'][:30]} ({p['scene_date']}) | {p['scene_blogs']} |")

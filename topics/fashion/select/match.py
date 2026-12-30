@@ -246,11 +246,12 @@ def decide(claims: list[dict[str, Any]], ops: dict[str, str], today: date, scene
     신선도 (2026-12-30 확정, topics/fashion/STEP.md):
       - 글 속 장면 날짜가 있으면 today로부터 scene_days일 이내.
       - 날짜가 없으면(undated.allow): 한 곳이라도 지난 행사·연도를 말하면(old_scene) 뺀다.
-        정보형은 쇼핑에서 지금 판매 중이어야 하고(F2-2가 확인, needs_sale), 장면형은 그 착장의 첫 블로그 글이
+        정보형은 브랜드가 확인되면 쓴다(품절이어도, 2026-12-30). info_needs_sale=True면 판매 중이어야 함(needs_sale).
+        장면형은 그 착장의 첫 블로그 글이
         end로부터 undated.scene_first_post_hours시간 안이어야 한다.
     브랜드: 같은 장면 주장 중 운영자당 1개로 세어 need_brand곳 이상이 같은 브랜드.
     """
-    u = {"allow": True, "scene_first_post_hours": 48, "info_needs_sale": True, **(undated or {})}
+    u = {"allow": True, "scene_first_post_hours": 48, "info_needs_sale": False, **(undated or {})}
     on = [c for c in claims if c.get("about") and c.get("same_scene")]
     scene_ops = {operator_of(c["blog"], ops) for c in on}
     sd = scene_date(on)

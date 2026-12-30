@@ -152,12 +152,12 @@ def test_undated_old_evidence_drops():
 
 def test_undated_info_needs_sale():
     cl = [_u("a", 100, brand="휠라", product="에어플로우 다운"), _u("b", 90, brand="휠라", product="에어플로우 다운")]
-    d = m.decide(cl, {}, TODAY, end=END)
+    d = m.decide(cl, {}, TODAY, end=END, undated={"info_needs_sale": True})
     assert d["needs_sale"] and m.final_type(d) == "정보형"
     assert m.after_sale_check(dict(d), True) == "정보형"
     # 판매 중이 아니고 첫 글도 48시간 넘음 → 탈락
     assert m.after_sale_check(dict(d), False) is None
-    d2 = m.decide([_u("a", 20, brand="휠라"), _u("b", 5, brand="휠라")], {}, TODAY, end=END)
+    d2 = m.decide([_u("a", 20, brand="휠라"), _u("b", 5, brand="휠라")], {}, TODAY, end=END, undated={"info_needs_sale": True})
     assert m.after_sale_check(d2, False) == "장면형"
 
 
@@ -173,3 +173,10 @@ def test_undated_old_first_post_is_old_evidence():
     cl = [_u("a", 24 * 50, brand="프라다"), _u("b", 5, brand="프라다")]
     d = m.decide(cl, {}, TODAY, end=END)
     assert d["old_evidence"][-1]["evidence"] == "첫 글이 50일 전" and m.final_type(d) is None
+
+
+def test_undated_info_default_keeps_sold_out():
+    # 기본값: 판매 여부와 상관없이 정보형 (빼는 건 브랜드 미확인·오래된 장면 증거뿐)
+    cl = [_u("a", 100, brand="휠라"), _u("b", 90, brand="휠라")]
+    d = m.decide(cl, {}, TODAY, end=END)
+    assert not d["needs_sale"] and m.final_type(d) == "정보형"
