@@ -284,7 +284,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--mode", default=None, choices=list(MODES), help="이번만 발행 방식 바꾸기 (기본: settings.publish.mode)")
     p.add_argument("--no-confirm", action="store_true", help="시험용: 발행 창을 채우고 확정은 누르지 않음")
     p.add_argument("--load-draft", default=None, help="시험용: 입력 대신 이 제목 조각의 임시저장 글을 불러와 발행")
-    p.add_argument("--drafts-dir", default=None, help="기본: out/{date}/drafts")
+    p.add_argument("--drafts-dir", default=None, help="기본: out/<주제>/{date}/drafts")
     p.add_argument("--out-dir", default=None)
     p.add_argument("--accounts", default=None)
     p.add_argument("--dry-run", action="store_true")
@@ -301,7 +301,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     mode = args.mode or pub["mode"]
     date_iso = resolve_date(args.date).iso_date
-    out_dir = (Path(args.out_dir) if args.out_dir else config.root / "out") / date_iso
+    out_dir = (Path(args.out_dir) if args.out_dir else config.out_root) / date_iso
     drafts_dir = Path(args.drafts_dir) if args.drafts_dir else out_dir / "drafts"
     pub_dir = out_dir / "publish"
 

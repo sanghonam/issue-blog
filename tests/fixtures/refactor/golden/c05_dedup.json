@@ -1,0 +1,3837 @@
+{
+ "drop": [
+  {
+   "info": {
+    "chosen": [
+     "i01",
+     "i04"
+    ],
+    "dropped": [
+     "i02"
+    ]
+   },
+   "issues": [
+    {
+     "id": "i01",
+     "in_pool": true,
+     "post_order": 1,
+     "posted_dup": null,
+     "rank": 1,
+     "selected": true
+    },
+    {
+     "id": "i02",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": true,
+     "rank": 2,
+     "selected": false
+    },
+    {
+     "id": "i03",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": true,
+     "rank": 3,
+     "selected": false
+    },
+    {
+     "id": "i04",
+     "in_pool": true,
+     "post_order": 2,
+     "posted_dup": null,
+     "rank": 4,
+     "selected": true
+    },
+    {
+     "id": "i05",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": true,
+     "rank": 5,
+     "selected": false
+    },
+    {
+     "id": "i06",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": true,
+     "rank": 6,
+     "selected": false
+    },
+    {
+     "id": "i07",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": true,
+     "rank": 7,
+     "selected": false
+    },
+    {
+     "id": "i08",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": true,
+     "rank": 8,
+     "selected": false
+    },
+    {
+     "id": "i09",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 9,
+     "selected": false
+    },
+    {
+     "id": "i10",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 10,
+     "selected": false
+    },
+    {
+     "id": "i11",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 11,
+     "selected": false
+    },
+    {
+     "id": "i12",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 12,
+     "selected": false
+    },
+    {
+     "id": "i13",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 13,
+     "selected": false
+    },
+    {
+     "id": "i14",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 14,
+     "selected": false
+    },
+    {
+     "id": "i15",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 15,
+     "selected": false
+    },
+    {
+     "id": "i16",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 16,
+     "selected": false
+    },
+    {
+     "id": "i17",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 17,
+     "selected": false
+    },
+    {
+     "id": "i18",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 18,
+     "selected": false
+    },
+    {
+     "id": "i19",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 19,
+     "selected": false
+    },
+    {
+     "id": "i20",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 20,
+     "selected": false
+    },
+    {
+     "id": "i21",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 21,
+     "selected": false
+    },
+    {
+     "id": "i22",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 22,
+     "selected": false
+    },
+    {
+     "id": "i23",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 23,
+     "selected": false
+    },
+    {
+     "id": "i24",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 24,
+     "selected": false
+    },
+    {
+     "id": "i25",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 25,
+     "selected": false
+    },
+    {
+     "id": "i26",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 26,
+     "selected": false
+    },
+    {
+     "id": "i27",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 27,
+     "selected": false
+    },
+    {
+     "id": "i28",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 28,
+     "selected": false
+    },
+    {
+     "id": "i29",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 29,
+     "selected": false
+    },
+    {
+     "id": "i30",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 30,
+     "selected": false
+    },
+    {
+     "id": "i31",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 31,
+     "selected": false
+    },
+    {
+     "id": "i32",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 32,
+     "selected": false
+    },
+    {
+     "id": "i33",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 33,
+     "selected": false
+    },
+    {
+     "id": "i34",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 34,
+     "selected": false
+    },
+    {
+     "id": "i35",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 35,
+     "selected": false
+    },
+    {
+     "id": "i36",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 36,
+     "selected": false
+    },
+    {
+     "id": "i37",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 37,
+     "selected": false
+    },
+    {
+     "id": "i38",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 38,
+     "selected": false
+    },
+    {
+     "id": "i39",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 39,
+     "selected": false
+    },
+    {
+     "id": "i40",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 40,
+     "selected": false
+    },
+    {
+     "id": "i41",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 41,
+     "selected": false
+    },
+    {
+     "id": "i42",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 42,
+     "selected": false
+    },
+    {
+     "id": "i43",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 43,
+     "selected": false
+    },
+    {
+     "id": "i44",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 44,
+     "selected": false
+    },
+    {
+     "id": "i45",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 45,
+     "selected": false
+    },
+    {
+     "id": "i46",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 46,
+     "selected": false
+    },
+    {
+     "id": "i47",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 47,
+     "selected": false
+    },
+    {
+     "id": "i48",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 48,
+     "selected": false
+    },
+    {
+     "id": "i49",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 49,
+     "selected": false
+    },
+    {
+     "id": "i50",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 50,
+     "selected": false
+    },
+    {
+     "id": "i51",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 51,
+     "selected": false
+    },
+    {
+     "id": "i52",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 52,
+     "selected": false
+    },
+    {
+     "id": "i53",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 53,
+     "selected": false
+    },
+    {
+     "id": "i54",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 54,
+     "selected": false
+    },
+    {
+     "id": "i55",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 55,
+     "selected": false
+    },
+    {
+     "id": "i56",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 56,
+     "selected": false
+    },
+    {
+     "id": "i57",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 57,
+     "selected": false
+    },
+    {
+     "id": "i58",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 58,
+     "selected": false
+    },
+    {
+     "id": "i59",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 59,
+     "selected": false
+    },
+    {
+     "id": "i60",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 60,
+     "selected": false
+    }
+   ],
+   "others_same": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "info": {
+    "chosen": [
+     "i01",
+     "i04"
+    ],
+    "dropped": [
+     "i02"
+    ]
+   },
+   "issues": [
+    {
+     "id": "i01",
+     "in_pool": true,
+     "post_order": 1,
+     "posted_dup": null,
+     "rank": 1,
+     "selected": true
+    },
+    {
+     "id": "i02",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": true,
+     "rank": 2,
+     "selected": false
+    },
+    {
+     "id": "i03",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": true,
+     "rank": 3,
+     "selected": false
+    },
+    {
+     "id": "i04",
+     "in_pool": true,
+     "post_order": 2,
+     "posted_dup": null,
+     "rank": 4,
+     "selected": true
+    },
+    {
+     "id": "i05",
+     "in_pool": true,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 5,
+     "selected": false
+    },
+    {
+     "id": "i06",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": true,
+     "rank": 6,
+     "selected": false
+    },
+    {
+     "id": "i07",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": true,
+     "rank": 7,
+     "selected": false
+    },
+    {
+     "id": "i08",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": true,
+     "rank": 8,
+     "selected": false
+    },
+    {
+     "id": "i09",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 9,
+     "selected": false
+    },
+    {
+     "id": "i10",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 10,
+     "selected": false
+    },
+    {
+     "id": "i11",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 11,
+     "selected": false
+    },
+    {
+     "id": "i12",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 12,
+     "selected": false
+    },
+    {
+     "id": "i13",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 13,
+     "selected": false
+    },
+    {
+     "id": "i14",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 14,
+     "selected": false
+    },
+    {
+     "id": "i15",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 15,
+     "selected": false
+    },
+    {
+     "id": "i16",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 16,
+     "selected": false
+    },
+    {
+     "id": "i17",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 17,
+     "selected": false
+    },
+    {
+     "id": "i18",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 18,
+     "selected": false
+    },
+    {
+     "id": "i19",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 19,
+     "selected": false
+    },
+    {
+     "id": "i20",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 20,
+     "selected": false
+    },
+    {
+     "id": "i21",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 21,
+     "selected": false
+    },
+    {
+     "id": "i22",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 22,
+     "selected": false
+    },
+    {
+     "id": "i23",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 23,
+     "selected": false
+    },
+    {
+     "id": "i24",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 24,
+     "selected": false
+    },
+    {
+     "id": "i25",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 25,
+     "selected": false
+    },
+    {
+     "id": "i26",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 26,
+     "selected": false
+    },
+    {
+     "id": "i27",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 27,
+     "selected": false
+    },
+    {
+     "id": "i28",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 28,
+     "selected": false
+    },
+    {
+     "id": "i29",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 29,
+     "selected": false
+    },
+    {
+     "id": "i30",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 30,
+     "selected": false
+    },
+    {
+     "id": "i31",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 31,
+     "selected": false
+    },
+    {
+     "id": "i32",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 32,
+     "selected": false
+    },
+    {
+     "id": "i33",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 33,
+     "selected": false
+    },
+    {
+     "id": "i34",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 34,
+     "selected": false
+    },
+    {
+     "id": "i35",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 35,
+     "selected": false
+    },
+    {
+     "id": "i36",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 36,
+     "selected": false
+    },
+    {
+     "id": "i37",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 37,
+     "selected": false
+    },
+    {
+     "id": "i38",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 38,
+     "selected": false
+    },
+    {
+     "id": "i39",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 39,
+     "selected": false
+    },
+    {
+     "id": "i40",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 40,
+     "selected": false
+    },
+    {
+     "id": "i41",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 41,
+     "selected": false
+    },
+    {
+     "id": "i42",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 42,
+     "selected": false
+    },
+    {
+     "id": "i43",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 43,
+     "selected": false
+    },
+    {
+     "id": "i44",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 44,
+     "selected": false
+    },
+    {
+     "id": "i45",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 45,
+     "selected": false
+    },
+    {
+     "id": "i46",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 46,
+     "selected": false
+    },
+    {
+     "id": "i47",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 47,
+     "selected": false
+    },
+    {
+     "id": "i48",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 48,
+     "selected": false
+    },
+    {
+     "id": "i49",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 49,
+     "selected": false
+    },
+    {
+     "id": "i50",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 50,
+     "selected": false
+    },
+    {
+     "id": "i51",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 51,
+     "selected": false
+    },
+    {
+     "id": "i52",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 52,
+     "selected": false
+    },
+    {
+     "id": "i53",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 53,
+     "selected": false
+    },
+    {
+     "id": "i54",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 54,
+     "selected": false
+    },
+    {
+     "id": "i55",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 55,
+     "selected": false
+    },
+    {
+     "id": "i56",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 56,
+     "selected": false
+    },
+    {
+     "id": "i57",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 57,
+     "selected": false
+    },
+    {
+     "id": "i58",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 58,
+     "selected": false
+    },
+    {
+     "id": "i59",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 59,
+     "selected": false
+    },
+    {
+     "id": "i60",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 60,
+     "selected": false
+    }
+   ],
+   "others_same": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "info": {
+    "chosen": [
+     "i01",
+     "i04"
+    ],
+    "dropped": [
+     "i02"
+    ]
+   },
+   "issues": [
+    {
+     "id": "i01",
+     "in_pool": true,
+     "post_order": 1,
+     "posted_dup": null,
+     "rank": 1,
+     "selected": true
+    },
+    {
+     "id": "i02",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": true,
+     "rank": 2,
+     "selected": false
+    },
+    {
+     "id": "i03",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": true,
+     "rank": 3,
+     "selected": false
+    },
+    {
+     "id": "i04",
+     "in_pool": true,
+     "post_order": 2,
+     "posted_dup": null,
+     "rank": 4,
+     "selected": true
+    },
+    {
+     "id": "i05",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": true,
+     "rank": 5,
+     "selected": false
+    },
+    {
+     "id": "i06",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": true,
+     "rank": 6,
+     "selected": false
+    },
+    {
+     "id": "i07",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": true,
+     "rank": 7,
+     "selected": false
+    },
+    {
+     "id": "i08",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": true,
+     "rank": 8,
+     "selected": false
+    },
+    {
+     "id": "i09",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 9,
+     "selected": false
+    },
+    {
+     "id": "i10",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 10,
+     "selected": false
+    },
+    {
+     "id": "i11",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 11,
+     "selected": false
+    },
+    {
+     "id": "i12",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 12,
+     "selected": false
+    },
+    {
+     "id": "i13",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 13,
+     "selected": false
+    },
+    {
+     "id": "i14",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 14,
+     "selected": false
+    },
+    {
+     "id": "i15",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 15,
+     "selected": false
+    },
+    {
+     "id": "i16",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 16,
+     "selected": false
+    },
+    {
+     "id": "i17",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 17,
+     "selected": false
+    },
+    {
+     "id": "i18",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 18,
+     "selected": false
+    },
+    {
+     "id": "i19",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 19,
+     "selected": false
+    },
+    {
+     "id": "i20",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 20,
+     "selected": false
+    },
+    {
+     "id": "i21",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 21,
+     "selected": false
+    },
+    {
+     "id": "i22",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 22,
+     "selected": false
+    },
+    {
+     "id": "i23",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 23,
+     "selected": false
+    },
+    {
+     "id": "i24",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 24,
+     "selected": false
+    },
+    {
+     "id": "i25",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 25,
+     "selected": false
+    },
+    {
+     "id": "i26",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 26,
+     "selected": false
+    },
+    {
+     "id": "i27",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 27,
+     "selected": false
+    },
+    {
+     "id": "i28",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 28,
+     "selected": false
+    },
+    {
+     "id": "i29",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 29,
+     "selected": false
+    },
+    {
+     "id": "i30",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 30,
+     "selected": false
+    },
+    {
+     "id": "i31",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 31,
+     "selected": false
+    },
+    {
+     "id": "i32",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 32,
+     "selected": false
+    },
+    {
+     "id": "i33",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 33,
+     "selected": false
+    },
+    {
+     "id": "i34",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 34,
+     "selected": false
+    },
+    {
+     "id": "i35",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 35,
+     "selected": false
+    },
+    {
+     "id": "i36",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 36,
+     "selected": false
+    },
+    {
+     "id": "i37",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 37,
+     "selected": false
+    },
+    {
+     "id": "i38",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 38,
+     "selected": false
+    },
+    {
+     "id": "i39",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 39,
+     "selected": false
+    },
+    {
+     "id": "i40",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 40,
+     "selected": false
+    },
+    {
+     "id": "i41",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 41,
+     "selected": false
+    },
+    {
+     "id": "i42",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 42,
+     "selected": false
+    },
+    {
+     "id": "i43",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 43,
+     "selected": false
+    },
+    {
+     "id": "i44",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 44,
+     "selected": false
+    },
+    {
+     "id": "i45",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 45,
+     "selected": false
+    },
+    {
+     "id": "i46",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 46,
+     "selected": false
+    },
+    {
+     "id": "i47",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 47,
+     "selected": false
+    },
+    {
+     "id": "i48",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 48,
+     "selected": false
+    },
+    {
+     "id": "i49",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 49,
+     "selected": false
+    },
+    {
+     "id": "i50",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 50,
+     "selected": false
+    },
+    {
+     "id": "i51",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 51,
+     "selected": false
+    },
+    {
+     "id": "i52",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 52,
+     "selected": false
+    },
+    {
+     "id": "i53",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 53,
+     "selected": false
+    },
+    {
+     "id": "i54",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 54,
+     "selected": false
+    },
+    {
+     "id": "i55",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 55,
+     "selected": false
+    },
+    {
+     "id": "i56",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 56,
+     "selected": false
+    },
+    {
+     "id": "i57",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 57,
+     "selected": false
+    },
+    {
+     "id": "i58",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 58,
+     "selected": false
+    },
+    {
+     "id": "i59",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 59,
+     "selected": false
+    },
+    {
+     "id": "i60",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 60,
+     "selected": false
+    }
+   ],
+   "others_same": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "info": {
+    "chosen": [
+     "i01",
+     "i02"
+    ],
+    "dropped": []
+   },
+   "issues": [
+    {
+     "id": "i01",
+     "in_pool": true,
+     "post_order": 1,
+     "posted_dup": null,
+     "rank": 1,
+     "selected": true
+    },
+    {
+     "id": "i02",
+     "in_pool": true,
+     "post_order": 2,
+     "posted_dup": null,
+     "rank": 2,
+     "selected": true
+    },
+    {
+     "id": "i03",
+     "in_pool": true,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 3,
+     "selected": false
+    },
+    {
+     "id": "i04",
+     "in_pool": true,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 4,
+     "selected": false
+    },
+    {
+     "id": "i05",
+     "in_pool": true,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 5,
+     "selected": false
+    },
+    {
+     "id": "i06",
+     "in_pool": true,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 6,
+     "selected": false
+    },
+    {
+     "id": "i07",
+     "in_pool": true,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 7,
+     "selected": false
+    },
+    {
+     "id": "i08",
+     "in_pool": true,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 8,
+     "selected": false
+    },
+    {
+     "id": "i09",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 9,
+     "selected": false
+    },
+    {
+     "id": "i10",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 10,
+     "selected": false
+    },
+    {
+     "id": "i11",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 11,
+     "selected": false
+    },
+    {
+     "id": "i12",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 12,
+     "selected": false
+    },
+    {
+     "id": "i13",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 13,
+     "selected": false
+    },
+    {
+     "id": "i14",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 14,
+     "selected": false
+    },
+    {
+     "id": "i15",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 15,
+     "selected": false
+    },
+    {
+     "id": "i16",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 16,
+     "selected": false
+    },
+    {
+     "id": "i17",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 17,
+     "selected": false
+    },
+    {
+     "id": "i18",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 18,
+     "selected": false
+    },
+    {
+     "id": "i19",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 19,
+     "selected": false
+    },
+    {
+     "id": "i20",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 20,
+     "selected": false
+    },
+    {
+     "id": "i21",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 21,
+     "selected": false
+    },
+    {
+     "id": "i22",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 22,
+     "selected": false
+    },
+    {
+     "id": "i23",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 23,
+     "selected": false
+    },
+    {
+     "id": "i24",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 24,
+     "selected": false
+    },
+    {
+     "id": "i25",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 25,
+     "selected": false
+    },
+    {
+     "id": "i26",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 26,
+     "selected": false
+    },
+    {
+     "id": "i27",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 27,
+     "selected": false
+    },
+    {
+     "id": "i28",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 28,
+     "selected": false
+    },
+    {
+     "id": "i29",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 29,
+     "selected": false
+    },
+    {
+     "id": "i30",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 30,
+     "selected": false
+    },
+    {
+     "id": "i31",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 31,
+     "selected": false
+    },
+    {
+     "id": "i32",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 32,
+     "selected": false
+    },
+    {
+     "id": "i33",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 33,
+     "selected": false
+    },
+    {
+     "id": "i34",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 34,
+     "selected": false
+    },
+    {
+     "id": "i35",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 35,
+     "selected": false
+    },
+    {
+     "id": "i36",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 36,
+     "selected": false
+    },
+    {
+     "id": "i37",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 37,
+     "selected": false
+    },
+    {
+     "id": "i38",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 38,
+     "selected": false
+    },
+    {
+     "id": "i39",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 39,
+     "selected": false
+    },
+    {
+     "id": "i40",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 40,
+     "selected": false
+    },
+    {
+     "id": "i41",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 41,
+     "selected": false
+    },
+    {
+     "id": "i42",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 42,
+     "selected": false
+    },
+    {
+     "id": "i43",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 43,
+     "selected": false
+    },
+    {
+     "id": "i44",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 44,
+     "selected": false
+    },
+    {
+     "id": "i45",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 45,
+     "selected": false
+    },
+    {
+     "id": "i46",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 46,
+     "selected": false
+    },
+    {
+     "id": "i47",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 47,
+     "selected": false
+    },
+    {
+     "id": "i48",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 48,
+     "selected": false
+    },
+    {
+     "id": "i49",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 49,
+     "selected": false
+    },
+    {
+     "id": "i50",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 50,
+     "selected": false
+    },
+    {
+     "id": "i51",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 51,
+     "selected": false
+    },
+    {
+     "id": "i52",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 52,
+     "selected": false
+    },
+    {
+     "id": "i53",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 53,
+     "selected": false
+    },
+    {
+     "id": "i54",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 54,
+     "selected": false
+    },
+    {
+     "id": "i55",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 55,
+     "selected": false
+    },
+    {
+     "id": "i56",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 56,
+     "selected": false
+    },
+    {
+     "id": "i57",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 57,
+     "selected": false
+    },
+    {
+     "id": "i58",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 58,
+     "selected": false
+    },
+    {
+     "id": "i59",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 59,
+     "selected": false
+    },
+    {
+     "id": "i60",
+     "in_pool": false,
+     "post_order": null,
+     "posted_dup": null,
+     "rank": 60,
+     "selected": false
+    }
+   ],
+   "others_same": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "find_draft": [
+  "01_i06.json",
+  "02_i08.json",
+  null
+ ],
+ "pairs": [
+  [
+   [
+    "acc_a",
+    "i01"
+   ],
+   [
+    "acc_b",
+    "i04"
+   ]
+  ],
+  [
+   [
+    "acc_a",
+    "i01"
+   ],
+   [
+    "acc_b",
+    "i04"
+   ]
+  ],
+  [
+   [
+    "acc_a",
+    "i01"
+   ],
+   [
+    "acc_b",
+    "i04"
+   ],
+   [
+    "acc_a",
+    "i05"
+   ]
+  ],
+  [
+   [
+    "acc_a",
+    "i01"
+   ],
+   [
+    "acc_b",
+    "i04"
+   ]
+  ],
+  [
+   [
+    "acc_a",
+    "i01"
+   ],
+   [
+    "acc_b",
+    "i04"
+   ]
+  ],
+  [
+   [
+    "acc_a",
+    "i01"
+   ],
+   [
+    "acc_b",
+    "i04"
+   ]
+  ],
+  [
+   [
+    "acc_a",
+    "i01"
+   ],
+   [
+    "acc_b",
+    "i04"
+   ],
+   [
+    "acc_b",
+    "i05"
+   ]
+  ],
+  [
+   [
+    "acc_a",
+    "i01"
+   ],
+   [
+    "acc_b",
+    "i04"
+   ]
+  ],
+  [
+   [
+    "acc_a",
+    "i01"
+   ],
+   [
+    "acc_b",
+    "i04"
+   ]
+  ],
+  [
+   [
+    "acc_a",
+    "i01"
+   ],
+   [
+    "acc_b",
+    "i04"
+   ]
+  ],
+  [
+   [
+    "acc_a",
+    "i01"
+   ],
+   [
+    "acc_b",
+    "i04"
+   ],
+   [
+    "acc_a",
+    "i05"
+   ]
+  ],
+  [
+   [
+    "acc_a",
+    "i01"
+   ],
+   [
+    "acc_b",
+    "i04"
+   ]
+  ]
+ ],
+ "pairs_tight": [
+  [
+   "acc_b",
+   "i01"
+  ],
+  [
+   "acc_b",
+   "i04"
+  ]
+ ],
+ "recent1": [
+  {
+   "at": "2026-12-30T01:13:48+09:00",
+   "blog": "https://blog.naver.com/blog-a",
+   "chars": 1067,
+   "check": {
+    "boldBody": [],
+    "captions": [
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요."
+    ],
+    "headings": [
+     {
+      "bold": true,
+      "text": "사과가 나온 배경"
+     },
+     {
+      "bold": true,
+      "text": "14년 전의 나에게"
+     }
+    ],
+    "kinds": [
+     "image",
+     "quotation",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "horizontalLine",
+     "text",
+     "sticker",
+     "text"
+    ],
+    "marks": [
+     "\"열심히 하는 예능인은 맞지만",
+     "좋은 예능인은 아니었다\"",
+     "90도로 고개를 숙였습니다",
+     "\"대상 주기 싫으면",
+     "싫다고 얘기하지\"",
+     "\"저도 사과 좀 그만하고 싶다",
+     "저만 잘하면 된다",
+     "\"다 제 잘못\"이라며 누구의 책임도",
+     "아니라고 강조했습니다",
+     "\"걸그룹 무대에 끼지 마라\"",
+     "\"함부로 꺼드럭대지 말고",
+     "항상 겸손해라\""
+    ],
+    "notCenter": [],
+    "stickers": [
+     "se-section-align-center"
+    ],
+    "title": "KBS 발언 논란 뒤 전현무, MBC 연예대상서 90도 사과한 이유?"
+   },
+   "dir": "acc_a_i02_010844",
+   "draft": "02_i02.json",
+   "draft_dir": "<ROOT>/out/2026-12-30/drafts",
+   "error": null,
+   "images": 7,
+   "label": "2026 MBC 방송연예대상 : 전현무 편",
+   "mode": "now",
+   "mood": "응원",
+   "post_url": "https://blog.naver.com/blog-a/224536033786",
+   "publish_at": null,
+   "related": [],
+   "related_cards": null,
+   "related_ok": null,
+   "status": "published",
+   "tags": [
+    "전현무",
+    "기안84",
+    "MBC방송연예대상",
+    "올해의예능인상"
+   ],
+   "title": "KBS 발언 논란 뒤 전현무, MBC 연예대상서 90도 사과한 이유?"
+  },
+  {
+   "at": "2026-12-30T10:04:43+09:00",
+   "blog": "https://blog.naver.com/blog-a",
+   "chars": 1339,
+   "check": {
+    "boldBody": [],
+    "captions": [
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요."
+    ],
+    "headings": [
+     {
+      "bold": true,
+      "text": "기내에서 시작된 진땀"
+     },
+     {
+      "bold": true,
+      "text": "라멘집의 이병헌 닮은꼴"
+     },
+     {
+      "bold": true,
+      "text": "같이 보면 좋은 글 👀"
+     }
+    ],
+    "kinds": [
+     "image",
+     "quotation",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sticker",
+     "text",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "horizontalLine",
+     "text",
+     "sectionTitle",
+     "oglink",
+     "oglink",
+     "text"
+    ],
+    "marks": [
+     "\"준후, 아빠, 서이, 나",
+     "완전체로 가는 첫 해외여행\"",
+     "\"먹방은 나보다 나을 것 같다",
+     "이제 저보다 덩치도 크다\"",
+     "\"서이 오빠 있어서 좋겠다\"",
+     "\"무서워\"",
+     "\"너 이제 비행기 안",
+     "무서워할 수 있지?\"",
+     "\"앞으로는 안 울겠다고 약속\"",
+     "\"많이 털렸다\"",
+     "\"이병헌이 이코노미를?\"",
+     "\"이병헌 씨 닮았대.\"였어요"
+    ],
+    "notCenter": [],
+    "stickers": [
+     "se-section-align-center"
+    ],
+    "title": "딸 서이 울음에 진땀.. 이민정, 도쿄행 기내 승객들에 사과한 이유?"
+   },
+   "dir": "acc_a_i06_095826",
+   "draft": "01_i06.json",
+   "draft_dir": "<ROOT>/out/2026-12-30/drafts",
+   "error": null,
+   "images": 10,
+   "label": "이민정 MJ : 네 식구 첫 해외여행 편",
+   "mode": "now",
+   "mood": "웃음",
+   "post_url": "https://blog.naver.com/blog-a/224536339143",
+   "publish_at": null,
+   "related": [
+    "https://blog.naver.com/blog-a/224536033786",
+    "https://blog.naver.com/blog-a/224535926101"
+   ],
+   "related_cards": 2,
+   "related_ok": true,
+   "status": "published",
+   "tags": [
+    "이민정",
+    "이병헌",
+    "이민정MJ",
+    "도쿄가족여행"
+   ],
+   "title": "딸 서이 울음에 진땀.. 이민정, 도쿄행 기내 승객들에 사과한 이유?"
+  },
+  {
+   "at": "2026-12-30T10:32:15+09:00",
+   "blog": "https://blog.naver.com/blog-a",
+   "chars": 969,
+   "check": {
+    "boldBody": [],
+    "captions": [
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요."
+    ],
+    "headings": [
+     {
+      "bold": true,
+      "text": "십자가 앞 본식 현장"
+     },
+     {
+      "bold": true,
+      "text": "6세 연상 CEO와 새 출발"
+     },
+     {
+      "bold": true,
+      "text": "쏟아진 축하 댓글"
+     },
+     {
+      "bold": true,
+      "text": "같이 보면 좋은 글 👀"
+     }
+    ],
+    "kinds": [
+     "image",
+     "quotation",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "sticker",
+     "text",
+     "image",
+     "text",
+     "horizontalLine",
+     "text",
+     "sectionTitle",
+     "oglink",
+     "oglink",
+     "text"
+    ],
+    "marks": [
+     "남편 최지훈의 얼굴이었습니다",
+     "조용히 눈을 감은 신부였죠",
+     "\"울 언니 행복해야 돼,",
+     "건강하고 행복하기만 하자\"",
+     "\"아름다운 가정 이루소서\""
+    ],
+    "notCenter": [],
+    "relatedGap": {
+     "inside": [
+      "같이 보면 좋은 글 👀"
+     ],
+     "prevKind": "text",
+     "prevParas": [
+      "화려함 대신 기도로 채운 본식이라",
+      "이번 시작이 더 단단해 보이네요 👏",
+      ""
+     ]
+    },
+    "stickers": [
+     "se-section-align-center"
+    ],
+    "title": "경건 그 자체.. 서인영, 최지훈 대표와 십자가 앞 재혼식 공개"
+   },
+   "dir": "acc_a_i08_102732",
+   "draft": "02_i08.json",
+   "draft_dir": "<ROOT>/out/2026-12-30/drafts",
+   "error": null,
+   "images": 7,
+   "label": "서인영, 재혼 본식 사진 공개",
+   "mode": "now",
+   "mood": "응원",
+   "post_url": "https://blog.naver.com/blog-a/224536378450",
+   "publish_at": null,
+   "related": [
+    "https://blog.naver.com/blog-a/224536339143",
+    "https://blog.naver.com/blog-a/224536033786"
+   ],
+   "related_cards": 2,
+   "related_ok": true,
+   "status": "published",
+   "tags": [
+    "서인영",
+    "최지훈",
+    "서인영재혼",
+    "결혼식"
+   ],
+   "title": "경건 그 자체.. 서인영, 최지훈 대표와 십자가 앞 재혼식 공개"
+  },
+  {
+   "at": "2026-12-30T01:13:19+09:00",
+   "blog": "https://blog.naver.com/blog-b",
+   "chars": 859,
+   "check": {
+    "boldBody": [],
+    "captions": [
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요."
+    ],
+    "headings": [
+     {
+      "bold": true,
+      "text": "몰라보게 달라진 모습"
+     }
+    ],
+    "kinds": [
+     "image",
+     "quotation",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sticker",
+     "image",
+     "text",
+     "horizontalLine",
+     "text"
+    ],
+    "marks": [
+     "\"너무 오랜만의 피드라",
+     "어떻게 올리는지 몰라",
+     "한참을 헤맸다\"",
+     "\"다들 나랑 놀아달라",
+     "사진도 많이 찍고 싶다\"",
+     "\"뼈말라 다 됐네. 뭐야?\"",
+     "\"바람 불면 날겠다\"",
+     "\"언니 너무 예쁘다\"",
+     "\"혹시 다이어트 중이냐\""
+    ],
+    "notCenter": [],
+    "stickers": [
+     "se-section-align-center"
+    ],
+    "title": "오랜만에 SNS 근황 올린 김민경, 신기루가 남긴 댓글 뭐길래?"
+   },
+   "dir": "acc_b_i01_010844",
+   "draft": "01_i01.json",
+   "draft_dir": "<ROOT>/out/2026-12-30/drafts",
+   "error": null,
+   "images": 10,
+   "label": "김민경, 첫눈 인증샷으로 전한 슬림 근황",
+   "mode": "now",
+   "mood": "놀람",
+   "post_url": "https://blog.naver.com/blog-b/224536033504",
+   "publish_at": null,
+   "related": [],
+   "related_cards": null,
+   "related_ok": null,
+   "status": "published",
+   "tags": [
+    "김민경",
+    "신기루",
+    "박준형",
+    "김민경근황"
+   ],
+   "title": "오랜만에 SNS 근황 올린 김민경, 신기루가 남긴 댓글 뭐길래?"
+  },
+  {
+   "at": "2026-12-30T09:39:21+09:00",
+   "blog": "https://blog.naver.com/blog-b",
+   "chars": 1157,
+   "check": {
+    "boldBody": [],
+    "captions": [
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요."
+    ],
+    "headings": [
+     {
+      "bold": true,
+      "text": "말도 안 된다는 대상 소감"
+     },
+     {
+      "bold": true,
+      "text": "18년 만에 나온 기록"
+     },
+     {
+      "bold": true,
+      "text": "같이 보면 좋은 글 👀"
+     }
+    ],
+    "kinds": [
+     "image",
+     "quotation",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sticker",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "horizontalLine",
+     "text",
+     "sectionTitle",
+     "oglink",
+     "oglink",
+     "text"
+    ],
+    "marks": [
+     "\"말이 안 되는 순간이 온 것 같다\"",
+     "\"연예대상에서의 대상은",
+     "믿기지 않고 말도 안 된다\"",
+     "\"아직 주춤하면서 본인의 꿈에",
+     "가지 못하신 분들께는",
+     "용기를 드리고 싶다\""
+    ],
+    "notCenter": [],
+    "stickers": [
+     "se-section-align-center"
+    ],
+    "title": "역시 클래스.. 김연경, 2026 MBC 방송연예대상 생애 첫 대상"
+   },
+   "dir": "acc_b_i02_093358",
+   "draft": "01_i02.json",
+   "draft_dir": "<ROOT>/out/2026-12-30/drafts",
+   "error": null,
+   "images": 9,
+   "label": "2026 MBC 방송연예대상 : 김연경 대상 편",
+   "mode": "now",
+   "mood": "감동",
+   "post_url": "https://blog.naver.com/blog-b/224536304758",
+   "publish_at": null,
+   "related": [
+    "https://blog.naver.com/blog-b/224536033504",
+    "https://blog.naver.com/blog-b/224535912729"
+   ],
+   "related_cards": 2,
+   "related_ok": true,
+   "status": "published",
+   "tags": [
+    "김연경",
+    "유재석",
+    "신인감독김연경2",
+    "2026MBC방송연예대상"
+   ],
+   "title": "역시 클래스.. 김연경, 2026 MBC 방송연예대상 생애 첫 대상"
+  },
+  {
+   "at": "2026-12-30T10:32:16+09:00",
+   "blog": "https://blog.naver.com/blog-b",
+   "chars": 978,
+   "check": {
+    "boldBody": [],
+    "captions": [
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요."
+    ],
+    "headings": [
+     {
+      "bold": true,
+      "text": "축하 글과 함께 올린 사진"
+     },
+     {
+      "bold": true,
+      "text": "청첩장 속 한 줄"
+     },
+     {
+      "bold": true,
+      "text": "같이 보면 좋은 글 👀"
+     }
+    ],
+    "kinds": [
+     "image",
+     "quotation",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "sticker",
+     "text",
+     "horizontalLine",
+     "text",
+     "sectionTitle",
+     "oglink",
+     "oglink",
+     "text"
+    ],
+    "marks": [
+     "\"박술녀가 많이 존경하는 국민배우",
+     "김용건 선생님 소중한 하정우 배우님이",
+     "혼인 잔치를 했습니다\"",
+     "\"멀리서도 한 걸음에 달려와",
+     "반갑게 인사해 준 고현정 배우님\"",
+     "청첩장에 미리 부탁을 남겼습니다",
+     "\"사진과 영상의 SNS 업로드는",
+     "삼가 주시기를 정중히 부탁드립니다\""
+    ],
+    "notCenter": [],
+    "relatedGap": {
+     "inside": [
+      "같이 보면 좋은 글 👀"
+     ],
+     "prevKind": "text",
+     "prevParas": [
+      "청첩장 한 줄이",
+      "더 크게 보이네요",
+      ""
+     ]
+    },
+    "stickers": [
+     "se-section-align-center"
+    ],
+    "title": "박술녀, 하정우·차정원 결혼식 하객 사진 SNS에 공개했다"
+   },
+   "dir": "acc_b_i06_102732",
+   "draft": "01_i06.json",
+   "draft_dir": "<ROOT>/out/2026-12-30/drafts",
+   "error": null,
+   "images": 5,
+   "label": "박술녀, 하정우·차정원 결혼식 사진 SNS 공개",
+   "mode": "now",
+   "mood": "놀람",
+   "post_url": "https://blog.naver.com/blog-b/224536378476",
+   "publish_at": null,
+   "related": [
+    "https://blog.naver.com/blog-b/224536304758",
+    "https://blog.naver.com/blog-b/224536033504"
+   ],
+   "related_cards": 2,
+   "related_ok": true,
+   "status": "published",
+   "tags": [
+    "하정우",
+    "차정원",
+    "박술녀",
+    "김용건",
+    "임영웅"
+   ],
+   "title": "박술녀, 하정우·차정원 결혼식 하객 사진 SNS에 공개했다"
+  }
+ ],
+ "recent3": [
+  {
+   "at": "2026-12-30T01:13:48+09:00",
+   "blog": "https://blog.naver.com/blog-a",
+   "chars": 1067,
+   "check": {
+    "boldBody": [],
+    "captions": [
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요."
+    ],
+    "headings": [
+     {
+      "bold": true,
+      "text": "사과가 나온 배경"
+     },
+     {
+      "bold": true,
+      "text": "14년 전의 나에게"
+     }
+    ],
+    "kinds": [
+     "image",
+     "quotation",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "horizontalLine",
+     "text",
+     "sticker",
+     "text"
+    ],
+    "marks": [
+     "\"열심히 하는 예능인은 맞지만",
+     "좋은 예능인은 아니었다\"",
+     "90도로 고개를 숙였습니다",
+     "\"대상 주기 싫으면",
+     "싫다고 얘기하지\"",
+     "\"저도 사과 좀 그만하고 싶다",
+     "저만 잘하면 된다",
+     "\"다 제 잘못\"이라며 누구의 책임도",
+     "아니라고 강조했습니다",
+     "\"걸그룹 무대에 끼지 마라\"",
+     "\"함부로 꺼드럭대지 말고",
+     "항상 겸손해라\""
+    ],
+    "notCenter": [],
+    "stickers": [
+     "se-section-align-center"
+    ],
+    "title": "KBS 발언 논란 뒤 전현무, MBC 연예대상서 90도 사과한 이유?"
+   },
+   "dir": "acc_a_i02_010844",
+   "draft": "02_i02.json",
+   "draft_dir": "<ROOT>/out/2026-12-30/drafts",
+   "error": null,
+   "images": 7,
+   "label": "2026 MBC 방송연예대상 : 전현무 편",
+   "mode": "now",
+   "mood": "응원",
+   "post_url": "https://blog.naver.com/blog-a/224536033786",
+   "publish_at": null,
+   "related": [],
+   "related_cards": null,
+   "related_ok": null,
+   "status": "published",
+   "tags": [
+    "전현무",
+    "기안84",
+    "MBC방송연예대상",
+    "올해의예능인상"
+   ],
+   "title": "KBS 발언 논란 뒤 전현무, MBC 연예대상서 90도 사과한 이유?"
+  },
+  {
+   "at": "2026-12-30T10:04:43+09:00",
+   "blog": "https://blog.naver.com/blog-a",
+   "chars": 1339,
+   "check": {
+    "boldBody": [],
+    "captions": [
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요."
+    ],
+    "headings": [
+     {
+      "bold": true,
+      "text": "기내에서 시작된 진땀"
+     },
+     {
+      "bold": true,
+      "text": "라멘집의 이병헌 닮은꼴"
+     },
+     {
+      "bold": true,
+      "text": "같이 보면 좋은 글 👀"
+     }
+    ],
+    "kinds": [
+     "image",
+     "quotation",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sticker",
+     "text",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "horizontalLine",
+     "text",
+     "sectionTitle",
+     "oglink",
+     "oglink",
+     "text"
+    ],
+    "marks": [
+     "\"준후, 아빠, 서이, 나",
+     "완전체로 가는 첫 해외여행\"",
+     "\"먹방은 나보다 나을 것 같다",
+     "이제 저보다 덩치도 크다\"",
+     "\"서이 오빠 있어서 좋겠다\"",
+     "\"무서워\"",
+     "\"너 이제 비행기 안",
+     "무서워할 수 있지?\"",
+     "\"앞으로는 안 울겠다고 약속\"",
+     "\"많이 털렸다\"",
+     "\"이병헌이 이코노미를?\"",
+     "\"이병헌 씨 닮았대.\"였어요"
+    ],
+    "notCenter": [],
+    "stickers": [
+     "se-section-align-center"
+    ],
+    "title": "딸 서이 울음에 진땀.. 이민정, 도쿄행 기내 승객들에 사과한 이유?"
+   },
+   "dir": "acc_a_i06_095826",
+   "draft": "01_i06.json",
+   "draft_dir": "<ROOT>/out/2026-12-30/drafts",
+   "error": null,
+   "images": 10,
+   "label": "이민정 MJ : 네 식구 첫 해외여행 편",
+   "mode": "now",
+   "mood": "웃음",
+   "post_url": "https://blog.naver.com/blog-a/224536339143",
+   "publish_at": null,
+   "related": [
+    "https://blog.naver.com/blog-a/224536033786",
+    "https://blog.naver.com/blog-a/224535926101"
+   ],
+   "related_cards": 2,
+   "related_ok": true,
+   "status": "published",
+   "tags": [
+    "이민정",
+    "이병헌",
+    "이민정MJ",
+    "도쿄가족여행"
+   ],
+   "title": "딸 서이 울음에 진땀.. 이민정, 도쿄행 기내 승객들에 사과한 이유?"
+  },
+  {
+   "at": "2026-12-30T10:32:15+09:00",
+   "blog": "https://blog.naver.com/blog-a",
+   "chars": 969,
+   "check": {
+    "boldBody": [],
+    "captions": [
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요."
+    ],
+    "headings": [
+     {
+      "bold": true,
+      "text": "십자가 앞 본식 현장"
+     },
+     {
+      "bold": true,
+      "text": "6세 연상 CEO와 새 출발"
+     },
+     {
+      "bold": true,
+      "text": "쏟아진 축하 댓글"
+     },
+     {
+      "bold": true,
+      "text": "같이 보면 좋은 글 👀"
+     }
+    ],
+    "kinds": [
+     "image",
+     "quotation",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "sticker",
+     "text",
+     "image",
+     "text",
+     "horizontalLine",
+     "text",
+     "sectionTitle",
+     "oglink",
+     "oglink",
+     "text"
+    ],
+    "marks": [
+     "남편 최지훈의 얼굴이었습니다",
+     "조용히 눈을 감은 신부였죠",
+     "\"울 언니 행복해야 돼,",
+     "건강하고 행복하기만 하자\"",
+     "\"아름다운 가정 이루소서\""
+    ],
+    "notCenter": [],
+    "relatedGap": {
+     "inside": [
+      "같이 보면 좋은 글 👀"
+     ],
+     "prevKind": "text",
+     "prevParas": [
+      "화려함 대신 기도로 채운 본식이라",
+      "이번 시작이 더 단단해 보이네요 👏",
+      ""
+     ]
+    },
+    "stickers": [
+     "se-section-align-center"
+    ],
+    "title": "경건 그 자체.. 서인영, 최지훈 대표와 십자가 앞 재혼식 공개"
+   },
+   "dir": "acc_a_i08_102732",
+   "draft": "02_i08.json",
+   "draft_dir": "<ROOT>/out/2026-12-30/drafts",
+   "error": null,
+   "images": 7,
+   "label": "서인영, 재혼 본식 사진 공개",
+   "mode": "now",
+   "mood": "응원",
+   "post_url": "https://blog.naver.com/blog-a/224536378450",
+   "publish_at": null,
+   "related": [
+    "https://blog.naver.com/blog-a/224536339143",
+    "https://blog.naver.com/blog-a/224536033786"
+   ],
+   "related_cards": 2,
+   "related_ok": true,
+   "status": "published",
+   "tags": [
+    "서인영",
+    "최지훈",
+    "서인영재혼",
+    "결혼식"
+   ],
+   "title": "경건 그 자체.. 서인영, 최지훈 대표와 십자가 앞 재혼식 공개"
+  },
+  {
+   "at": "2026-12-30T01:13:19+09:00",
+   "blog": "https://blog.naver.com/blog-b",
+   "chars": 859,
+   "check": {
+    "boldBody": [],
+    "captions": [
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요."
+    ],
+    "headings": [
+     {
+      "bold": true,
+      "text": "몰라보게 달라진 모습"
+     }
+    ],
+    "kinds": [
+     "image",
+     "quotation",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sticker",
+     "image",
+     "text",
+     "horizontalLine",
+     "text"
+    ],
+    "marks": [
+     "\"너무 오랜만의 피드라",
+     "어떻게 올리는지 몰라",
+     "한참을 헤맸다\"",
+     "\"다들 나랑 놀아달라",
+     "사진도 많이 찍고 싶다\"",
+     "\"뼈말라 다 됐네. 뭐야?\"",
+     "\"바람 불면 날겠다\"",
+     "\"언니 너무 예쁘다\"",
+     "\"혹시 다이어트 중이냐\""
+    ],
+    "notCenter": [],
+    "stickers": [
+     "se-section-align-center"
+    ],
+    "title": "오랜만에 SNS 근황 올린 김민경, 신기루가 남긴 댓글 뭐길래?"
+   },
+   "dir": "acc_b_i01_010844",
+   "draft": "01_i01.json",
+   "draft_dir": "<ROOT>/out/2026-12-30/drafts",
+   "error": null,
+   "images": 10,
+   "label": "김민경, 첫눈 인증샷으로 전한 슬림 근황",
+   "mode": "now",
+   "mood": "놀람",
+   "post_url": "https://blog.naver.com/blog-b/224536033504",
+   "publish_at": null,
+   "related": [],
+   "related_cards": null,
+   "related_ok": null,
+   "status": "published",
+   "tags": [
+    "김민경",
+    "신기루",
+    "박준형",
+    "김민경근황"
+   ],
+   "title": "오랜만에 SNS 근황 올린 김민경, 신기루가 남긴 댓글 뭐길래?"
+  },
+  {
+   "at": "2026-12-30T09:39:21+09:00",
+   "blog": "https://blog.naver.com/blog-b",
+   "chars": 1157,
+   "check": {
+    "boldBody": [],
+    "captions": [
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요."
+    ],
+    "headings": [
+     {
+      "bold": true,
+      "text": "말도 안 된다는 대상 소감"
+     },
+     {
+      "bold": true,
+      "text": "18년 만에 나온 기록"
+     },
+     {
+      "bold": true,
+      "text": "같이 보면 좋은 글 👀"
+     }
+    ],
+    "kinds": [
+     "image",
+     "quotation",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sticker",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "horizontalLine",
+     "text",
+     "sectionTitle",
+     "oglink",
+     "oglink",
+     "text"
+    ],
+    "marks": [
+     "\"말이 안 되는 순간이 온 것 같다\"",
+     "\"연예대상에서의 대상은",
+     "믿기지 않고 말도 안 된다\"",
+     "\"아직 주춤하면서 본인의 꿈에",
+     "가지 못하신 분들께는",
+     "용기를 드리고 싶다\""
+    ],
+    "notCenter": [],
+    "stickers": [
+     "se-section-align-center"
+    ],
+    "title": "역시 클래스.. 김연경, 2026 MBC 방송연예대상 생애 첫 대상"
+   },
+   "dir": "acc_b_i02_093358",
+   "draft": "01_i02.json",
+   "draft_dir": "<ROOT>/out/2026-12-30/drafts",
+   "error": null,
+   "images": 9,
+   "label": "2026 MBC 방송연예대상 : 김연경 대상 편",
+   "mode": "now",
+   "mood": "감동",
+   "post_url": "https://blog.naver.com/blog-b/224536304758",
+   "publish_at": null,
+   "related": [
+    "https://blog.naver.com/blog-b/224536033504",
+    "https://blog.naver.com/blog-b/224535912729"
+   ],
+   "related_cards": 2,
+   "related_ok": true,
+   "status": "published",
+   "tags": [
+    "김연경",
+    "유재석",
+    "신인감독김연경2",
+    "2026MBC방송연예대상"
+   ],
+   "title": "역시 클래스.. 김연경, 2026 MBC 방송연예대상 생애 첫 대상"
+  },
+  {
+   "at": "2026-12-30T10:32:16+09:00",
+   "blog": "https://blog.naver.com/blog-b",
+   "chars": 978,
+   "check": {
+    "boldBody": [],
+    "captions": [
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요."
+    ],
+    "headings": [
+     {
+      "bold": true,
+      "text": "축하 글과 함께 올린 사진"
+     },
+     {
+      "bold": true,
+      "text": "청첩장 속 한 줄"
+     },
+     {
+      "bold": true,
+      "text": "같이 보면 좋은 글 👀"
+     }
+    ],
+    "kinds": [
+     "image",
+     "quotation",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "sticker",
+     "text",
+     "horizontalLine",
+     "text",
+     "sectionTitle",
+     "oglink",
+     "oglink",
+     "text"
+    ],
+    "marks": [
+     "\"박술녀가 많이 존경하는 국민배우",
+     "김용건 선생님 소중한 하정우 배우님이",
+     "혼인 잔치를 했습니다\"",
+     "\"멀리서도 한 걸음에 달려와",
+     "반갑게 인사해 준 고현정 배우님\"",
+     "청첩장에 미리 부탁을 남겼습니다",
+     "\"사진과 영상의 SNS 업로드는",
+     "삼가 주시기를 정중히 부탁드립니다\""
+    ],
+    "notCenter": [],
+    "relatedGap": {
+     "inside": [
+      "같이 보면 좋은 글 👀"
+     ],
+     "prevKind": "text",
+     "prevParas": [
+      "청첩장 한 줄이",
+      "더 크게 보이네요",
+      ""
+     ]
+    },
+    "stickers": [
+     "se-section-align-center"
+    ],
+    "title": "박술녀, 하정우·차정원 결혼식 하객 사진 SNS에 공개했다"
+   },
+   "dir": "acc_b_i06_102732",
+   "draft": "01_i06.json",
+   "draft_dir": "<ROOT>/out/2026-12-30/drafts",
+   "error": null,
+   "images": 5,
+   "label": "박술녀, 하정우·차정원 결혼식 사진 SNS 공개",
+   "mode": "now",
+   "mood": "놀람",
+   "post_url": "https://blog.naver.com/blog-b/224536378476",
+   "publish_at": null,
+   "related": [
+    "https://blog.naver.com/blog-b/224536304758",
+    "https://blog.naver.com/blog-b/224536033504"
+   ],
+   "related_cards": 2,
+   "related_ok": true,
+   "status": "published",
+   "tags": [
+    "하정우",
+    "차정원",
+    "박술녀",
+    "김용건",
+    "임영웅"
+   ],
+   "title": "박술녀, 하정우·차정원 결혼식 하객 사진 SNS에 공개했다"
+  },
+  {
+   "at": "2026-12-29T23:02:00+09:00",
+   "dir": "acc_a_i02_225941",
+   "draft_dir": "<HOME>/AppData/Local/Temp/claude/s/639529671953/scratchpad/run2/2026-12-29/drafts",
+   "label": "임옥서, 타이베이 자택서 숨진 채 발견",
+   "mode": "now",
+   "mood": "무거움",
+   "note": "발행 확인은 블로그 목록으로(결과 파일 쓰기 전에 실행을 멈춤)",
+   "status": "published",
+   "tags": [
+    "임옥서",
+    "린위수",
+    "자매문추파",
+    "대만배우"
+   ],
+   "title": "자매문추파 출연 대만 배우 임옥서, 27일 자택서 숨진 채 발견"
+  },
+  {
+   "at": "2026-12-29T23:09:00+09:00",
+   "blog": "https://blog.naver.com/blog-a",
+   "chars": 953,
+   "check": {
+    "boldBody": [],
+    "captions": [
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요."
+    ],
+    "headings": [
+     {
+      "bold": true,
+      "text": "어딜 봐도 유재석"
+     },
+     {
+      "bold": true,
+      "text": "18년 만의 새 기록"
+     }
+    ],
+    "kinds": [
+     "image",
+     "quotation",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "horizontalLine",
+     "text",
+     "sticker",
+     "text"
+    ],
+    "marks": [
+     "\"아직 끝이 아니다\"",
+     "\"저도 마찬가지다.",
+     "저도 발버둥 치는 거다\""
+    ],
+    "notCenter": [],
+    "stickers": [
+     "se-section-align-center"
+    ],
+    "title": "어딜 봐도 유재석.. 놀면 뭐하니 최고 시청률 찍고 MBC 연예대상 후보"
+   },
+   "dir": "acc_a_i03_230441",
+   "draft": "03_i03.json",
+   "draft_dir": "<HOME>\\AppData\\Local\\Temp\\claude\\s\\639529671953\\scratchpad\\run2\\2026-12-29\\drafts",
+   "error": null,
+   "images": 6,
+   "label": "2026 MBC 방송연예대상 : 유재석·김연경·기안84 편",
+   "mode": "now",
+   "mood": "응원",
+   "post_url": "https://blog.naver.com/blog-a/224535926101",
+   "publish_at": null,
+   "status": "published",
+   "tags": [
+    "유재석",
+    "김연경",
+    "기안84",
+    "MBC방송연예대상",
+    "놀면뭐하니"
+   ],
+   "title": "어딜 봐도 유재석.. 놀면 뭐하니 최고 시청률 찍고 MBC 연예대상 후보"
+  },
+  {
+   "at": "2026-12-29T21:58:55+09:00",
+   "blog": "https://blog.naver.com/blog-b",
+   "chars": 21,
+   "check": {
+    "boldBody": [],
+    "captions": [
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요."
+    ],
+    "headings": [],
+    "kinds": [
+     "text",
+     "quotation",
+     "?",
+     "image",
+     "image",
+     "image",
+     "image",
+     "image",
+     "image",
+     "image",
+     "image",
+     "image",
+     "image",
+     "image",
+     "image",
+     "image",
+     "image",
+     "image",
+     "image",
+     "image",
+     "image",
+     "image",
+     "image",
+     "image",
+     "image",
+     "image",
+     "image",
+     "image",
+     "image",
+     "horizontalLine",
+     "text"
+    ],
+    "marks": [
+     "이런 분들께 특히 추천드려요",
+     "👇",
+     "",
+     "✔️",
+     "신논현역 근처 실패없는 양식집 찾을 때",
+     "✔️",
+     "모던한 분위기에서 데이트하고 싶을 때"
+    ],
+    "notCenter": [],
+    "stickers": [],
+    "title": "강남역 칼국수 맛집, 블루리본 강남복칼국수"
+   },
+   "dir": "acc_b_i04_215839",
+   "draft": "04_i04.json",
+   "draft_dir": "<HOME>/AppData/Local/Temp/claude/s/639529671953/scratchpad/full/2026-12-29/drafts",
+   "error": null,
+   "images": 0,
+   "label": "저스트 메이크업 시즌2 : 이효리 편",
+   "mode": "schedule",
+   "mood": "감동",
+   "note": "12/29 탐색 스크립트로 예약(이후 layer_ok 시험 기록을 바로잡음)",
+   "post_url": null,
+   "publish_at": "2026. 12. 30 05:00",
+   "status": "scheduled",
+   "tags": [
+    "이효리",
+    "그레이스안",
+    "저스트메이크업2",
+    "쿠팡플레이"
+   ],
+   "title": "반려견 싸움에 손톱 잃은 이효리, 저스트 메이크업2서 눈물 흘린 이유?"
+  },
+  {
+   "at": "2026-12-29T23:02:00+09:00",
+   "dir": "acc_b_i01_225941",
+   "draft_dir": "<HOME>/AppData/Local/Temp/claude/s/639529671953/scratchpad/run2/2026-12-29/drafts",
+   "label": "최준희, 5년 협업 마무리하고 새 출발",
+   "mode": "now",
+   "mood": "응원",
+   "note": "발행 확인은 블로그 목록으로(결과 파일 쓰기 전에 실행을 멈춤)",
+   "status": "published",
+   "tags": [
+    "최준희",
+    "최준희새출발",
+    "최준희SNS",
+    "슬림버니"
+   ],
+   "title": "5년 협업 끝낸 최준희, 1.3만 계정서 다시 시작하는 이유는?"
+  }
+ ],
+ "same_draft": [
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  true,
+  false,
+  false
+ ],
+ "same_issue": [
+  true,
+  true,
+  false,
+  false,
+  true,
+  false
+ ]
+}

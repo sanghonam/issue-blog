@@ -25,6 +25,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from stages.stage06_images.store import Accounts, ImageStore, load_accounts, norm_name  # noqa: E402
+from common.topic import cache_rel, current_topic, out_rel  # noqa: E402,F401  주제별 위치 (DESIGN §9.7)
 
 PROMPT_VERSION = "image-review-v12"  # v11: 장면 판정 다수결 / v12: 본인 스토리 글자는 문구·워터마크 아님
 KINDS = ["방송화면", "현장사진", "포스터", "잡지표지", "화보", "셀카", "카드뉴스", "콜라주", "기타"]
@@ -617,7 +618,7 @@ def main(argv: list[str] | None = None, *, call_fn: Callable[..., Any] | None = 
     ap.add_argument("--images-dir", default=None)
     args = ap.parse_args(argv)
     date_iso = resolve_date(args.date).iso_date
-    out_dir = (Path(args.out_dir) if args.out_dir else ROOT / "out") / date_iso
+    out_dir = (Path(args.out_dir) if args.out_dir else ROOT / out_rel(current_topic())) / date_iso
     try:
         model = args.model or (load_config().settings.get("llm") or {}).get("qa_model") or "claude-haiku-5-5"
     except Exception:  # noqa: BLE001

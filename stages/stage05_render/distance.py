@@ -81,14 +81,7 @@ def distance_check(draft: dict[str, Any], material: dict[str, Any]) -> dict[str,
     return {"grade": grade, "flagged": flagged, "copied_chars": copied, "narrative_chars": total, "ratio": round(ratio, 3)}
 
 
-REWRITE_SYSTEM = """너는 연예 블로그 글을 다듬는 편집자다. 문단 몇 개가 원문 기사 문장을 그대로 옮겨 왔다.
-각 문단을 같은 사실·같은 순서·같은 말투(~습니다/~네요)로, 원문과 다른 표현으로 다시 쓴다.
-- '원문 그대로인 구절'에 적힌 표현은 쓰지 않는다. 단어 순서만 바꾸지 말고 문장 구조를 바꾼다
-- 큰따옴표 안 발언은 한 글자도 바꾸지 않고 그대로 둔다
-- 사실을 더하거나 빼지 않는다. 인물·프로그램 이름, 날짜는 그대로 둔다
-- 읽기 쉽게: 짧은 문장, 쉬운 말, 같은 어미를 연달아 쓰지 않는다
-- 한 줄 12~20자, 문단 줄 수는 원래와 비슷하게
-- block 번호는 받은 그대로 돌려준다"""
+from topics.entertain.write.review_prompts import REWRITE_SYSTEM  # noqa: E402,F401  주제 몫 (DESIGN §9.3)
 REWRITE_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {"paragraphs": {"type": "array", "items": {

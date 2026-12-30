@@ -25,6 +25,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from stages.stage06_images.store import ImageStore  # noqa: E402
+from common.topic import cache_rel, current_topic, out_rel  # noqa: E402,F401  주제별 위치 (DESIGN §9.7)
 
 MAX_SHOWN = 4
 PROMPT_VERSION = "pick-main-v2"
@@ -197,7 +198,7 @@ def main(argv: list[str] | None = None, *, call_fn: Callable[..., Any] | None = 
     ap.add_argument("--images-dir", default=None)
     args = ap.parse_args(argv)
     date_iso = resolve_date(args.date).iso_date
-    out_dir = (Path(args.out_dir) if args.out_dir else ROOT / "out") / date_iso
+    out_dir = (Path(args.out_dir) if args.out_dir else ROOT / out_rel(current_topic())) / date_iso
     try:
         model = args.model or (load_config().settings.get("llm") or {}).get("qa_model") or "claude-haiku-5-5"
     except Exception:  # noqa: BLE001
