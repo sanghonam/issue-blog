@@ -215,3 +215,15 @@ def test_fallback_only_when_few():
     assert ex.with_fallback(many, 0.1, rerun, False) == (many, 0.1, False) and not calls
     out, cost, fb = ex.with_fallback(few, 0.1, rerun, False)
     assert len(out) == 2 and fb and abs(cost - 0.6) < 1e-9
+
+
+def test_load_plan_only_for_same_issue(tmp_path):
+    """같은 번호라도 다른 이슈의 검색 계획은 다시 쓰지 않는다 (2026-12-30: SBS 연예대상이 앞 회차 김민경 검색어로 찾음)."""
+    import json as _json
+    from stages.stage06_images import query_plan as qp
+    p = tmp_path / "i01_query_plan.json"
+    p.write_text(_json.dumps({"version": qp.PROMPT_VERSION, "issue_title": "김민경 근황", "scene_queries": []}), encoding="utf-8")
+    assert ex.load_plan(p, {"title": "김민경 근황"}) is not None
+    assert ex.load_plan(p, {"title": "2026 SBS 연예대상"}) is None
+    p.write_text(_json.dumps({"version": qp.PROMPT_VERSION, "scene_queries": []}), encoding="utf-8")
+    assert ex.load_plan(p, {"title": "김민경 근황"}) is None  # 이슈 표시가 없는 옛 계획도 다시 만든다

@@ -75,6 +75,7 @@ def run_round(iid: str, issue: dict[str, Any], round_no: int, used: set[str], wo
             "per_query": PER_QUERY, "per_page": se.PAGE_CANDIDATES, "queries": queries}
     plan_path = work / f"{iid}_plan_r{round_no}.json"
     write_json(plan_path, plan)
+    Path(plan["results"]).unlink(missing_ok=True)  # 앞 회차(같은 번호 다른 이슈) 결과를 읽지 않게
     print(f"{iid} {round_no}회차: 검색어 {len(queries)}개 — " + " / ".join(q["q"] for q in queries))
     timing: dict[str, Any] = {}
     t = time.perf_counter()
@@ -98,13 +99,20 @@ def run_round(iid: str, issue: dict[str, Any], round_no: int, used: set[str], wo
     return raw.get("queries") or [], {"queries": [q["q"] for q in queries], "rc": rc, "timing": timing}
 
 
-def load_plan(path: Path) -> dict[str, Any] | None:
-    """같은 날 다시 돌릴 때 검색어가 바뀌지 않게 저장한 계획을 다시 쓴다 (프롬프트가 바뀌면 새로)."""
+def load_plan(path: Path, issue: dict[str, Any] | None = None) -> dict[str, Any] | None:
+    """같은 날 다시 돌릴 때 검색어가 바뀌지 않게 저장한 계획을 다시 쓴다 (프롬프트가 바뀌면 새로).
+    **같은 이슈일 때만**: 이슈 번호는 회차마다 새로 매겨져서, 번호만 보고 다시 쓰면 앞 회차 다른 이슈의 검색어로 찾는다
+    (2026-12-30 발견: SBS 연예대상 i01이 앞 회차 i01 김민경 검색어로 찾아 구글 결과가 전부 '이번 이슈 아님'으로 빠졌다.
+    그날 여러 회차에서 구글 회차가 사진을 하나도 못 더해 사진 4장짜리 긴 글이 나왔다)."""
     try:
         plan = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    return plan if isinstance(plan, dict) and plan.get("version") == qp.PROMPT_VERSION else None
+    if not (isinstance(plan, dict) and plan.get("version") == qp.PROMPT_VERSION):
+        return None
+    if issue is not None and plan.get("issue_title") != issue.get("title"):
+        return None
+    return plan
 
 
 def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageStore, accounts: Any,
@@ -119,11 +127,12 @@ def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageSt
     timing: dict[str, Any] = {}
     rounds, reviewed, cost = [], [], 0.0
     t = time.perf_counter()
-    plan = load_plan(work / f"{iid}_query_plan.json")
+    plan = load_plan(work / f"{iid}_query_plan.json", issue)
     if plan is None:
         plan, c = qp.plan_queries(issue, call_fn, model)
         cost += c
         if plan is not None:
+            plan = dict(plan, issue_title=issue.get("title"))
             write_json(work / f"{iid}_query_plan.json", plan)
     timing["plan_s"] = round(time.perf_counter() - t, 1)
     print(f"{iid}: 사진 계획 — " + (f"{plan['kind']}, 장면 " + " / ".join(x['desc'] for x in plan['scenes'])
