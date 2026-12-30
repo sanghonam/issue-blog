@@ -81,7 +81,7 @@ def title_score(t: dict[str, Any], mat: dict[str, Any]) -> dict[str, int]:
     if ".." in s:
         sc["말줄임"] = 1
     if s.startswith(mat["person"]):
-        sc["인물 맨 앞"] = 1
+        sc["인물 맨 앞"] = 2  # 2026-12-30 사용자: 1 → 2 (홈판 노출 6.5 vs 2)
     n = len(s)
     if 24 <= n <= 36:
         sc["길이"] = 2
@@ -100,7 +100,7 @@ def pick_title(cands: list[dict[str, Any]], mat: dict[str, Any], body_text: str)
         sc = title_score(t, mat) if not why else {}
         rows.append({**t, "fail": why, "score": sc, "total": sum(sc.values())})
     ok = [r for r in rows if not r["fail"]]
-    best = max(ok, key=lambda r: (r["total"], r["type"] == fc)) if ok else None
+    best = max(ok, key=lambda r: (r["total"], "인물 맨 앞" in r["score"], r["type"] == fc)) if ok else None
     return best, rows
 
 

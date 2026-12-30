@@ -35,7 +35,7 @@ def test_title_rules():
     body = "\n".join(K.info_lines(INFO))
     good = {"text": "차정원 실버 패딩.. 부산 바다에서 입은 그 패딩 얼마야?", "type": "P2", "hidden_answer": "259,000원"}
     assert K.title_check(good, INFO, body) == []
-    assert K.title_score(good, INFO) == {"궁금증 끝": 3, "가격 단어": 1, "말줄임": 1, "인물 맨 앞": 1, "길이": 2, "1순위": 1}
+    assert K.title_score(good, INFO) == {"궁금증 끝": 3, "가격 단어": 1, "말줄임": 1, "인물 맨 앞": 2, "길이": 2, "1순위": 1}
     assert "말줄임은 점 2개만" in K.title_check(dict(good, text="차정원 실버 패딩... 부산 바다에서 입은 패딩 얼마야?"), INFO, body)
     assert any("본문에 없음" in x for x in K.title_check(dict(good, hidden_answer="몽클레르"), INFO, body))
     s = {"text": "SBS 가요대전 레드카펫.. OUDE WAAG 입은 전소연 드레스", "type": "P5", "hidden_answer": ""}
