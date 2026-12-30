@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import hashlib
 from collections import Counter
+import re
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -259,6 +260,46 @@ def sha256(path: str) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+# ------------------------------------------------------------------ 상품 사진끼리 비교 (2026-12-30)
+PRODUCT_SYS = """너는 상품 사진 검수자다. 같은 제품의 상품 사진이라고 모은 사진 여러 장을 받는다(번호는 받은 순서).
+글로 된 제품 설명만 보고 통과시킨 사진들이라, 같은 브랜드의 다른 모델이 섞여 있을 수 있다.
+사진끼리 직접 비교해서 같은 모델·같은 색인 것끼리 묶는다.
+- 모양(실루엣·굽·앞코·끈·밑창·주머니·깃·무늬)이 다르면 다른 모델이다. 브랜드가 같아도, 색이 비슷해도 다른 묶음이다.
+- 색만 다른 같은 모델도 다른 묶음이다.
+- 같은 제품을 다른 각도에서 찍은 것은 같은 묶음이다.
+모든 사진을 어느 한 묶음에 넣는다. 묶음마다 무엇인지 한 줄로 적는다(what)."""
+PRODUCT_SCHEMA = {"type": "object", "properties": {"groups": {"type": "array", "items": {
+    "type": "object", "properties": {"photos": {"type": "array", "items": {"type": "integer"}}, "what": {"type": "string"}},
+    "required": ["photos", "what"], "additionalProperties": False}}}, "required": ["groups"], "additionalProperties": False}
+_GENERIC = {"모델번호", "남성", "여성", "공용", "color", "the"}
+
+
+def caption_names_product(caption: str, product: str, brand_words: tuple[str, ...] = ()) -> bool:
+    """사진이 실린 페이지 제목에 제품 이름이 있는가. 긴 낱말(4자 이상) 1개 또는 낱말 2개가 겹치면 예.
+    (발렌시아가 공식몰 '남성 슈즈' 목록 페이지의 러너 스니커즈가 스페이스 슈 상품 사진으로 통과한 일을 막는다)"""
+    cap = (caption or "").lower()
+    toks = {t for t in re.findall(r"[a-z]+|[가-힣]+", (product or "").lower()) if len(t) >= 2}
+    toks -= _GENERIC | {w.lower() for w in brand_words if w}
+    hit = [t for t in toks if t in cap]
+    return any(len(t) >= 4 for t in hit) or len(hit) >= 2
+
+
+def product_keep(groups: list[dict[str, Any]], prods: list[dict[str, Any]], product: str, brand_words: tuple[str, ...]) -> set[int]:
+    """남길 상품 사진 번호(1부터). 기준 = 이 장면을 다룬 블로그 글에 실린 상품 사진이 가장 많은 묶음.
+    블로그 상품 사진이 없으면, 페이지 제목에 제품 이름이 있는 사진이 든 묶음 중 가장 큰 것. 그것도 없으면 아무것도 안 남긴다."""
+    gs = [set(k for k in (g.get("photos") or []) if 1 <= k <= len(prods)) for g in groups]
+    gs = [g for g in gs if g]
+    if not gs:
+        return set()
+    blog = lambda g: sum(prods[k - 1].get("origin") == "blog" for k in g)
+    named = lambda g: sum(caption_names_product(prods[k - 1].get("caption") or "", product, brand_words) for k in g)
+    if any(blog(g) for g in gs):
+        return max(gs, key=lambda g: (blog(g), named(g), len(g)))
+    if any(named(g) for g in gs):
+        return max(gs, key=lambda g: (named(g), len(g)))
+    return set()
+
+
 # ------------------------------------------------------------------ 검수
 class Reviewer:
     def __init__(self, call_fn: Callable[..., Any], model: str = "claude-haiku-5-5", workers: int = 6,
@@ -406,6 +447,21 @@ class Reviewer:
         kept = [p for p in photos if not p.get("reject")]
         for p in kept:
             p["use"] = use_of(p.get("classify") or {})
+        # 4-0. 상품 사진끼리 비교: 글 설명만 보고 통과한 다른 모델을 걸러 낸다 (2026-12-30 사용자 "이상한 사진이 들어있긴 하네")
+        prods = [p for p in kept if p["use"] in ("상품 사진", "상품 확인용 (모델 화보)")][:12]
+        if prods and any(p.get("origin") != "blog" for p in prods):
+            bi = (c.get("m1") or {}).get("brand") or {}
+            product, bw = str(bi.get("product") or ""), (str(bi.get("brand") or ""), str(bi.get("brand_en") or ""))
+            if len(prods) >= 2:
+                r = self._ask(PRODUCT_SYS, f"제품 설명: {bi.get('brand')} {product}\n사진 {len(prods)}장", PRODUCT_SCHEMA, [p["file"] for p in prods])
+                groups = r.get("groups") if r.get("ok") else [{"photos": [k]} for k in range(1, len(prods) + 1)]
+            else:
+                groups = [{"photos": [1]}]
+            keep_k = product_keep(groups, prods, product, bw)
+            for k, p in enumerate(prods, 1):
+                if k not in keep_k:
+                    p["reject"] = "다른 제품 (기준 상품 사진과 다른 모델)" if keep_k else "다른 제품 (제품 이름 확인 안 됨)"
+            kept = [p for p in photos if not p.get("reject")]
         # 4-1. 골라 쓰기 (스타 사진만. 상품 사진은 그대로)
         stars = [p for p in kept if p["use"] == "스타 사진"][:PICK_IN_MAX]
         if len(stars) >= 2:

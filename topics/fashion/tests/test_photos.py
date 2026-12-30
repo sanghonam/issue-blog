@@ -82,6 +82,10 @@ class FakeModel:
             n = len(images)
             return SimpleNamespace(ok=True, cost_usd=cost, data={"groups": [{"photos": [k], "best": k, "framing": "전신", "place": "거리"}
                                                                             for k in range(1, n + 1)], "order": list(range(1, n + 1)), "reason": "가짜"})
+        if system == PR.PRODUCT_SYS:   # 파일 이름에 otherprod가 있으면 다른 모델
+            same = [k for k, im in enumerate(images, 1) if "otherprod" not in im]
+            oth = [k for k, im in enumerate(images, 1) if "otherprod" in im]
+            return SimpleNamespace(ok=True, cost_usd=cost, data={"groups": [{"photos": g, "what": "가짜"} for g in (same, oth) if g]})
         if system == R6.DUP_SYSTEM:
             return SimpleNamespace(ok=True, cost_usd=cost, data={"groups": []})
         if "정사각형" in system:
@@ -186,3 +190,15 @@ def test_llm_queries_clean_and_fallback():
     assert by == "rule" and qs == CC.google_queries(c)
     qs, by = CC.llm_queries({**c, "type": "장면형"}, good)     # 장면형이면 product 검색어는 버림
     assert "발렌시아가 스페이스 슈 실버" not in [x["q"] for x in qs]
+
+
+def test_product_keep_uses_blog_photos_as_reference():
+    P = lambda origin, cap="": {"origin": origin, "caption": cap}
+    prods = [P("blog"), P("blog"), P("google", "남성's 슈즈 | 발렌시아가 KR"), P("google", "발렌시아가 - 23SS 스페이스 슈즈")]
+    prod, bw = "Space Shoe Silver (스페이스 슈 실버), 모델번호 689242W0FOC8101", ("발렌시아가", "Balenciaga")
+    assert PR.product_keep([{"photos": [1, 2, 4]}, {"photos": [3]}], prods, prod, bw) == {1, 2, 4}   # 블로그 사진이 든 묶음
+    assert not PR.caption_names_product("남성's 슈즈 | 발렌시아가 KR", prod, bw)                        # 목록 페이지 (슈 ≠ 슈즈)
+    assert PR.caption_names_product("Balenciaga Space Shoe Silver 남성 - 689242", prod, bw)
+    g_only = [P("google", "남성's 슈즈 | 발렌시아가 KR"), P("google", "발렌시아가 - 23SS 스페이스 슈즈")]
+    assert PR.product_keep([{"photos": [1]}, {"photos": [2]}], g_only, prod, bw) == {2}             # 블로그 사진 없으면 제목에 이름 있는 쪽
+    assert PR.product_keep([{"photos": [1]}], g_only[:1], prod, bw) == set()                        # 이름도 없으면 안 남김
