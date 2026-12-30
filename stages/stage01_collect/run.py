@@ -160,7 +160,7 @@ def main(argv: list[str] | None = None, *, client: HttpClient | None = None, now
     except Exception as exc:  # 예상 못한 오류도 치명적으로 취급
         try:
             date_iso = date_info.iso_date
-            log_path = (Path(args.out_dir) if args.out_dir else config.root / "out") / date_iso / "run.log"
+            log_path = (Path(args.out_dir) if args.out_dir else config.out_root) / date_iso / "run.log"
             append_log(log_path, f"[fatal] {type(exc).__name__}: {exc}", datetime.now(KST))
         except Exception:
             pass

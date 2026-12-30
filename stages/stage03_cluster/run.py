@@ -58,7 +58,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     started = time.monotonic()
-    out_dir = (Path(args.out_dir) if args.out_dir else config.root / "out") / date_iso
+    out_dir = (Path(args.out_dir) if args.out_dir else config.out_root) / date_iso
     log_path = out_dir / "run.log"
     src = out_dir / args.input
     if not src.is_file():

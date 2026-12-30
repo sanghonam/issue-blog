@@ -150,3 +150,16 @@
   - [x] 전체 430 passed, 1 skipped / `tests/refactor` 68 passed (C9 검수 프롬프트·검사 결과 같음)
   - [x] 프롬프트 4개 모두 한 글자 바꾸면 실패 → 비교 테스트가 실제로 지킴
 - **커밋**: `refactor: 검사 기준값·검수 프롬프트를 topics/entertain/write로`
+
+### Step 12. (반복 7) 단계 기본 출력·캐시 위치를 주제 기준으로 — C16
+- **목표**: 단계를 `run_once` 없이 따로 돌려도 주제별 위치(DESIGN §9.7)를 쓰게.
+- **파일**: `stages/stage0{1,2,3,4,5,7}_*/run.py`, `stages/stage02_extract/compare.py`, `stages/stage07_publish/run_once.py`(주석)
+- **구현 내용**:
+  - `config.root / "out"` → `config.out_root`, `config.root / "data" / "cache"` → `config.cache_root`. 연예는 `out/`·`data/cache/` 그대로, 다른 주제는 `out/topics/<주제>/`·`data/cache/topics/<주제>/`
+  - `run_once`는 원래부터 모든 단계에 `--out-dir`를 넘김(반복 1). 발행 기록 `out/{date}/publish/`는 주제와 상관없이 한곳(계정 하루 몫)이라 그대로
+  - Stage 6 뉴스 캐시 경로는 이번 범위 밖(DESIGN §9.10)
+- **검증**: `python -m pytest -q`, `_dummy`·`entertain`의 `out_root`·`cache_root` 출력
+- **완료 조건**:
+  - [x] 전체 430 passed, 1 skipped / `tests/refactor` 68 passed (C16 출력 경로 같음)
+  - [x] `_dummy` → `out/topics/_dummy`, `data/cache/topics/_dummy` / `entertain` → `out`, `data/cache`
+- **커밋**: `refactor: 단계 기본 출력·캐시 위치를 주제 기준으로`

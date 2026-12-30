@@ -80,8 +80,8 @@ def run_extract(config: Config, args: argparse.Namespace, call_fn: Callable[...,
     batch_size = args.batch_size or int(llm_cfg.get("batch_size") or 8)
     timeout = float(llm_cfg.get("timeout_sec") or 300)
 
-    out_dir = (Path(args.out_dir) if args.out_dir else config.root / "out") / date_iso
-    cache_dir = (Path(args.cache_dir) if args.cache_dir else config.root / "data" / "cache") / "extract"
+    out_dir = (Path(args.out_dir) if args.out_dir else config.out_root) / date_iso
+    cache_dir = (Path(args.cache_dir) if args.cache_dir else config.cache_root) / "extract"
     log_path = out_dir / "run.log"
     extracted_path, report_path = output_paths(out_dir, model, args.model is not None)
 

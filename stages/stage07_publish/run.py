@@ -301,7 +301,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     mode = args.mode or pub["mode"]
     date_iso = resolve_date(args.date).iso_date
-    out_dir = (Path(args.out_dir) if args.out_dir else config.root / "out") / date_iso
+    out_dir = (Path(args.out_dir) if args.out_dir else config.out_root) / date_iso
     drafts_dir = Path(args.drafts_dir) if args.drafts_dir else out_dir / "drafts"
     pub_dir = out_dir / "publish"
 

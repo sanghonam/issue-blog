@@ -90,7 +90,7 @@ def run_merge(config: Any, args: argparse.Namespace, call_fn: Callable[..., Any]
     posts = args.posts if args.posts is not None else int(settings.get("posts_per_day") or 5)
     scoring = settings.get("scoring") or {}
 
-    root_out = Path(args.out_dir) if args.out_dir else config.root / "out"
+    root_out = Path(args.out_dir) if args.out_dir else config.out_root
     out_dir = root_out / date_iso
     log_path = out_dir / "run.log"
     data = _read_json(out_dir / "clusters.json")

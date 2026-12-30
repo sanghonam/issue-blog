@@ -160,7 +160,7 @@ def _main(args: argparse.Namespace) -> int:
     date_iso = resolve_date(args.date).iso_date
     out_root = Path(args.out_dir) if args.out_dir else config.root / out_rel(args.topic)
     day_dir = out_root / date_iso
-    pub_dir = config.root / "out" / date_iso / "publish"
+    pub_dir = config.root / "out" / date_iso / "publish"  # 발행 기록은 주제와 상관없이 한곳 (계정 하루 몫, DESIGN §9.7)
     n = min(int(pub["posts_per_run"]), len(accounts))
     od = ["--out-dir", str(out_root)]
     run = {"started": datetime.now(KST).isoformat(timespec="seconds"), "mode": mode, "posts": n, "steps": []}

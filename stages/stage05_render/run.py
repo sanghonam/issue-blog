@@ -81,7 +81,7 @@ def run_render(config: Any, args: argparse.Namespace, call_fn: Callable[..., Any
     qa_model = llm.get("qa_model") or model
     effort = args.effort or llm.get("effort")
     timeout = float(llm.get("timeout_sec") or 300)
-    out_root = Path(args.out_dir) if args.out_dir else config.root / "out"
+    out_root = Path(args.out_dir) if args.out_dir else config.out_root
     out_dir = out_root / date_iso
     log_path = out_dir / "run.log"
 
@@ -180,7 +180,7 @@ def main(argv: list[str] | None = None, *, call_fn: Callable[..., Any] | None = 
         call_fn = call_claude
     close = None
     if fetch_fn is None and not args.no_backfill:
-        cache = (Path(args.cache_dir) if args.cache_dir else config.root / "data" / "cache") / "news" / date_iso
+        cache = (Path(args.cache_dir) if args.cache_dir else config.cache_root) / "news" / date_iso
         fetch_fn, close = default_fetch(cache)
     try:
         return run_render(config, args, call_fn, fetch_fn)
