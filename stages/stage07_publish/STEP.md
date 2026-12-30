@@ -139,6 +139,15 @@
   - [x] 검증: pytest(stage07 25개 통과). 12-29 옛 초안(`01_i01`, 대표 560×392)에 돌리면 392×392로 잘림
 - **커밋**: `fix(stage07): 발행 직전 대표 사진 1:1 보장`
 
+### Step 5e. 밤 발행 1번 추가 (2026-12-30 사용자 승인, 홈판 분석 제안 5)
+- **근거**: `docs/HOMEFEED_ANALYSIS.md` §10 — 홈판 연예 글 발행의 50%가 18~23시. 같은 블로그 안에서도 홈판에 뜬 글의 55%가 저녁·밤 발행(안 뜬 글 37%). 연예 글은 발행 뒤 반나절쯤 지나 뜸
+- **파일**: `sources.yaml`(runs에 `밤 20:00~23:00 count 1`), `schedule.py` 기본값, `tests/test_schedule.py`, `docs/routines/planner.md`(slot 1~9), `docs/SETUP.md`(루틴 9개)
+- **완료 조건**:
+  - [x] 하루 9번(새벽 4·오전 2·오후 2·밤 1). 기존 8번은 그대로 두고 밤 1번을 더함 → 하루 글 수 16 → 18편
+  - [x] `schedule.py --json`이 slot 9(밤)를 냄. pytest 전체 통과
+  - [ ] 루틴: `issue-blog-run-9` 새로 만들기 + `issue-blog-planner` 프롬프트를 새 `planner.md`로 바꾸기 + run-9 권한 '자동'·워크트리 끔 (앱의 예약 작업이라 저장소 밖. 이 브랜치를 합친 뒤에 한다)
+- **커밋**: `feat(stage07): 밤 발행 1번 추가`
+
 ---
 
 ## 기록

@@ -44,10 +44,10 @@ python -X utf8 stages/stage07_publish/run_once.py --mode save
 
 루틴은 앱(이 PC의 `~/.claude/scheduled-tasks/`)에 저장돼 저장소로 따라오지 않는다. 새 PC에서 Claude Code에게 아래처럼 부탁하면 된다.
 
-> docs/routines/run.md 와 planner.md 로 루틴 등록해줘. 발행 8개(issue-blog-run-1~8, 한 번짜리) + 매일 00:20 계획 1개(issue-blog-planner).
+> docs/routines/run.md 와 planner.md 로 루틴 등록해줘. 발행 9개(issue-blog-run-1~9, 한 번짜리) + 매일 00:20 계획 1개(issue-blog-planner).
 
 - 프롬프트 원문: [`docs/routines/run.md`](routines/run.md)(발행 한 번), [`docs/routines/planner.md`](routines/planner.md)(그날 시각 정하기)
 - **프롬프트 안 "작업 폴더" 경로를 새 PC의 경로로 바꾼다.**
 - 등록 뒤 각 루틴 편집에서 **🛡 권한을 "자동"으로**, **워크트리는 끔**(발행 기록 `out/`을 같이 써야 함).
-- 시각 규칙: `sources.yaml` `settings.publish.runs` (새벽 4·오전 2·오후 2, 구간 안에서 시 안 겹침).
+- 시각 규칙: `sources.yaml` `settings.publish.runs` (새벽 4·오전 2·오후 2·밤 1, 구간 안에서 시 안 겹침. 밤 1은 2026-12-30 추가).
 - 앱이 켜져 있고 PC가 깨어 있어야 돈다.

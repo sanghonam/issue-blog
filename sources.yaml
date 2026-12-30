@@ -71,6 +71,7 @@ settings:
       - {name: 새벽, start: "01:00", end: "06:00", count: 4}
       - {name: 오전, start: "09:00", end: "12:00", count: 2}
       - {name: 오후, start: "13:00", end: "18:00", count: 2}
+      - {name: 밤, start: "20:00", end: "23:00", count: 1}   # 2026-12-30 사용자 승인: 홈판 연예 글은 18~23시 발행이 50% (docs/HOMEFEED_ANALYSIS.md §10)
   scoring:
     heat_weights: {reach: 40, spread: 25, velocity: 20, substance: 15}
     pick_weights: {heat: 0.6, opportunity: 0.4}
