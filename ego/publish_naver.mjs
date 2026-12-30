@@ -167,6 +167,32 @@ async function setSize(fs) {
     return false;
   }
 }
+// 새 본문 칸은 앞에서 쓴 굵게·19를 물려받는다(2026-12-30 최종 시험: 소제목 뒤 사진 다음 본문이 통째로 굵고 큼).
+// 본문을 치기 전에 툴바를 보고 켜져 있으면 끈다. 진단용으로 본 상태를 result.plainFix에 남긴다
+async function ensurePlain() {
+  const st = await inFrame(() => {
+    const d = document.querySelector("iframe#mainFrame").contentDocument;
+    const b = d.querySelector(".se-toolbar button[data-name=bold]");
+    const z = d.querySelector(".se-toolbar button[data-name=font-size]");
+    return { bold: b ? b.className : "", size: z ? z.innerText.trim().split("\n")[0] : "" };
+  });
+  const boldOn = /se-is-selected|is-selected|active|se-is-on/.test(st.bold);
+  if (st.size && st.size !== "15") await setSize("fs15");
+  if (boldOn) await page.click(SEL.boldBtn, { label: "굵게 끄기(물려받은 것)" });
+  if (boldOn || (st.size && st.size !== "15")) result.plainFix = (result.plainFix || []).concat(JSON.stringify(st).slice(0, 160));
+  else result.plainSeen = (result.plainSeen || []).concat(JSON.stringify(st).slice(0, 160)).slice(-3);
+}
+// 방금 친 줄(커서는 그 아랫줄)을 골라 굵게 + 19. 본문 소제목과 '같이 보면 좋은 글'이 같이 씀 (2026-12-30)
+async function styleHeadingAbove() {
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("End");
+  await page.keyboard.press("Shift+Home");
+  await page.click(SEL.boldBtn, { label: "소제목 굵게" });
+  await setSize("fs19");
+  await page.keyboard.press("ArrowDown");
+  await sleep(200);
+  await ensurePlain();
+}
 async function clearBg() {
   await page.click(SEL.bgBtn, { label: "형광펜 열기" });
   await page.click(SEL.bgNone, { label: "형광펜 끄기" });
@@ -417,15 +443,14 @@ try {
       } else if (a.op === "heading") {
         // 본문 소제목 = 앞 줄을 비운 '굵은 한 줄' (2026-12-30 사용자 승인, 홈판 분석 제안 7: 잘 뜨는 글은 에디터 소제목 서식을 6~13%만 씀)
         // 글 끝 '같이 보면 좋은 글' 줄은 아래 related에서 따로 넣는다
+        // 굵게·크기를 켜고 치면, 바로 뒤에 사진이 올 때 그 설정이 사진 뒤 본문까지 이어졌다(2026-12-30 최종 시험).
+        // 그래서 평범하게 치고 Enter 한 뒤, 윗줄로 올라가 그 줄만 골라 굵게·19를 입히고 아랫줄로 돌아온다(형광펜과 같은 방식)
         if ((await lastKind()) !== "text") await goEnd();
         await ensureCenter();
-        await page.click(SEL.boldBtn, { label: "굵게 켜기" });
-        const sized = await setSize("fs19");
         await typeHuman(a.text);
-        if (sized) await setSize("fs15");
-        await page.click(SEL.boldBtn, { label: "굵게 끄기" });
         await enter();
-        if (a.blank_after) await enter();  // 소제목 아래 빈 줄 (사용자: 소제목이 구분되게)
+        await styleHeadingAbove();
+        if (a.blank_after) await enter();
         await ensureCenter();
       } else if (a.op === "sticker") {
         const pool = STICKERS[a.mood];
@@ -454,6 +479,7 @@ try {
         if ((await lastKind()) !== "text") await goEnd();
         await ensureCenter();
         if (result.highlights) await clearBg();  // 새 칸이 앞의 노란색을 물려받지 않게
+        await ensurePlain();  // 새 칸이 앞의 굵게·19를 물려받지 않게
         for (const segs of a.lines) {
           const line = segs.map(([t]) => t).join("");
           const hasUrl = /https?:\/\//.test(line);
@@ -477,7 +503,7 @@ try {
           }
         }
       } else if (a.op === "related") {
-        // 글 끝 "같이 보면 좋은 글 👀": 본문 소제목과 같은 서식(소제목·굵게·가운데) + 에디터 링크 버튼으로 카드 (2026-12-29 사용자)
+        // 글 끝 "같이 보면 좋은 글 👀": 본문 소제목과 같은 서식(굵게·19·가운데) + 에디터 링크 버튼으로 카드 (2026-12-29·30 사용자)
         if ((await lastKind()) !== "text") await goEnd();
         // 앞 글과 붙지 않게 빈 줄 하나 (2026-12-30 사용자). 그냥 빈 줄은 소제목으로 바꿀 때 에디터가 지워서(시험 확인)
         // 공백 한 칸 줄을 만든 뒤 다음 줄을 소제목으로
@@ -487,17 +513,13 @@ try {
           const p = n && (n.nodeType === 3 ? n.parentElement : n).closest(".se-text-paragraph");
           return !p || !p.innerText.trim();
         });
+        // 2026-12-30 사용자: 에디터 소제목 서식이라 혼자 튐 → 본문 소제목과 같은 '굵게 + 19 한 줄'로
         if (!curEmpty) await enter();
-        await page.keyboard.type(" ");
-        await enter();
+        await enter();  // 앞 글과 사이 빈 줄 1개
         await ensureCenter();
-        await page.click(SEL.formatBtn, { label: "글 서식 열기" });
-        await page.click(SEL.formatTitle, { label: "소제목 고르기" });
-        await ensureCenter();
-        await page.click(SEL.boldBtn, { label: "굵게 켜기" });
         await typeHuman(a.title);
-        await page.click(SEL.boldBtn, { label: "굵게 끄기" });
         await enter();
+        await styleHeadingAbove();
         for (let k = 0; k < a.urls.length; k++) await addLinkCard(a.urls[k], (a.titles || [])[k]);
         result.related = await checkLinkCards(a.urls, a.titles || []);
       } else if (a.op === "quote") {
@@ -546,6 +568,14 @@ try {
           .filter((p) => p.innerText.trim() && !p.className.includes("align-center")).map((p) => Array.from(p.innerText.trim()).slice(0, 20).join("")),
         marks: [...d.querySelectorAll(".se-highlight")].map((e) => e.innerText.trim()),
         headings: [...d.querySelectorAll(".se-component.se-sectionTitle")].map((e) => ({ text: e.innerText.trim(), bold: !!e.querySelector("b") })),
+        relatedLine: (() => {
+          const ps = [...d.querySelectorAll(".se-text-paragraph")].filter((x) => x.innerText.includes("같이 보면 좋은 글"));
+          const x = ps.pop();
+          if (!x) return null;
+          const prev = x.previousElementSibling;
+          return { comp: (x.closest(".se-component")?.className.match(/se-(text|sectionTitle)\b/) || [])[1], big: !!x.querySelector("[class*='fs19']"),
+                   bold: !!x.querySelector("b"), center: x.className.includes("align-center"), blankBefore: !!prev && !prev.innerText.trim() };
+        })(),
         bigText: [...d.querySelectorAll(".se-component.se-text [class*='fs19'], .se-component.se-text [style*='19px']")].map((e) => e.innerText.trim()),
         sizeClasses: [...new Set([...d.querySelectorAll(".se-component.se-text span")].flatMap((e) => [...e.classList].filter((c) => /fs|size/i.test(c))))],
         boldBody: [...d.querySelectorAll(".se-component.se-text b")].map((e) => Array.from(e.innerText.trim()).slice(0, 20).join("")),
@@ -563,7 +593,7 @@ try {
       };
     });
 
-    if (result.check) Object.assign(result.check, { sizeFail: result.sizeFail, sizeShown: (result.sizeShown || []).slice(0, 4) });
+    if (result.check) Object.assign(result.check, { sizeFail: result.sizeFail, sizeShown: (result.sizeShown || []).slice(0, 4), plainFix: result.plainFix, plainSeen: result.plainSeen });
     if (JOB.mode === "save") {
       await page.click(SEL.saveBtn, { label: "임시저장 누르기" });
       await page.waitForFunction((arg) => {

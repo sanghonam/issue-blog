@@ -19,7 +19,7 @@ from stages.stage05_render import checks as ck
 from stages.stage05_render.distance import rewrite_flagged
 from stages.stage05_render.material import norm_quote, source_text
 from stages.stage05_render.qa import body_qa
-from stages.stage05_render.writer import WRITER_SCHEMA, body_stats
+from stages.stage05_render.writer import WRITER_SCHEMA, body_stats, recheck_marks
 
 PROMPT_VERSION = "fix-v1"
 BODY_ROUNDS = 2
@@ -171,6 +171,7 @@ def review_post(draft: dict[str, Any], material: dict[str, Any], call_fn: Callab
     for c in draft["title_candidates"]:
         if c.get("text") == draft["title"] and c.get("warnings"):
             items += [{"id": "T-13", "grade": "W", "reason": w, "block": None} for w in c["warnings"]]
+    recheck_marks(draft)  # 고치기로 바뀐 문장에 맞춰 형광펜·굵게 다시 확인 (2026-12-30)
     draft["stats"] = body_stats(draft)
     draft["review"] = {"grade": ck._worst(items), "items": items, "log": log, "prompt_version": PROMPT_VERSION}
     return draft, {"cost_usd": cost, "log": log}

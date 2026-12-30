@@ -188,4 +188,14 @@ def test_markdown_marks_stripped_from_lines():
 
 def test_highlight_across_lines_keeps_longer_part():
     blocks = [{"type": "paragraph", "lines": ["와. 이제 함께", "축하해 줄 2명이 있다\""]}]
-    assert wr._highlights(["와. 이제 함께 축하해 줄 2명이 있다"], blocks) == ["축하해 줄 2명이 있다"]
+    assert wr._highlights(["와. 이제 함께 축하해 줄 2명이 있다"], blocks) == ["와. 이제 함께", "축하해 줄 2명이 있다"]
+    blocks = [{"type": "paragraph", "lines": ["와. 이제 함께 축하해 줄", "2명이 있다\"고 웃었습니다"]}]
+    assert wr._highlights(["이제 함께 축하해 줄 2명이 있다"], blocks) == ["이제 함께 축하해 줄", "2명이 있다"]
+
+
+def test_recheck_marks_after_fix_falls_back_to_quote():
+    d = {"highlights": ["여성 운동선수 출신 최초"], "bolds": ["18년 만", "없어진 구절"],
+         "blocks": [{"type": "paragraph", "lines": ["여성 운동선수 출신으로는 처음이고", "강호동 이후 18년 만이네요",
+                                                    "\"말이 안 되는 순간이", "온 것 같다\"며 웃었습니다"]}]}
+    wr.recheck_marks(d)
+    assert d["bolds"] == ["18년 만"] and d["highlights"] == ["말이 안 되는 순간이"]

@@ -19,7 +19,7 @@ from typing import Any, Callable
 
 HIGHLIGHT_MAX, BOLD_MAX = 2, 4  # 형광펜 1~2·굵게 2~4 (2026-12-30 홈판 분석: 다른 연예 글은 굵게가 가장 흔함)
 TAG_MAX = 10  # 목표 8~10개(검사는 6~10개 허용, checks.py B-10) (2026-12-30 홈판 분석: 연예 글 태그 중앙값 10개)
-PROMPT_VERSION = "writer-v16"  # v16: 스티커 뺌·본문에 별표 금지(2026-12-30) / v15: 제목 이름 앞쪽·모양 섞기·근황형(2026-12-30 홈판 분석) / v14: 소제목에 인물·프로그램 이름(2026-12-30 홈판 분석) / v13: 굵게 2~4·형광펜 1~2(2026-12-30 홈판 분석) / v12: 태그 8~10개(2026-12-30 홈판 분석) / v11: 이모지 자리·후보 글마다 무작위(2026-12-30) / v7: 사진 용도(이번 장면·인물 사진) / v8: 분위기 반대 사진 피하기 / v9: 소제목·형광펜 구절
+PROMPT_VERSION = "writer-v17"  # v17: 형광펜 두 줄 걸침 허용(2026-12-30) / v16: 스티커 뺌·본문에 별표 금지(2026-12-30) / v15: 제목 이름 앞쪽·모양 섞기·근황형(2026-12-30 홈판 분석) / v14: 소제목에 인물·프로그램 이름(2026-12-30 홈판 분석) / v13: 굵게 2~4·형광펜 1~2(2026-12-30 홈판 분석) / v12: 태그 8~10개(2026-12-30 홈판 분석) / v11: 이모지 자리·후보 글마다 무작위(2026-12-30) / v7: 사진 용도(이번 장면·인물 사진) / v8: 분위기 반대 사진 피하기 / v9: 소제목·형광펜 구절
 MAX_BODY_PHOTOS = 9  # 사진 목표 10장 = 대표 1 + 본문 9 (BODY_RULES §4)
 ROOT = Path(__file__).resolve().parents[2]
 RULE_FILES = ("docs/TITLE_RULES.md", "docs/BODY_RULES.md")
@@ -77,7 +77,7 @@ BASE_INSTRUCTIONS = """너는 네이버 연예 블로그 글을 쓰는 작가다
     - 소제목 바로 뒤 블록의 첫 줄은 앞 글 없이 읽혀야 한다: 그런·그러다·이어·이렇게·이런·그래서 같은 잇는 말로 시작하지 않는다
     - 소제목 바로 앞 블록은 문장을 닫고 끝낸다(~텐데요·~는데요 같은 여운으로 끝내지 않는다)
 - bolds: 굵게 표시할 구절 2~4개(본문 lines에는 별표·기호 없이 평범한 글자로만 쓴다. 굵게는 코드가 칠한다). 숫자(시청률·나이·회차·기간·금액)와 핵심 사실(수상·결혼·복귀·공개 같은 사건 한마디). 각 구절은 lines 한 줄 안에 **글자 그대로** 있는 부분(2~12자). 핵심 단어만 고르고 어미(~습니다·~했다)까지 넣지 않는다. 따옴표 발언은 고르지 않는다
-- highlights: 형광펜으로 칠할 구절 1~2개. 글에서 가장 중요한 한 가지(반전·결과)만. lines 한 줄 안에 글자 그대로 있는 부분(4~15자). bolds와 겹치지 않게
+- highlights: 형광펜으로 칠할 구절 1~2개. 글에서 가장 중요한 한 가지(핵심 발언·반전·결과)만. lines에 글자 그대로 있는 부분(4~30자, 두 줄에 걸쳐도 된다. 발언이면 뜻이 끊기지 않게 핵심 문장 전체). bolds와 겹치지 않게
 - outro_lines: 마무리 2~3문장을 줄로 끊은 목록
 - mood: 감동·웃음·놀람·응원·설렘·무거움 중 하나
 - tags: 8~10개, # 없이, 띄어쓰기 없이. 이 순서로 채운다: 주인공 인물 → 프로그램·작품 → 방송사·매체 → 사건 키워드(예: 연예대상, 결혼발표) → 함께 나온 인물 → 인물+사건(예: 전현무대상) → 관련 검색어. 재료에 없는 사실·인물은 넣지 않는다"""
@@ -193,31 +193,68 @@ def _clean_note(note: Any) -> str:
         text = m.group(1).strip()
 
 
-def _one_line_part(h: str, lines: list[str]) -> str:
-    """구절이 두 줄에 걸쳐 있으면(예: '와. 이제 함께' / '축하해 줄 2명이 있다') 한 줄 안에 든 가장 긴 조각.
-    줄을 넘는 칠하기는 편집기에서 다음 줄로 번져서 한 줄 안만 칠한다 (2026-12-30 시험: 걸친 구절이 통째로 빠짐)."""
-    for k in range(len(lines) - 1):
-        joined = lines[k] + " " + lines[k + 1]
-        if h in joined:
-            i = joined.index(h)
-            head = joined[i:len(lines[k])].strip()
-            tail = joined[len(lines[k]) + 1:i + len(h)].strip()
-            best = max((head, tail), key=len)
-            return best if len(best) >= 4 else ""
-    return ""
+def _line_pieces(h: str, lines: list[str]) -> list[str]:
+    """구절이 두·세 줄에 걸쳐 있으면 줄마다 나눈 조각들(예: '이제 함께 축하해 줄' / '2명이 있다').
+    편집기는 줄을 넘겨 칠하면 다음 줄로 번져서, 줄마다 따로 칠해 발언 전체가 칠해져 보이게 한다 (2026-12-30 사용자)."""
+    for span in (2, 3):
+        for k in range(len(lines) - span + 1):
+            joined = " ".join(lines[k:k + span])
+            if h not in joined:
+                continue
+            start, end = joined.index(h), joined.index(h) + len(h)
+            pieces, pos = [], 0
+            for ln in lines[k:k + span]:
+                a, b = max(start, pos), min(end, pos + len(ln))
+                if b > a and joined[a:b].strip():
+                    pieces.append(joined[a:b].strip())
+                pos += len(ln) + 1
+            return [p for p in pieces if len(p) >= 2]
+    return []
 
 
 def _highlights(raw: Any, blocks: list[dict[str, Any]], limit: int = 4) -> list[str]:
     """형광펜·굵게 구절: 본문 한 줄 안에 글자 그대로 있는 것만(두 줄에 걸치면 긴 쪽 조각), 중복 없이 최대 limit개."""
     lines = [ln for b in blocks if b.get("type") == "paragraph" for ln in b.get("lines") or []]
     out: list[str] = []
+    groups = 0
     for h in raw or []:
+        if groups >= limit:
+            break
         h = " ".join(strip_marks(str(h)).split()) if isinstance(h, str) else ""
         if h and not any(h in ln for ln in lines):
-            h = _one_line_part(h, lines)
+            pieces = [p for p in _line_pieces(h, lines) if p not in out] if len(h) <= 40 else []
+            if pieces:
+                out.extend(pieces)
+                groups += 1
+            continue
         if 2 <= len(h) <= 20 and h not in out and any(h in ln for ln in lines):
             out.append(h)
-    return out[:limit]
+            groups += 1
+    return out
+
+
+_QUOTED = re.compile(r'"([^"]{4,})"?|“([^”]{4,})”?')
+
+
+def recheck_marks(draft: dict[str, Any]) -> None:
+    """검수·고치기 뒤 형광펜·굵게 구절을 본문과 다시 맞춘다. 고치기가 문장을 바꿔 구절이 사라지면 뺀다.
+    형광펜이 하나도 안 남으면 본문 첫 따옴표 발언의 한 줄 조각(4~15자)을 칠한다 (2026-12-30 최종 시험)."""
+    blocks = draft.get("blocks") or []
+    hl = _highlights(draft.get("highlights"), blocks, limit=HIGHLIGHT_MAX)
+    draft["bolds"] = [b for b in _highlights(draft.get("bolds"), blocks, limit=BOLD_MAX + len(hl)) if b not in hl][:BOLD_MAX]
+    if not hl:
+        for b in blocks:
+            if b.get("type") != "paragraph":
+                continue
+            for ln in b.get("lines") or []:
+                m = _QUOTED.search(ln)
+                frag = (m.group(1) or m.group(2) or "").strip().rstrip(",.") if m else ""
+                if 4 <= len(frag) <= 15 and not any(frag in x or x in frag for x in draft["bolds"]):
+                    hl = [frag]
+                    break
+            if hl:
+                break
+    draft["highlights"] = hl
 
 
 def _mark(line: str, highlights: list[str], bolds: list[str] = ()) -> str:
