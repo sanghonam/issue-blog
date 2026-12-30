@@ -117,23 +117,23 @@
 
 | # | 테스트 | 구조 개편 전 | 구조 개편 후 |
 |---|---|---|---|
-| C1 | test_collect_same | 통과 | |
-| C2 | test_clusters_same | 통과 | |
-| C3 | test_issues_json_same 외 | 통과 | |
-| C4 | test_freshness_flags_same 외 | 통과 | |
-| C5 | test_dedup_same | 통과 | |
-| C6 | test_prompts_same | 통과 | |
-| C7 | test_writer_* | 통과 | |
-| C8 | test_assemble_draft_same 외 | 통과 | |
-| C9 | test_review_prompts_same 외 | 통과 | |
-| C10 | test_images_same | 통과 | |
-| C11 | test_build_actions_same | 통과 | |
-| C12-a | test_config_same | 통과 | |
-| C12-b | test_settings_same_with_topic_env 외 | (건너뜀) | |
-| C13 | test_run_once_commands_same 외 | 통과 | |
-| C14 | test_stage_help_same | 통과 | |
-| C15 | test_run_once_topic_entertain_same | (건너뜀) | |
-| C16 | test_paths_same | 통과 | |
-| C17 | test_doc_commands_parse | 통과 | |
-| C18 | test_topics | (건너뜀) | |
-| C19 | 전체 pytest | 통과 (419 passed, 10 skipped) | |
+| C1 | test_collect_same | 통과 | 통과 |
+| C2 | test_clusters_same | 통과 | 통과 |
+| C3 | test_issues_json_same 외 | 통과 | 통과 |
+| C4 | test_freshness_flags_same 외 | 통과 | 통과 |
+| C5 | test_dedup_same | 통과 | 통과 |
+| C6 | test_prompts_same | 통과 | 통과 |
+| C7 | test_writer_* | 통과 | 통과 |
+| C8 | test_assemble_draft_same 외 | 통과 | 통과 |
+| C9 | test_review_prompts_same 외 | 통과 | 통과 |
+| C10 | test_images_same | 통과 | 통과 |
+| C11 | test_build_actions_same | 통과 | 통과 |
+| C12-a | test_config_same | 통과 | 통과 |
+| C12-b | test_settings_same_with_topic_env 외 | (건너뜀) | 통과 |
+| C13 | test_run_once_commands_same 외 | 통과 | 통과 |
+| C14 | test_stage_help_same | 통과 | 통과 |
+| C15 | test_run_once_topic_entertain_same | (건너뜀) | 통과 |
+| C16 | test_paths_same | 통과 | 통과 |
+| C17 | test_doc_commands_parse | 통과 | 통과 |
+| C18 | test_topics | (건너뜀) | 통과 |
+| C19 | 전체 pytest | 통과 (419 passed, 10 skipped) | 통과 (430 passed, 1 skipped — 건너뜀은 원래 있던 1개 / `tests/refactor` 68 passed, 건너뜀 0 / 기존 테스트·골든 변경 0) |

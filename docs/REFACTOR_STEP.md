@@ -163,3 +163,16 @@
   - [x] 전체 430 passed, 1 skipped / `tests/refactor` 68 passed (C16 출력 경로 같음)
   - [x] `_dummy` → `out/topics/_dummy`, `data/cache/topics/_dummy` / `entertain` → `out`, `data/cache`
 - **커밋**: `refactor: 단계 기본 출력·캐시 위치를 주제 기준으로`
+
+### Step 13. (반복 8) 결과 표 채우고 3단계 마침 — C19
+- **목표**: 모든 조건 확인 후 `docs/REFACTOR_ACCEPTANCE.md` 결과 표의 "구조 개편 후" 칸 채우기.
+- **검증**:
+  - `python -m pytest -q` → 430 passed, 1 skipped (원래 있던 1개)
+  - `python -m pytest tests/refactor -rA -q` → 68 PASSED, 건너뜀 0 (새 기능 C12-b·C15·C18 포함)
+  - `git diff 2d5b147 --name-status -- '*tests/*'` → 추가(A)만, 바뀌거나 지운 기존 테스트 없음
+  - `git diff 1eabbda --name-status -- tests stages/*/tests` → 없음 (3단계 동안 골든·비교·기존 테스트 손대지 않음)
+  - `stage03-cluster` 새 커밋 없음(`2d5b147` 그대로) → 합치기·골든 다시 만들기 필요 없었음
+- **완료 조건**:
+  - [x] C1~C19 모두 "구조 개편 후: 통과"
+  - [x] 반복 8번(한도 20), 같은 실패 반복 없음
+- **커밋**: `docs: 구조 개편 검수 결과 (3단계 마침)`
