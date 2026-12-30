@@ -106,7 +106,7 @@ def pick_title(cands: list[dict[str, Any]], mat: dict[str, Any], body_text: str)
 
 # ------------------------------------------------------------------ 본문
 def info_lines(mat: dict[str, Any]) -> list[str]:
-    """정보 줄 — 재료 값 그대로 (BODY_RULES §2-④). 장면형은 빈 목록."""
+    """정보 줄 — 재료 값 그대로 (BODY_RULES §2-⑤). 장면형은 빈 목록."""
     if mat["type"] != "정보형":
         return []
     b, p = mat.get("brand") or {}, mat.get("price") or {}
@@ -123,17 +123,23 @@ def info_lines(mat: dict[str, Any]) -> list[str]:
     return out
 
 
+def section_blocks(d: dict[str, Any]) -> list[dict[str, Any]]:
+    """모든 섹션의 사진 블록을 순서대로."""
+    return [blk for sec in d.get("sections") or [] for blk in sec.get("blocks") or []]
+
+
 def assemble(d: dict[str, Any], mat: dict[str, Any]) -> list[dict[str, Any]]:
-    """LLM 출력 → 블록 목록 (사진·글·소제목·정보 줄). 발행 코드와 미리보기가 같은 목록을 쓴다."""
-    B: list[dict[str, Any]] = [{"kind": "photo", "no": 1}, {"kind": "text", "lines": d["intro_lines"]}]
-    for blk in d["styling_blocks"]:
-        if blk.get("heading"):
-            B.append({"kind": "heading", "text": blk["heading"]})
-        if blk["photo_no"]:
-            B.append({"kind": "photo", "no": blk["photo_no"]})
-        B.append({"kind": "text", "lines": blk["lines"]})
+    """LLM 출력 → 블록 목록 (사진·글·소제목·정보 줄). 발행 코드와 미리보기가 같은 목록을 쓴다.
+    BODY_RULES §1: 도입 → 대표 사진 → 장면 → 섹션(소제목 + [사진 1~2장 + 글]…) → (정보형) 정보 섹션 → 마무리."""
+    B: list[dict[str, Any]] = []
+    if d.get("intro_lines"):
+        B.append({"kind": "text", "lines": d["intro_lines"]})
+    B += [{"kind": "photo", "no": 1}, {"kind": "text", "lines": d.get("scene_lines") or []}]
     il = info_lines(mat)
-    if il:
+    secs = d.get("sections") or []
+    at = min(max(int(d.get("info_after_section") or 1), 1), max(len(secs), 1))
+
+    def info_part() -> None:
         if d.get("info_heading"):
             B.append({"kind": "heading", "text": d["info_heading"]})
         B.append({"kind": "info", "lines": il})
@@ -141,10 +147,27 @@ def assemble(d: dict[str, Any], mat: dict[str, Any]) -> list[dict[str, Any]]:
             B.append({"kind": "photo", "no": d["product_photo_no"]})
         if d.get("product_lines"):
             B.append({"kind": "text", "lines": d["product_lines"]})
-    for key in ("styling_tip_lines", "outro_lines"):
-        if d.get(key):
-            B.append({"kind": "text", "lines": d[key]})
+    for k, sec in enumerate(secs, 1):
+        if sec.get("heading"):
+            B.append({"kind": "heading", "text": sec["heading"]})
+        for blk in sec.get("blocks") or []:
+            for n in blk.get("photo_nos") or []:
+                B.append({"kind": "photo", "no": n})
+            if blk.get("lines"):
+                B.append({"kind": "text", "lines": blk["lines"]})
+        if il and k == at:
+            info_part()
+    if il and not secs:
+        info_part()
+    if d.get("outro_lines"):
+        B.append({"kind": "text", "lines": d["outro_lines"]})
     return B
+
+
+def after_last_photo(blocks: list[dict[str, Any]]) -> int:
+    """마지막 사진 뒤 글자 수 (공백 제외, 정보 줄 빼고)."""
+    last = max((k for k, b in enumerate(blocks) if b["kind"] == "photo"), default=-1)
+    return sum(len(re.sub(r"\s", "", ln)) for b in blocks[last + 1:] if b["kind"] == "text" for ln in b["lines"])
 
 
 def paragraphs(lines: list[str]) -> list[list[str]]:
@@ -177,9 +200,33 @@ def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, A
     if dup:
         E.append(f"같은 사진 두 번 {dup}")
     stars = [p["no"] for p in mat["photos"] if p["use"] == "스타 사진" and p["no"] != 1]
-    for blk in d["styling_blocks"]:
-        if blk["photo_no"] and blk["photo_no"] in nos and nos[blk["photo_no"]]["use"] != "스타 사진":
-            E.append(f"착장 블록에 스타 사진이 아닌 {blk['photo_no']}번")
+    secs = d.get("sections") or []
+    if not 1 <= len(secs) <= 3:
+        W.append(f"섹션 {len(secs)}개 (1~3개)")
+    for blk in section_blocks(d):
+        ns = blk.get("photo_nos") or []
+        if len(ns) > 2:
+            E.append(f"사진 블록에 사진 {len(ns)}장 (최대 2장)")
+        if not ns:
+            E.append("사진 없는 글 블록 (사진마다 글을 붙인다)")
+        for n in ns:
+            if n == 1:
+                E.append("대표 사진(1번)을 본문에 다시 씀")
+            elif n in nos and nos[n]["use"] != "스타 사진":
+                E.append(f"착장 블록에 스타 사진이 아닌 {n}번")
+        bl = [ln for ln in blk.get("lines") or [] if ln.strip()]
+        if ns and not 2 <= len(bl) <= 6:
+            (E if len(bl) > 7 or not bl else W).append(f"사진 {ns} 밑 글 {len(bl)}줄 (2~6줄)")
+    heads = [x.get("heading") for x in secs if x.get("heading")] + ([d["info_heading"]] if d.get("info_heading") and info_lines(mat) else [])
+    if len(heads) > 3:
+        W.append(f"소제목 {len(heads)}개 (1~3개)")
+    if not d.get("intro_lines"):
+        W.append("도입(대표 사진 앞 2~3줄) 없음")
+    tail = after_last_photo(blocks)
+    if tail > 300:
+        E.append(f"마지막 사진 뒤 글 {tail}자 (마무리는 짧게, 250자 안. 소감·팁은 사진 밑으로)")
+    elif tail > 250:
+        W.append(f"마지막 사진 뒤 글 {tail}자 (250자 안)")
     if set(stars) - set(used):
         W.append(f"안 쓴 스타 사진 {sorted(set(stars) - set(used))}")
     pp = d.get("product_photo_no") or 0
@@ -190,9 +237,9 @@ def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, A
     for ln in lines:
         if FORMAL.search(ln):
             E.append(f"~습니다 말투: '{ln}'")
-        if len(ln) > 24:
-            E.append(f"긴 줄 {len(ln)}자 (20자 안팎으로 끊기): '{ln}'")
-        elif len(ln) > 21:
+        if len(ln) > 26:
+            E.append(f"긴 줄 {len(ln)}자 (15~23자로 끊기): '{ln}'")
+        elif len(ln) > 23:
             W.append(f"긴 줄 {len(ln)}자: '{ln}'")
         if ln.rstrip().endswith("."):
             W.append(f"줄 끝 마침표: '{ln}'")
@@ -203,8 +250,10 @@ def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, A
     from topics.fashion.write.prompt import TAG_RANGE, target_length
     lo, hi = target_length(len(mat["photos"]))
     n = len(re.sub(r"\s", "", text))
-    if n < lo - 50:
+    if n < 0.6 * lo:   # 사진이 적으면 짧은 글이 맞다 (홈판 글 모양). 아주 짧을 때만 되돌린다
         E.append(f"본문 {n}자로 짧음 (목표 {lo}~{hi}자)")
+    elif n < lo:
+        W.append(f"본문 {n}자 (목표 {lo}~{hi}자)")
     elif n > hi + 50:
         W.append(f"본문 {n}자 (목표 {lo}~{hi}자)")
     tags = d.get("tags") or []
@@ -212,10 +261,10 @@ def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, A
         W.append(f"태그 {len(tags)}개 ({TAG_RANGE[0]}~{TAG_RANGE[1]}개)")
     for blk_lines in [b["lines"] for b in blocks if b["kind"] == "text"]:
         for para in paragraphs(blk_lines):
-            if len(para) > 4:
-                E.append(f"문단 {len(para)}줄 (2~3줄, 최대 4줄): '{para[0]}…'")
-            elif len(para) == 4:
-                W.append(f"문단 4줄: '{para[0]}…'")
+            if len(para) > 5:
+                E.append(f"문단 {len(para)}줄 (2~4줄, 최대 5줄): '{para[0]}…'")
+            elif len(para) == 5:
+                W.append(f"문단 5줄: '{para[0]}…'")
     if mat["type"] == "장면형":
         E += [f"장면형 태그에 브랜드 '{t}'" for t in tags if any(w.replace(" ", "") in t for w in banned_words(mat))]
     em = len(EMOJI.findall(text))

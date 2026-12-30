@@ -103,9 +103,9 @@ def write_one(mat: dict[str, Any], llm: Callable[..., Any], model: str, rng: ran
         # 지난 답을 같이 주고 고칠 곳만 고치게 한다 (처음부터 다시 쓰게 하면 매번 비슷하게 짧았다, 2026-12-30)
         fix = chk["errors"] + [f"제목 '{r['text']}': {', '.join(r['fail'])}" for r in rows if r["fail"]]
         lo = target_length(len(mat["photos"]))[0]
-        if chk["chars"][0] < lo:
+        if any("짧음" in e for e in chk["errors"]):
             fix.append(f"길이: 지금 {chk['chars'][0]}자라 최소 {lo - chk['chars'][0] + 30}자를 더 써야 한다. 지난 답의 문단은 살리고, "
-                       "사진 없는 블록(photo_no 0)을 1~2개 더하거나 문단을 더해 채워라 (장면 이야기, 색·소재·실루엣, 머리·액세서리). 재료에 없는 사실은 쓰지 않는다")
+                       "사진 블록마다 1~2줄씩 더해 채워라 (그 사진의 색·소재·실루엣, 머리·액세서리, 장면). 사진 없는 글은 붙이지 않는다. 재료에 없는 사실은 쓰지 않는다")
         user = (build_user_message(mat, rng) + "\n\n<지난 답>\n" + json.dumps(d, ensure_ascii=False)
                 + "\n</지난 답>\n\n지난 답에서 아래가 규칙에 어긋났다. 지난 답을 바탕으로 이것만 고쳐서 전체를 다시 내라:\n- " + "\n- ".join(fix))
     return {"ok": True, "prompt_version": PROMPT_VERSION, "model": model, "cost_usd": round(cost, 4), "tries": tries,
