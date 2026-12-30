@@ -94,3 +94,10 @@ settings:
     llm_workers: 10        # LLM 동시 호출 수 (2026-12-31: 4 → 10, 후보 30개 맞춰 보기가 3.4분 걸려서)
     list_cache_min: 90     # 블로그 글 목록을 이 분 동안은 다시 안 읽음. 지나면 새로 읽어 새 글을 봄
     model: claude-haiku-5-5
+  # 하루 발행 회차 (2026-12-31 사용자: 패션도 하루 5개). 연예 회차 구간(01~06, 09~12, 13~18, 20~23시)의 빈 시간에 넣었다.
+  # 구간마다 count번 무작위, 시(hour)는 안 겹침. 루틴이 깨는 시각은 `python topics/fashion/run_once.py --show-times`
+  publish_runs:
+    - {name: 아침, start: "06:40", end: "08:30", count: 2}
+    - {name: 점심, start: "12:10", end: "12:50", count: 1}
+    - {name: 저녁, start: "18:30", end: "19:40", count: 1}
+    - {name: 밤, start: "23:20", end: "23:50", count: 1}

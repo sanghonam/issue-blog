@@ -82,6 +82,21 @@ def drop_recent(cands: list[dict[str, Any]], posted: list[dict[str, Any]]) -> tu
     return keep, dropped
 
 
+LOCK_STALE_SEC = 7200       # 2시간 넘은 잠금은 죽은 것으로 본다 (연예 run_once와 같음)
+OTHER_WAIT_SEC = 45 * 60    # 연예 회차가 도는 중이면 이만큼까지 기다린다 (같은 PC에서 브라우저·구글 검색을 같이 써서)
+
+
+def wait_other_topic(lock: Path, now: Any = time.time, sleep: Any = time.sleep, log: Any = print) -> int:
+    """연예 회차 잠금이 살아 있으면 끝날 때까지 기다린다 (최대 OTHER_WAIT_SEC). 반환: 기다린 초."""
+    waited = 0
+    while lock.is_file() and now() - lock.stat().st_mtime < LOCK_STALE_SEC and waited < OTHER_WAIT_SEC:
+        if waited == 0:
+            log(f"[fashion] 연예 회차가 도는 중이라 기다림 ({lock})")
+        sleep(30)
+        waited += 30
+    return waited
+
+
 def step(name: str, cmd: list[str], log: list[dict[str, Any]]) -> int:
     t0 = time.time()
     print(f"[fashion] {name} 시작: {' '.join(cmd)}", flush=True)
@@ -99,6 +114,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--mode", default=None, choices=["now", "schedule", "save"])
     ap.add_argument("--until", default=None, choices=["select", "photos", "write", "drafts"])
     ap.add_argument("--select-dir", default=None, help="시험용: 이미 돌린 select 폴더를 다시 씀 (고르기 건너뜀)")
+    ap.add_argument("--slot", type=int, default=None, help="오늘 N번째 회차 시각(topic.yaml publish_runs)까지 기다렸다가 돈다 (실행 루틴용)")
+    ap.add_argument("--show-times", action="store_true", help="루틴이 매일 깰 시각과 오늘 회차 시각만 보여 주고 끝")
     a = ap.parse_args(argv)
     os.environ[ENV_NAME] = TOPIC
     from common.config import load_config, resolve_date
@@ -116,10 +133,28 @@ def main(argv: list[str] | None = None) -> int:
         print("[fashion] topic: fashion 계정이 없음 (publish_accounts.yaml)", file=sys.stderr)
         return 2
     day = config.out_root / date_iso
+    # 그날 시각: 연예와 같은 방식(루틴은 매일 고정 시각에 깨고, 회차가 그날 무작위 시각까지 기다림). 구간만 패션 것
+    from datetime import date as _date
+    from stages.stage07_publish.schedule import ScheduleError, fire_times, plan_runs, wait_for_slot
+    sched = {**pub, "runs": config.settings.get("publish_runs") or pub["runs"]}
+    today = _date.fromisoformat(date_iso)
+    if a.show_times:
+        for f, r in zip(fire_times(sched), plan_runs(today, sched)):
+            print(f"slot {f['slot']} ({f['window']}): 루틴 {f['at']} · 가장 늦으면 {f['latest']} · 오늘 {r['at']:%H:%M}")
+        return 0
+    if a.slot is not None:
+        try:
+            print(f"[fashion] slot {a.slot}: 오늘 시각 {plan_runs(today, sched)[a.slot - 1]['at']:%H:%M}까지 기다림", flush=True)
+            w = wait_for_slot(today, a.slot, sched)
+        except (ScheduleError, IndexError) as e:
+            print(f"[fashion] slot 오류: {e}", file=sys.stderr)
+            return 2
+        print(f"[fashion] slot {a.slot}: {w['at']:%H:%M} 시작 ({w['waited_seconds']}초 기다림)", flush=True)
+    wait_other_topic(ROOT / "data" / "run_once.lock")
     lock = ROOT / "data" / "run_once_fashion.lock"
-    if lock.exists():
-        print(f"[fashion] 다른 회차가 도는 중 ({lock})", file=sys.stderr)
-        return 2
+    if lock.is_file() and time.time() - lock.stat().st_mtime < LOCK_STALE_SEC:
+        print(f"[fashion] 앞 회차가 아직 도는 중이라 건너뜀 ({lock.read_text(encoding='utf-8').strip()})")
+        return 3
     lock.parent.mkdir(parents=True, exist_ok=True)
     lock.write_text(datetime.now(KST).isoformat(), encoding="utf-8")
     stamp = datetime.now(KST).strftime("%H%M%S")
@@ -228,7 +263,8 @@ def main(argv: list[str] | None = None) -> int:
         with ThreadPoolExecutor(max_workers=max(1, min(PUBLISH_PARALLEL, len(pairs) or 1))) as ex:
             list(ex.map(publish, enumerate(pairs)))
         run["publish_seconds"] = round(time.time() - t_pub, 1)
-        return finish(0 if all(s["rc"] == 0 for s in log) else 2)
+        rcs = [s["rc"] for s in log]   # 1 = 네이버 로그인 필요 (stage07 run.py와 같은 뜻으로 돌려준다)
+        return finish(0 if all(r == 0 for r in rcs) else 1 if 1 in rcs else 2)
     except Exception as e:  # noqa: BLE001
         run["error"] = repr(e)
         return finish(2)

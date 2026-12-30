@@ -46,3 +46,26 @@ def test_saved_posts_do_not_count_as_used():
 def test_drop_recent_matches_name_with_group():
     keep, dropped = R.drop_recent([{"id": "f03", "person": "트와이스 나연"}, {"id": "f08", "person": "송지효"}], [{"tags": ["나연"], "label": "나연 드레스"}])
     assert [c["id"] for c in keep] == ["f08"] and dropped == ["f03 트와이스 나연"]
+
+
+def test_fashion_slots_avoid_entertain_windows_and_wait_for_other_topic(tmp_path):
+    from datetime import date, datetime
+    import yaml
+    from stages.stage07_publish.schedule import DEFAULT, fire_times, plan_runs
+    runs = yaml.safe_load((R.ROOT / "topics" / "fashion" / "topic.yaml").read_text(encoding="utf-8"))["settings"]["publish_runs"]
+    cfg = {**DEFAULT, "runs": runs}
+    ent = [(datetime.strptime(w["start"], "%H:%M").time(), datetime.strptime(w["end"], "%H:%M").time()) for w in DEFAULT["runs"]]
+    for d in range(1, 15):
+        plan = plan_runs(date(2027, 1, d), cfg)
+        assert len(plan) == 5 and all(not (s <= r["at"].time() < e) for r in plan for s, e in ent)
+    assert [f["at"] for f in fire_times(cfg)] == ["06:25", "06:45", "11:55", "18:15", "23:05"]
+    lock, t = tmp_path / "run_once.lock", [0.0]
+    assert R.wait_other_topic(lock) == 0                       # 잠금 없음
+    lock.write_text("x", encoding="utf-8")
+    base = lock.stat().st_mtime
+
+    def sleep(sec):
+        t[0] += sec
+        if t[0] >= 90:
+            lock.unlink()
+    assert R.wait_other_topic(lock, now=lambda: base + t[0], sleep=sleep, log=lambda m: None) == 90
