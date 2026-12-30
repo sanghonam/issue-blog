@@ -174,9 +174,9 @@ def test_formal_style_ratio():
 def test_emoji_count():
     one = ck.body_check(draft_of(["이효리가 울었습니다 🥲"], ["결승이었습니다"]), MATERIAL)
     two = ck.body_check(draft_of(["이효리가 울었습니다 🥲"], ["저도 울컥했네요 🤍"]), MATERIAL)
-    four = ck.body_check(draft_of(["울었습니다 🥲😢"], ["울컥했네요 🤍✨"]), MATERIAL)
+    three = ck.body_check(draft_of(["울었습니다 🥲😢"], ["울컥했네요 🤍"]), MATERIAL)
     got = lambda r: [i["reason"] for i in r["items"] if i["id"] == "B-6d"]
-    assert got(one) and not got(two) and got(four)
+    assert not got(one) and not got(two) and got(three)  # 2026-12-30: 1~2개 허용, 3개부터 경고
 
 
 def test_head_quote_formats():
@@ -216,3 +216,10 @@ def test_title_name_front_and_news_shape_2026_12_30():
     assert any(w.startswith("T-14") for w in back["warnings"]) and not any(w.startswith("T-14") for w in front["warnings"])
     plain = ck.title_check(cand("이효리, 저스트 메이크업2 결승서 손톱 사고 이야기", "T8"), TMAT, TDRAFT)
     assert front["score"] == plain["score"] + 1               # 근황·공개형(고백) = +1
+
+
+def test_title_name_inside_work_name_not_counted():
+    mat = dict(TMAT, headline_people=["김연경"], works=["신인감독 김연경2"])
+    a = ck.title_check(cand("신인감독 김연경2로 18년 만의 운동선수 출신 대상 김연경", "T8"), mat, TDRAFT)
+    b = ck.title_check(cand("김연경, 신인감독 김연경2로 18년 만의 운동선수 출신 대상", "T8"), mat, TDRAFT)
+    assert any(w.startswith("T-14") for w in a["warnings"]) and b["score"] == a["score"] + 2

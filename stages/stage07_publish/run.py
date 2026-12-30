@@ -87,6 +87,18 @@ def _segments(line: str, mask: list[bool]) -> list[list[Any]]:
 BOLD = "b"  # 구간 표시: False(그냥) · True(형광펜) · "b"(굵게)
 
 
+_MD_MARK = re.compile(r"\*\*|==|__")
+
+
+def write_log(path: Path, data: Any) -> None:
+    """발행 기록 쓰기. 반쪽 이모지(짝 없는 서로게이트)는 '?'로 바꾸고, 임시 파일에 쓴 뒤 바꿔 끼워
+    쓰다 실패해도 기존 기록이 빈 파일로 남지 않게 한다 (2026-12-30 임시저장 시험에서 기록이 지워짐)."""
+    raw = json.dumps(data, ensure_ascii=False, indent=1).encode("utf-8", "replace")
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_bytes(raw)
+    tmp.replace(path)
+
+
 def mark_lines(lines: list[str], phrases: list[str], used: set[str], bolds: list[str] = ()) -> list[list[list[Any]]]:
     """문단 줄마다 [[글자, 표시], ...]. 표시는 False · True(형광펜) · "b"(굵게).
     형광펜·굵게 구절은 글 전체에서 처음 한 번만. 따옴표 발언 칠하기는 뺌 (2026-12-30, 다른 연예 글은 숫자·사실을 굵게)."""
@@ -115,7 +127,7 @@ def build_actions(draft: dict[str, Any]) -> list[dict[str, Any]]:
     """초안 → 글쓰기 입력 순서.
     - text의 lines는 줄마다 [[글자, 표시], ...] (표시: False · True 형광펜 · "b" 굵게, 빈 줄은 [])
     - 문단 안은 읽기 단위(문장 끝, 2줄 이상)마다 빈 줄, 문단 사이도 빈 줄
-    - 소제목 앞뒤는 빈 줄로 띄움, 마무리 앞 구분선 1개
+    - 소제목 앞은 빈 줄(앞이 사진이면 없음), 뒤는 바로 본문. 마무리 앞 구분선 1개
     - 맨 끝 출처 링크와 사진 출처 설명은 넣지 않음(2026-12-29 사용자 결정)"""
     acts: list[dict[str, Any]] = [{"op": "title", "text": draft["title"]}]
     phrases = [h for h in draft.get("highlights") or [] if isinstance(h, str) and h.strip()]
@@ -127,7 +139,8 @@ def build_actions(draft: dict[str, Any]) -> list[dict[str, Any]]:
             if str(b.get("text") or "").strip():
                 if acts[-1]["op"] == "text" and acts[-1]["lines"] and acts[-1]["lines"][-1] != []:
                     acts[-1]["lines"].append([])
-                acts.append({"op": "heading", "text": b["text"].strip(), "blank_after": True})
+                acts.append({"op": "heading", "text": _MD_MARK.sub("", b["text"]).strip(), "blank_after": False})
+                # 소제목 뒤 빈 줄 없이 본문 바로 시작 (2026-12-30 사용자. 근거: 다른 블로그 소제목 69%가 뒤 빈 줄 없음)
             continue
         if t == "paragraph":
             lines = [ln for ln in (b.get("lines") or []) if str(ln).strip()]
@@ -135,6 +148,7 @@ def build_actions(draft: dict[str, Any]) -> list[dict[str, Any]]:
                 continue
             if b.get("role") == "outro":
                 acts.append({"op": "divider"})  # 마무리 앞 구분선 1개 (본문 규칙 §5)
+            lines = [_MD_MARK.sub("", ln) for ln in lines]  # 마지막 안전장치: 별표·== 표시가 글자로 들어가지 않게
             marked = mark_lines(lines, phrases, used, bolds)
             segs: list[Any] = []
             k = 0
@@ -155,9 +169,7 @@ def build_actions(draft: dict[str, Any]) -> list[dict[str, Any]]:
         elif t == "quote":
             if str(b.get("text") or "").strip():
                 acts.append({"op": "quote", "text": b["text"].strip()})
-        elif t == "sticker":
-            if b.get("mood") and b["mood"] != "무거움":
-                acts.append({"op": "sticker", "mood": b["mood"]})
+        # sticker 블록은 넣지 않음 (2026-12-30 사용자: 스티커 빼기. 예전 초안에 있어도 건너뜀)
         # sources(참고 기사·블로그 링크)는 글에 넣지 않는다 (2026-12-29 사용자 결정). 초안 파일에는 기록으로 남음
         # 사진 출처는 사진 설명 칸에 따로 들어감
     return acts
@@ -402,7 +414,7 @@ def main(argv: list[str] | None = None) -> int:
                                    "mood": draft.get("mood"), "related": [r["url"] for r in related],
                                    "related_cards": (res.get("related") or {}).get("cards"),
                                    "related_ok": (res.get("related") or {}).get("ok")}
-        log_path.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
+        write_log(log_path, log)
         when = f", 발행 {res['publishAt']}" if res.get("publishAt") else ""
         print(f"[stage07] 결과: {res.get('status')}{when} (글자 {res.get('chars')}, 사진 {res.get('images')}) → {log_path}")
         rel = res.get("related") or {}

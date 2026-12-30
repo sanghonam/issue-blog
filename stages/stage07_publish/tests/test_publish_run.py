@@ -30,7 +30,7 @@ def test_heading_and_highlight_once():
         {"type": "paragraph", "lines": ["지금도 손톱이 없다고", "손톱 이야기"]},
     ]}
     acts = run.build_actions(draft)
-    assert acts[1] == {"op": "heading", "text": "눈물의 이유", "blank_after": True}
+    assert acts[1] == {"op": "heading", "text": "눈물의 이유", "blank_after": False}
     assert acts[2]["lines"][0] == [["지금도 ", False], ["손톱", True], ["이 없다고", False]]
     assert acts[2]["lines"][1] == [["손톱 이야기", False]]  # 같은 구절은 한 번만
 
@@ -62,9 +62,9 @@ def test_chunks_break_at_sentence_end():
     assert [len(x) for x in acts[2]["lines"]] == [1, 1, 0, 1, 1, 1]
 
 
-def test_sticker_action_skips_heavy():
+def test_sticker_never_added_2026_12_30():
     acts = run.build_actions({"title": "t", "blocks": [{"type": "sticker", "mood": "감동"}, {"type": "sticker", "mood": "무거움"}]})
-    assert [a for a in acts if a["op"] == "sticker"] == [{"op": "sticker", "mood": "감동"}]
+    assert [a for a in acts if a["op"] == "sticker"] == []
 
 
 def test_pick_pairs_one_per_account_different_issues():
@@ -124,3 +124,17 @@ def test_ensure_square_main_crops_only_non_square(tmp_path):
     assert acts[2]["file"] == str(square)  # 대표(첫 사진)만 바꾼다
     acts2 = [{"op": "image", "file": str(square)}]
     assert ensure_square_main(acts2, tmp_path / "out", "x") is None and acts2[0]["file"] == str(square)
+
+
+def test_write_log_replaces_lone_surrogate(tmp_path):
+    p = tmp_path / "test1.json"
+    p.write_text('[{"old": 1}]', encoding="utf-8")
+    run.write_log(p, [{"boldBody": ["반쪽 이모지 \ud83d"]}])
+    assert "반쪽 이모지 ?" in p.read_text(encoding="utf-8") and not (tmp_path / "test1.json.tmp").exists()
+
+
+def test_markdown_marks_never_typed():
+    draft = {"title": "t", "bolds": ["18년 만"], "blocks": [{"type": "paragraph", "lines": ["강호동 이후 **18년 만**이라네요", "==형광=="]}]}
+    acts = run.build_actions(draft)
+    typed = "".join(t for a in acts if a["op"] == "text" for ln in a["lines"] for t, _ in ln)
+    assert "**" not in typed and "==" not in typed and "18년 만" in typed

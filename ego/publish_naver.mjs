@@ -30,8 +30,10 @@ const SEL = {
   alignCenter: "css:button[data-name=align-drop-down-with-justify][data-value=center]",
   formatBtn: "css:.se-toolbar button[data-name=text-format]",
   formatTitle: "css:button[data-name=text-format][data-value=sectionTitle]",
-  boldBtn: "css:.se-toolbar button[data-name=bold]",
+  boldBtn: "css:.se-toolbar button[data-name=bold] >> nth=0",  // 본문 칸에서는 굵게 버튼이 2개 보임 (2026-12-30 임시저장 시험)
   bgBtn: "css:.se-toolbar button[data-name=background-color]",
+  sizeBtn: "css:.se-toolbar button[data-name=font-size] >> nth=0",
+  sizeOpt: (fs) => `css:button[data-name=font-size][data-value=${fs}] >> nth=0`,
   bgYellow: 'css:button.se-color-palette[data-color="#fff8b2"] >> nth=0',  // 연노랑 (2026-12-30: 다른 연예 글에서 가장 흔한 형광펜 색)
   bgYellowOld: 'css:button.se-color-palette[data-color="#fff593"] >> nth=0',
   bgNone: "css:button.se-color-palette-no-color >> nth=0",
@@ -146,6 +148,25 @@ async function boldPrevLine(after, h) {
   await sleep(200);
   result.bolds = (result.bolds || 0) + 1;
 }
+// 글자 크기: 소제목만 19로 키우고 다시 본문 크기(15)로 (2026-12-30: 다른 블로그 큰 소제목은 19가 가장 많음).
+// 편집기에서 처음 쓰는 버튼이라, 못 누르면 굵게만 하고 넘어간다(result.sizeFail에 기록)
+async function setSize(fs) {
+  try {
+    await page.click(SEL.sizeBtn, { label: "글자 크기 열기" });
+    await page.click(SEL.sizeOpt(fs), { label: `글자 크기 ${fs}` });
+    await sleep(200);
+    const shown = await inFrame(() => {
+      const d = document.querySelector("iframe#mainFrame").contentDocument;
+      return [...d.querySelectorAll(".se-toolbar button[data-name=font-size]")].map((b) => b.innerText.trim() + "|" + b.className);
+    });
+    result.sizeShown = (result.sizeShown || []).concat(fs + " → " + JSON.stringify(shown).slice(0, 200));
+    return true;
+  } catch (e) {
+    result.sizeFail = (result.sizeFail || []).concat(fs + ": " + String(e.message || e).slice(0, 120));
+    await page.keyboard.press("Escape").catch(() => {});
+    return false;
+  }
+}
 async function clearBg() {
   await page.click(SEL.bgBtn, { label: "형광펜 열기" });
   await page.click(SEL.bgNone, { label: "형광펜 끄기" });
@@ -164,7 +185,7 @@ async function cleanupHighlights(expected) {
       if (!bad) return null;
       bad.scrollIntoView({ block: "center" });
       const fr = f.getBoundingClientRect(), r = bad.getBoundingClientRect();
-      return { x: fr.left + r.left + r.width / 2, y: fr.top + r.top + r.height / 2, text: bad.innerText.trim().slice(0, 30) };
+      return { x: fr.left + r.left + r.width / 2, y: fr.top + r.top + r.height / 2, text: Array.from(bad.innerText.trim()).slice(0, 30).join("") };
     }, expected);
     if (!pos) break;
     await page.mouse.click(pos.x, pos.y, { label: "잘못 칠해진 줄 누르기" });
@@ -399,7 +420,9 @@ try {
         if ((await lastKind()) !== "text") await goEnd();
         await ensureCenter();
         await page.click(SEL.boldBtn, { label: "굵게 켜기" });
+        const sized = await setSize("fs19");
         await typeHuman(a.text);
+        if (sized) await setSize("fs15");
         await page.click(SEL.boldBtn, { label: "굵게 끄기" });
         await enter();
         if (a.blank_after) await enter();  // 소제목 아래 빈 줄 (사용자: 소제목이 구분되게)
@@ -520,10 +543,12 @@ try {
         title: d.querySelector(".se-documentTitle")?.innerText.trim(),
         kinds: comps.slice(1).map((c) => (c.className.match(/se-(text|image|quotation|oglink|sectionTitle|horizontalLine|sticker)\b/) || [])[1] || "?"),
         notCenter: [...d.querySelectorAll(".se-component.se-text .se-text-paragraph, .se-component.se-sectionTitle .se-text-paragraph")]
-          .filter((p) => p.innerText.trim() && !p.className.includes("align-center")).map((p) => p.innerText.trim().slice(0, 20)),
+          .filter((p) => p.innerText.trim() && !p.className.includes("align-center")).map((p) => Array.from(p.innerText.trim()).slice(0, 20).join("")),
         marks: [...d.querySelectorAll(".se-highlight")].map((e) => e.innerText.trim()),
         headings: [...d.querySelectorAll(".se-component.se-sectionTitle")].map((e) => ({ text: e.innerText.trim(), bold: !!e.querySelector("b") })),
-        boldBody: [...d.querySelectorAll(".se-component.se-text b")].map((e) => e.innerText.trim().slice(0, 20)),
+        bigText: [...d.querySelectorAll(".se-component.se-text [class*='fs19'], .se-component.se-text [style*='19px']")].map((e) => e.innerText.trim()),
+        sizeClasses: [...new Set([...d.querySelectorAll(".se-component.se-text span")].flatMap((e) => [...e.classList].filter((c) => /fs|size/i.test(c))))],
+        boldBody: [...d.querySelectorAll(".se-component.se-text b")].map((e) => Array.from(e.innerText.trim()).slice(0, 20).join("")),
         stickers: [...d.querySelectorAll(".se-component.se-sticker")].map((c) => c.innerHTML.match(/se-section-align-(\w+)|align-(\w+)/)?.[0] || "?"),
         captions: [...d.querySelectorAll(".se-component.se-image .se-caption")].map((c) => c.innerText.trim()),
         // '같이 보면 좋은 글' 앞 빈 줄 확인: 마지막 소제목 안·바로 앞 칸의 문단(빈 문단은 "")
@@ -538,6 +563,7 @@ try {
       };
     });
 
+    if (result.check) Object.assign(result.check, { sizeFail: result.sizeFail, sizeShown: (result.sizeShown || []).slice(0, 4) });
     if (JOB.mode === "save") {
       await page.click(SEL.saveBtn, { label: "임시저장 누르기" });
       await page.waitForFunction((arg) => {

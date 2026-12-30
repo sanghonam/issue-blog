@@ -11,6 +11,8 @@ review_post(초안) 순서
 
 from __future__ import annotations
 
+import re
+
 from typing import Any, Callable
 
 from stages.stage05_render import checks as ck
@@ -87,7 +89,9 @@ def fix_blocks(draft: dict[str, Any], material: dict[str, Any], items: list[dict
     out = {"fixed": [], "kept": [], "cost_usd": 0.0, "error": None}
     if not by_block:
         return out
-    user = f"<원문 발췌>\n{source_text(material)}\n</원문 발췌>\n\n" + "\n\n".join(
+    keep = [h for h in (draft.get("highlights") or []) + (draft.get("bolds") or []) if h]
+    keep_note = ("<꼭 남길 구절>\n" + " / ".join(keep) + "\n(이 구절이 문단에 있으면 글자 그대로 남긴다. 형광펜·굵게 자리다)\n</꼭 남길 구절>\n\n") if keep else ""
+    user = keep_note + f"<원문 발췌>\n{source_text(material)}\n</원문 발췌>\n\n" + "\n\n".join(
         f"[block {k}]\n" + "\n".join(draft["blocks"][k]["lines"]) + "\n사유: " + " / ".join(rs) for k, rs in by_block.items())
     res = call_fn(system=FIX_SYSTEM, user=user, schema=FIX_SCHEMA, model=model, effort=effort)
     out["cost_usd"] = res.cost_usd or 0.0
@@ -97,7 +101,7 @@ def fix_blocks(draft: dict[str, Any], material: dict[str, Any], items: list[dict
     src_norm = norm_quote(source_text(material))
     for p in res.data.get("paragraphs") or []:
         k = p.get("block")
-        lines = [ln.strip() for ln in p.get("lines") or [] if isinstance(ln, str) and ln.strip()]
+        lines = [" ".join(re.sub(r"\*\*|==|__", "", ln).split()) for ln in p.get("lines") or [] if isinstance(ln, str) and ln.strip()]
         if k not in by_block or not lines:
             continue
         if not _quotes_ok(lines, src_norm):

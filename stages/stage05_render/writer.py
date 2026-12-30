@@ -19,7 +19,7 @@ from typing import Any, Callable
 
 HIGHLIGHT_MAX, BOLD_MAX = 2, 4  # 형광펜 1~2·굵게 2~4 (2026-12-30 홈판 분석: 다른 연예 글은 굵게가 가장 흔함)
 TAG_MAX = 10  # 목표 8~10개(검사는 6~10개 허용, checks.py B-10) (2026-12-30 홈판 분석: 연예 글 태그 중앙값 10개)
-PROMPT_VERSION = "writer-v15"  # v15: 제목 이름 앞쪽·모양 섞기·근황형(2026-12-30 홈판 분석) / v14: 소제목에 인물·프로그램 이름(2026-12-30 홈판 분석) / v13: 굵게 2~4·형광펜 1~2(2026-12-30 홈판 분석) / v12: 태그 8~10개(2026-12-30 홈판 분석) / v11: 이모지 자리·후보 글마다 무작위(2026-12-30) / v7: 사진 용도(이번 장면·인물 사진) / v8: 분위기 반대 사진 피하기 / v9: 소제목·형광펜 구절
+PROMPT_VERSION = "writer-v16"  # v16: 스티커 뺌·본문에 별표 금지(2026-12-30) / v15: 제목 이름 앞쪽·모양 섞기·근황형(2026-12-30 홈판 분석) / v14: 소제목에 인물·프로그램 이름(2026-12-30 홈판 분석) / v13: 굵게 2~4·형광펜 1~2(2026-12-30 홈판 분석) / v12: 태그 8~10개(2026-12-30 홈판 분석) / v11: 이모지 자리·후보 글마다 무작위(2026-12-30) / v7: 사진 용도(이번 장면·인물 사진) / v8: 분위기 반대 사진 피하기 / v9: 소제목·형광펜 구절
 MAX_BODY_PHOTOS = 9  # 사진 목표 10장 = 대표 1 + 본문 9 (BODY_RULES §4)
 ROOT = Path(__file__).resolve().parents[2]
 RULE_FILES = ("docs/TITLE_RULES.md", "docs/BODY_RULES.md")
@@ -63,8 +63,7 @@ BASE_INSTRUCTIONS = """너는 네이버 연예 블로그 글을 쓰는 작가다
 11. 이모지: 재료의 '이번 글 이모지'를 따른다(개수·자리·후보가 글마다 무작위로 정해져 온다. 글마다 같은 자리·같은 이모지가 반복되지 않게, 2026-12-30 사용자).
    정해진 자리 근처의 글쓴이 반응 줄 끝에만 붙이고, 후보 중 분위기에 맞는 것을 앞쪽부터 고른다. 같은 이모지를 두 번 쓰지 않는다.
    소제목·큰따옴표 발언·사실 문장(숫자·날짜·순위)에는 넣지 않는다. 후보 밖 이모지는 쓰지 않는다(최근 이모지 🥲·🤍는 오래된 PC에서 네모로 보임). tone이 heavy이면 0개
-12. 스티커 1개: mood에 글 분위기를 고르고, sticker_after에 스티커를 넣을 자리를 정한다(가장 감정이 큰 전개 블록 번호 1부터, 또는 0 = 마무리 뒤).
-   tone이 heavy이면 mood는 무거움(스티커 없음)
+12. mood에 글 분위기를 고른다. tone이 heavy이면 무거움
 
 출력 필드
 - title_candidates: 정확히 4개. 제목 규칙 §4 표의 1순위·2순위 타입 1개씩, T2 1개(조건이 안 되면 다른 타입), 자유 1개. tone이 heavy이면 4개 모두 T8.
@@ -77,11 +76,10 @@ BASE_INSTRUCTIONS = """너는 네이버 연예 블로그 글을 쓰는 작가다
     - 소제목에 주인공 이름이나 프로그램·작품 이름을 하나 넣는다(예: 이효리의 눈물 고백, MBC 연예대상 그 순간). 검색 키워드가 소제목에도 보이게
     - 소제목 바로 뒤 블록의 첫 줄은 앞 글 없이 읽혀야 한다: 그런·그러다·이어·이렇게·이런·그래서 같은 잇는 말로 시작하지 않는다
     - 소제목 바로 앞 블록은 문장을 닫고 끝낸다(~텐데요·~는데요 같은 여운으로 끝내지 않는다)
-- bolds: **굵게** 할 구절 2~4개. 숫자(시청률·나이·회차·기간·금액)와 핵심 사실(수상·결혼·복귀·공개 같은 사건 한마디). 각 구절은 lines 한 줄 안에 **글자 그대로** 있는 부분(2~15자). 따옴표 발언은 고르지 않는다
+- bolds: 굵게 표시할 구절 2~4개(본문 lines에는 별표·기호 없이 평범한 글자로만 쓴다. 굵게는 코드가 칠한다). 숫자(시청률·나이·회차·기간·금액)와 핵심 사실(수상·결혼·복귀·공개 같은 사건 한마디). 각 구절은 lines 한 줄 안에 **글자 그대로** 있는 부분(2~12자). 핵심 단어만 고르고 어미(~습니다·~했다)까지 넣지 않는다. 따옴표 발언은 고르지 않는다
 - highlights: 형광펜으로 칠할 구절 1~2개. 글에서 가장 중요한 한 가지(반전·결과)만. lines 한 줄 안에 글자 그대로 있는 부분(4~15자). bolds와 겹치지 않게
 - outro_lines: 마무리 2~3문장을 줄로 끊은 목록
-- mood: 감동·웃음·놀람·응원·설렘·무거움 중 하나 (스티커 고르기용)
-- sticker_after: 스티커 자리. 전개 블록 번호(1부터) 또는 0(마무리 뒤)
+- mood: 감동·웃음·놀람·응원·설렘·무거움 중 하나
 - tags: 8~10개, # 없이, 띄어쓰기 없이. 이 순서로 채운다: 주인공 인물 → 프로그램·작품 → 방송사·매체 → 사건 키워드(예: 연예대상, 결혼발표) → 함께 나온 인물 → 인물+사건(예: 전현무대상) → 관련 검색어. 재료에 없는 사실·인물은 넣지 않는다"""
 
 LINES = {"type": "array", "items": {"type": "string"}}
@@ -119,11 +117,10 @@ WRITER_SCHEMA: dict[str, Any] = {
         "highlights": {"type": "array", "items": {"type": "string"}},
         "bolds": {"type": "array", "items": {"type": "string"}},
         "mood": {"type": "string", "enum": MOODS},
-        "sticker_after": {"type": "integer"},
         "tags": {"type": "array", "items": {"type": "string"}},
     },
     "required": ["title_candidates", "label", "main_image_note", "intro_lines", "sections", "outro_lines", "highlights",
-                 "mood", "sticker_after", "tags"],
+                 "mood", "tags"],
     "additionalProperties": False,
 }
 
@@ -151,7 +148,7 @@ def emoji_plan(tone: Any, rng: random.Random | None = None) -> dict[str, Any] | 
     if tone == "heavy":
         return None
     rng = rng or random.Random()
-    n = rng.choice([2, 3])
+    n = rng.choice([1, 2])  # 2026-12-30: 1~2개 (다른 연예 글 이모지 중앙값 0개, 우리는 3개)
     places = sorted(rng.sample(range(len(EMOJI_PLACES)), n))
     pool = EMOJI_POOL[:]
     rng.shuffle(pool)
@@ -196,12 +193,28 @@ def _clean_note(note: Any) -> str:
         text = m.group(1).strip()
 
 
+def _one_line_part(h: str, lines: list[str]) -> str:
+    """구절이 두 줄에 걸쳐 있으면(예: '와. 이제 함께' / '축하해 줄 2명이 있다') 한 줄 안에 든 가장 긴 조각.
+    줄을 넘는 칠하기는 편집기에서 다음 줄로 번져서 한 줄 안만 칠한다 (2026-12-30 시험: 걸친 구절이 통째로 빠짐)."""
+    for k in range(len(lines) - 1):
+        joined = lines[k] + " " + lines[k + 1]
+        if h in joined:
+            i = joined.index(h)
+            head = joined[i:len(lines[k])].strip()
+            tail = joined[len(lines[k]) + 1:i + len(h)].strip()
+            best = max((head, tail), key=len)
+            return best if len(best) >= 4 else ""
+    return ""
+
+
 def _highlights(raw: Any, blocks: list[dict[str, Any]], limit: int = 4) -> list[str]:
-    """형광펜 구절: 본문 한 줄 안에 글자 그대로 있는 것만, 중복 없이 최대 limit개."""
+    """형광펜·굵게 구절: 본문 한 줄 안에 글자 그대로 있는 것만(두 줄에 걸치면 긴 쪽 조각), 중복 없이 최대 limit개."""
     lines = [ln for b in blocks if b.get("type") == "paragraph" for ln in b.get("lines") or []]
     out: list[str] = []
     for h in raw or []:
-        h = " ".join(str(h).split()) if isinstance(h, str) else ""
+        h = " ".join(strip_marks(str(h)).split()) if isinstance(h, str) else ""
+        if h and not any(h in ln for ln in lines):
+            h = _one_line_part(h, lines)
         if 2 <= len(h) <= 20 and h not in out and any(h in ln for ln in lines):
             out.append(h)
     return out[:limit]
@@ -217,8 +230,15 @@ def _mark(line: str, highlights: list[str], bolds: list[str] = ()) -> str:
     return line
 
 
+_MD_MARK = re.compile(r"\*\*|==|__")  # 모델이 본문에 쓴 마크다운 굵게·형광펜 표시 (2026-12-30 시험: '**18년 만**'이 글자 그대로 저장됨)
+
+
+def strip_marks(text: str) -> str:
+    return _MD_MARK.sub("", text)
+
+
 def _clean_lines(lines: Any) -> list[str]:
-    return [" ".join(str(x).split()) for x in (lines or []) if isinstance(x, str) and x.strip()]
+    return [" ".join(strip_marks(str(x)).split()) for x in (lines or []) if isinstance(x, str) and strip_marks(x).strip()]
 
 
 def photo_fields(p: dict[str, Any]) -> dict[str, Any]:
@@ -267,7 +287,7 @@ def assemble_draft(data: dict[str, Any], material: dict[str, Any], *, date: str,
     if intro:
         blocks.append({"type": "paragraph", "role": "intro", "lines": intro})
     mood = data.get("mood") if data.get("mood") in MOODS else None
-    sticker = mood if mood and mood != "무거움" else None
+    sticker = None  # 스티커는 넣지 않음 (2026-12-30 사용자: 다른 연예 글은 21%만 씀, 우리는 80%)
     n_sec = 0
     for sec in data.get("sections") or []:
         if not isinstance(sec, dict):
@@ -316,7 +336,8 @@ def assemble_draft(data: dict[str, Any], material: dict[str, Any], *, date: str,
         "label": label,
         "blocks": blocks,
         "highlights": (hl := _highlights(data.get("highlights"), blocks, limit=HIGHLIGHT_MAX)),
-        "bolds": [x for x in _highlights(data.get("bolds"), blocks, limit=BOLD_MAX + len(hl)) if x not in hl][:BOLD_MAX],
+        "bolds": [x for x in _highlights(data.get("bolds"), blocks, limit=BOLD_MAX + len(hl))
+                  if x not in hl and not re.search(r"(니다|했다|였다)$", x)][:BOLD_MAX],  # 어미까지 굵게 한 구절은 뺌 (2026-12-30 시험)
         "mood": mood,
         "tags": tags[:TAG_MAX],
         "model": model,

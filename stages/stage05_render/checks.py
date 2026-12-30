@@ -164,10 +164,10 @@ def body_check(draft: dict[str, Any], material: dict[str, Any]) -> dict[str, Any
         items.append(_item("B-7c", "W", f"~습니다 문장 {formal}/{len(ends)} ({formal * 100 // len(ends)}%, 기준 {int(FORMAL_MIN * 100)}% 이상)"))
     # (2026-12-29 사용자 결정: 반응 문장은 ~어요·~네요체 허용 → ~어요체 경고는 없앰)
 
-    # B-6d 이모지: 0개 또는 2~3개, 소제목·따옴표 안에는 없음
+    # B-6d 이모지: 0~2개, 소제목·따옴표 안에는 없음 (2026-12-30 변경, 이전 2~3개)
     n_emoji = sum(len(_EMOJI_RE.findall(_outside_quotes(" ".join(b.get("lines") or [])))) for _, b in paras)
-    if n_emoji > 3 or n_emoji == 1:
-        items.append(_item("B-6d", "W", f"이모지 {n_emoji}개 (기준 2~3개, 무거운 이슈는 0개)"))
+    if n_emoji > 2:
+        items.append(_item("B-6d", "W", f"이모지 {n_emoji}개 (기준 1~2개, 무거운 이슈는 0개)"))
     for b in draft.get("blocks") or []:
         if b.get("type") == "heading" and _EMOJI_RE.search(b.get("text") or ""):
             items.append(_item("B-6d", "W", f"소제목에 이모지: {b['text']}"))
@@ -357,7 +357,12 @@ def title_check(cand: dict[str, Any], material: dict[str, Any], draft: dict[str,
         bonus = 0
     score += bonus
     # 인물 이름이 앞쪽 1/3 안에 있으면 +2 (2026-12-30 제안 8, 이전: 앞 15자 +1)
-    pos = tn.find(norm_quote(person)) if person else -1
+    masked = tn
+    for w in works:  # 프로그램 이름 안의 인물 이름(예: '신인감독 김연경2')은 세지 않음 (2026-12-30 시험)
+        w = norm_quote(w)
+        if w and person and norm_quote(person) in w:
+            masked = masked.replace(w, "_" * len(w))
+    pos = masked.find(norm_quote(person)) if person else -1
     if pos >= 0 and pos <= len(tn) / 3:
         score += 2
     elif person and pos >= 0:

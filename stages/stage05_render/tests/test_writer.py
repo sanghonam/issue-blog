@@ -152,7 +152,7 @@ def test_photos_placed_by_number():
 def test_emoji_plan_random_per_post():
     import random
     plans = [wr.emoji_plan("normal", random.Random(s)) for s in range(30)]
-    assert all(p["개수"] in (2, 3) and len(p["자리"]) == p["개수"] for p in plans)
+    assert all(p["개수"] in (1, 2) and len(p["자리"]) == p["개수"] for p in plans)
     assert all(set(p["후보(앞쪽 우선)"]) <= set(wr.EMOJI_POOL) for p in plans)
     assert len({tuple(p["자리"]) for p in plans}) > 3            # 자리가 글마다 달라짐
     assert len({p["후보(앞쪽 우선)"][0] for p in plans}) > 3      # 첫 후보도 달라짐
@@ -168,9 +168,24 @@ def test_tags_deduped_and_capped_at_10():
 
 def test_bolds_and_highlights_limits():
     lines = [ln for s in LLM_OUT["sections"] for ln in s.get("lines") or []] + list(LLM_OUT.get("intro_lines") or [])
-    words = [w for ln in lines for w in ln.split() if len(w) >= 2][:8]
+    words = [w for ln in lines for w in ln.split() if len(w) >= 2 and not w.endswith(("니다", "했다", "였다"))][:8]
     out = dict(LLM_OUT, highlights=words[:3], bolds=words[:1] + words[3:8] + ["본문에 없는 구절"])
     d = wr.assemble_draft(out, MATERIAL, date=DATE, model="m")
     assert d["highlights"] == words[:2]                          # 형광펜 최대 2
     assert words[0] not in d["bolds"] and len(d["bolds"]) == 4   # 형광펜과 겹치면 빼고 최대 4, 본문에 없는 것 빼기
     assert "**" in wr.render_markdown(d)
+
+
+def test_bold_with_ending_dropped():
+    line = next(ln for s in LLM_OUT["sections"] for ln in s.get("lines") or [] if ln.endswith("니다"))
+    out = dict(LLM_OUT, highlights=[], bolds=[line.split()[-1]])
+    assert wr.assemble_draft(out, MATERIAL, date=DATE, model="m")["bolds"] == []
+
+
+def test_markdown_marks_stripped_from_lines():
+    assert wr._clean_lines(["강호동 이후 **18년 만**이라네요", "**"]) == ["강호동 이후 18년 만이라네요"]
+
+
+def test_highlight_across_lines_keeps_longer_part():
+    blocks = [{"type": "paragraph", "lines": ["와. 이제 함께", "축하해 줄 2명이 있다\""]}]
+    assert wr._highlights(["와. 이제 함께 축하해 줄 2명이 있다"], blocks) == ["축하해 줄 2명이 있다"]
