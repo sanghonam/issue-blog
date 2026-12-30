@@ -176,3 +176,20 @@
   - [x] C1~C19 모두 "구조 개편 후: 통과"
   - [x] 반복 8번(한도 20), 같은 실패 반복 없음
 - **커밋**: `docs: 구조 개편 검수 결과 (3단계 마침)`
+
+---
+## 4단계 — 마무리 (2026-12-30)
+
+### Step 14. SETUP·루틴 문서와 합치는 법
+- **목표**: 바뀐 파일 위치를 문서에 반영하고, 실제 발행 중인 폴더에 안전하게 합치는 순서를 적는다.
+- **파일**: `docs/SETUP.md`(설정 파일 위치 표, "주제별 구조 합치기"), `docs/routines/{run,planner}.md`(설명 문구 `sources.yaml` → `settings.yaml`), `docs/REVIEW_RULES.md`(규칙 문서 위치), `docs/DESIGN.md` §9.11(SETUP 가리킴)
+- **구현 내용**:
+  - 루틴은 다시 등록하지 않는다: 등록된 10개 프롬프트는 `sources.yaml`을 설명 문장으로만 언급하고, 부르는 명령(`run_once.py`·`schedule.py`)은 그대로
+  - 합치는 순서: 빈 시간 고르기 → `data/run_once.lock` 없음 확인 → 사용자 수정분 옮기기 → `git merge --no-ff` → 전체 pytest → `run_once.py --mode save` 임시저장 시험 1번 → 문제면 `git revert -m 1 HEAD`(커밋 안 된 수정을 지우는 `reset --hard`는 쓰지 않음)
+  - `docs/WORKFLOW.md`는 원래 폴더에 사용자 미커밋 수정이 있어서 이 브랜치에서 고치지 않음 → 합치기가 그 파일 때문에 막히지 않음. 표의 `sources.yaml` 한 줄은 합친 뒤 고치라고 SETUP에 적음
+- **검증**: `python -m pytest -q`, 원래 폴더 `git status`(읽기만), `git merge-base --is-ancestor stage03-cluster claude/topic-structure-63a3ae`
+- **완료 조건**:
+  - [x] 전체 430 passed, 1 skipped
+  - [x] 원래 폴더의 미커밋 수정(`docs/WORKFLOW.md`)과 이 브랜치가 바꾼 파일이 겹치지 않음, 새 파일(`settings.yaml`·`topics/`)과 같은 이름의 파일도 원래 폴더에 없음
+  - [x] `stage03-cluster`가 이 브랜치의 조상 → 충돌 없이 합쳐짐
+- **커밋**: `docs: SETUP·루틴 문서와 주제별 구조 합치는 법`

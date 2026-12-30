@@ -3,7 +3,7 @@
 작업 폴더: C:\Users\biosi\OneDrive\바탕 화면\issue_blog
 
 1. Bash로 이 폴더에서 `python -X utf8 stages/stage07_publish/run_once.py`를 run_in_background로 실행한다. 보통 20~30분 걸린다. 끝났다는 알림이 올 때까지 기다린다. 출력 파일을 반복해서 들여다보거나 sleep으로 기다리지 않는다.
-   이 명령이 하는 일: 이슈를 캐시 없이 새로 수집한다 → 오늘 이미 쓴 이슈를 빼고 지금 이슈를 고른다 → 사진을 모은다 → 글을 쓴다 → 계정마다 다른 이슈로 네이버 블로그에 발행한다(sources.yaml settings.publish.mode대로).
+   이 명령이 하는 일: 이슈를 캐시 없이 새로 수집한다 → 오늘 이미 쓴 이슈를 빼고 지금 이슈를 고른다 → 사진을 모은다 → 글을 쓴다 → 계정마다 다른 이슈로 네이버 블로그에 발행한다(settings.yaml settings.publish.mode대로).
 2. 끝나면 출력 마지막 부분과 `out/<오늘 날짜>/runs/` 안 가장 최근 json을 읽는다. 아래를 짧게 보고한다.
    - 발행된 글(계정, 제목, 글 주소)
    - 걸린 시간

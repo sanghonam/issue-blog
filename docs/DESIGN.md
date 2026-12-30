@@ -1059,7 +1059,7 @@ accounts:
 - 회차 사이 빈 시간에 합친다. 합치기 전에 `data/run_once.lock`이 없는지(앞 회차가 안 도는지) 확인한다.
 - 합친 뒤 원래 폴더에 `settings.yaml`·`topics/entertain/topic.yaml`이 있는지, `sources.yaml`의 사용자 수정분이 옮겨졌는지 확인한다.
 - 합친 뒤 test1 계정으로 임시저장 시험 1회: `python -X utf8 stages/stage07_publish/run_once.py --mode save`.
-- 자세한 순서는 4단계에서 `docs/SETUP.md`에 적는다.
+- 자세한 순서: `docs/SETUP.md` "주제별 구조 합치기".
 
 ### 9.12 새 구조에서 지킬 이름 (비교 테스트가 부르는 것, 2026-12-30)
 > 검수 테스트(`tests/refactor/`)는 구조를 바꾸기 전에 썼다. 그래서 아래 이름·모양을 이대로 만든다.
