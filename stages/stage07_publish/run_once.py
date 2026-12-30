@@ -59,6 +59,9 @@ def drop_posted(issues: list[dict[str, Any]], posted: list[dict[str, Any]], need
     for i in issues:
         i["selected"] = i["id"] in ids
         i["post_order"] = None
+        if i.get("in_pool") and dup(i):
+            i["in_pool"] = False  # 사진 단계가 예비로 끌어오지 않게 (12-30 09:20 회차: 오늘 쓴 전현무가 예비로 들어와 작성됨)
+            i["posted_dup"] = True
     for k, i in enumerate(chosen, 1):
         i["post_order"] = k
     return {"dropped": dropped, "chosen": [i["id"] for i in chosen]}

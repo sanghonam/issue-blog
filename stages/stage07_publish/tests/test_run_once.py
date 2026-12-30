@@ -19,6 +19,8 @@ def test_drop_posted_replaces_with_pool_issue():
     assert res == {"dropped": ["i02"], "chosen": ["i01", "i03"]}
     assert [(i["id"], i["selected"], i["post_order"]) for i in issues] == [
         ("i01", True, 1), ("i02", False, None), ("i03", True, 2), ("i04", False, None)]
+    assert [i["id"] for i in issues if i.get("in_pool")] == ["i01", "i03"]  # 쓴 이슈는 예비에서도 빠짐
+    assert issues[1].get("posted_dup") is True
 
 
 def test_archive_drafts_moves_previous_run(tmp_path):
