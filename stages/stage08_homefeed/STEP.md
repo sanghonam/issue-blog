@@ -93,5 +93,5 @@
 - **파일**: `docs/HOMEFEED_ANALYSIS.md`, `docs/research/README.md`(목록 한 줄)
 - **검증**: `python -m pytest -q`(전체) + 보고서 수치가 `tables.md`·`benchmark.md`와 같은지 확인
 - **완료 조건**:
-  - [ ] 홈판 위치 근거, 수집 방식·한계, 항목별 표, 벤치마크 블로그, 반영 제안 목록
+  - [x] 홈판 위치 근거, 수집 방식·한계, 항목별 표, 벤치마크 블로그, 반영 제안 목록 (수치는 9회차 `tables.md`·`benchmark.md`에서 옮김)
 - **커밋**: `docs: Step 6 홈판 노출 글 분석 보고서`

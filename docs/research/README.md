@@ -23,6 +23,7 @@ data/research/{주제}/{YYYY-MM-DD}/  ← 원자료·집계 JSON (data/ 규칙�
 |---|---|---|---|
 | 2026-12-29 | 홈판 노출 블로그 제목 분석 (연예 `dearwinterrain`, 경제 `simusimuchig11`, 각 300개) | [title_analysis/report_2026-12-29.md](title_analysis/report_2026-12-29.md) | [TITLE_RULES.md](../TITLE_RULES.md), [DESIGN.md](../DESIGN.md) Stage 5 |
 | 2026-12-29 | 홈판 노출 블로그 글 본문 구조 분석 (같은 두 블로그, 각 20개: 반응 상위·중간·하위) | [post_structure/report_2026-12-29.md](post_structure/report_2026-12-29.md) | 없음 (Stage 5 본문 규칙 후보만 제시) |
+| 2026-12-30 | 홈판 노출 연예 블로그 벤치마킹 (홈피드 9회차 카드 6,781장, 글 1,530개, 블로그 722곳) | [../HOMEFEED_ANALYSIS.md](../HOMEFEED_ANALYSIS.md) (코드 `stages/stage08_homefeed/`) | 없음 (반영 제안만, 사용자 확인 대기) |
 
 ## 다시 실행하기
 
