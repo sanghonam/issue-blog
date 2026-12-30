@@ -152,6 +152,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[fashion] slot {a.slot}: {w['at']:%H:%M} 시작 ({w['waited_seconds']}초 기다림)", flush=True)
     wait_other_topic(ROOT / "data" / "run_once.lock")
     lock = ROOT / "data" / "run_once_fashion.lock"
+    if a.slot is not None:   # 아침 두 회차는 10분 차이로 잡힐 수 있다: 앞 패션 회차가 돌면 건너뛰지 않고 기다린다
+        wait_other_topic(lock)
     if lock.is_file() and time.time() - lock.stat().st_mtime < LOCK_STALE_SEC:
         print(f"[fashion] 앞 회차가 아직 도는 중이라 건너뜀 ({lock.read_text(encoding='utf-8').strip()})")
         return 3
