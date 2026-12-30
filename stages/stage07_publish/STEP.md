@@ -241,3 +241,13 @@
 - (2026-12-29) Step 2 진행 중: 기본 프로필에서 글쓰기 화면(`GoBlogWrite.naver` → 내 블로그 글쓰기) 열림, 이미 로그인 상태.
   편집기는 `iframe#mainFrame` 안. 제목 `.se-documentTitle .se-title-text`, 본문 첫 칸 `.se-placeholder`("글감과 함께…"),
   도구 버튼 `data-name`: image·quotation·horizontal-line·oglink·text-link 등, 머리 `저장`(save_btn)·`발행`(publish_btn)
+
+### Step 5m. 본문 글자색 검정으로 직접 지정 (2026-12-30)
+
+- **목표**: 글자색을 안 정해 네이버 기본색(짙은 회색)으로 흐려 보였다(사용자 지적). 같은 시간대 연예 블로그 6곳 중 3곳은 `#000000`·`#333333`을 직접 지정. 사용자 결정: 검정.
+- **파일**: `ego/publish_naver.mjs`(`ensureBlack`, 본문·소제목·같이 보면 좋은 글 칸을 치기 전에 글자색 검정, 확인 항목 `check.notBlack`), `ego/naver_editor_notes.md`
+- **검증**: 이찬원 글(i04)을 test1에 임시저장으로 다시 입력 → `notBlack` 0줄, 형광펜·굵게·가운데·같이 보면 좋은 글 그대로. 전체 pytest.
+- [x] 임시저장 시험에서 본문 모든 줄이 rgb(0,0,0)
+- [x] 전체 pytest 통과
+- **커밋**: `feat(stage07): 본문 글자색을 검정으로 직접 지정`
+

@@ -32,6 +32,8 @@ const SEL = {
   formatTitle: "css:button[data-name=text-format][data-value=sectionTitle]",
   boldBtn: "css:.se-toolbar button[data-name=bold] >> nth=0",  // 본문 칸에서는 굵게 버튼이 2개 보임 (2026-12-30 임시저장 시험)
   bgBtn: "css:.se-toolbar button[data-name=background-color]",
+  colorBtn: "css:.se-toolbar button[data-name=font-color]",
+  colorBlack: 'css:button.se-color-palette[data-color="#000000"] >> nth=0',  // 2026-12-30 사용자: 기본색(짙은 회색) 대신 검정
   sizeBtn: "css:.se-toolbar button[data-name=font-size] >> nth=0",
   sizeOpt: (fs) => `css:button[data-name=font-size][data-value=${fs}] >> nth=0`,
   bgYellow: 'css:button.se-color-palette[data-color="#fff8b2"] >> nth=0',  // 연노랑 (2026-12-30: 다른 연예 글에서 가장 흔한 형광펜 색)
@@ -192,6 +194,18 @@ async function styleHeadingAbove() {
   await page.keyboard.press("ArrowDown");
   await sleep(200);
   await ensurePlain();
+}
+// 본문 글자색을 검정으로 (2026-12-30 사용자: 기본색이 회색으로 흐려 보임. 잘 뜨는 연예 글 절반이 #000000 지정).
+// 빈 줄에서 켜 두면 Enter로 생긴 다음 줄도 검정을 물려받는다(임시 시험 확인). 새 칸마다 치기 전에 다시 켠다
+async function ensureBlack() {
+  try {
+    await page.click(SEL.colorBtn, { label: "글자색 열기" });
+    await page.click(SEL.colorBlack, { label: "글자색 검정" });
+    await sleep(200);
+  } catch (e) {
+    result.colorFail = (result.colorFail || []).concat(String(e.message || e).slice(0, 120)).slice(-3);
+    await page.keyboard.press("Escape").catch(() => {});
+  }
 }
 async function clearBg() {
   await page.click(SEL.bgBtn, { label: "형광펜 열기" });
@@ -447,6 +461,7 @@ try {
         // 그래서 평범하게 치고 Enter 한 뒤, 윗줄로 올라가 그 줄만 골라 굵게·19를 입히고 아랫줄로 돌아온다(형광펜과 같은 방식)
         if ((await lastKind()) !== "text") await goEnd();
         await ensureCenter();
+        await ensureBlack();
         await typeHuman(a.text);
         await enter();
         await styleHeadingAbove();
@@ -480,6 +495,7 @@ try {
         await ensureCenter();
         if (result.highlights) await clearBg();  // 새 칸이 앞의 노란색을 물려받지 않게
         await ensurePlain();  // 새 칸이 앞의 굵게·19를 물려받지 않게
+        await ensureBlack();
         for (const segs of a.lines) {
           const line = segs.map(([t]) => t).join("");
           const hasUrl = /https?:\/\//.test(line);
@@ -517,6 +533,7 @@ try {
         if (!curEmpty) await enter();
         await enter();  // 앞 글과 사이 빈 줄 1개
         await ensureCenter();
+        await ensureBlack();
         await typeHuman(a.title);
         await enter();
         await styleHeadingAbove();
@@ -567,6 +584,9 @@ try {
         notCenter: [...d.querySelectorAll(".se-component.se-text .se-text-paragraph, .se-component.se-sectionTitle .se-text-paragraph")]
           .filter((p) => p.innerText.trim() && !p.className.includes("align-center")).map((p) => Array.from(p.innerText.trim()).slice(0, 20).join("")),
         marks: [...d.querySelectorAll(".se-highlight")].map((e) => e.innerText.trim()),
+        notBlack: [...d.querySelectorAll(".se-component.se-text .se-text-paragraph span")]
+          .filter((e) => e.innerText.trim() && !e.querySelector("span") && getComputedStyle(e).color !== "rgb(0, 0, 0)")
+          .map((e) => Array.from(e.innerText.trim()).slice(0, 20).join("")),
         headings: [...d.querySelectorAll(".se-component.se-sectionTitle")].map((e) => ({ text: e.innerText.trim(), bold: !!e.querySelector("b") })),
         relatedLine: (() => {
           const ps = [...d.querySelectorAll(".se-text-paragraph")].filter((x) => x.innerText.includes("같이 보면 좋은 글"));
@@ -593,7 +613,7 @@ try {
       };
     });
 
-    if (result.check) Object.assign(result.check, { sizeFail: result.sizeFail, sizeShown: (result.sizeShown || []).slice(0, 4), plainFix: result.plainFix, plainSeen: result.plainSeen });
+    if (result.check) Object.assign(result.check, { sizeFail: result.sizeFail, sizeShown: (result.sizeShown || []).slice(0, 4), colorFail: result.colorFail, plainFix: result.plainFix, plainSeen: result.plainSeen });
     if (JOB.mode === "save") {
       await page.click(SEL.saveBtn, { label: "임시저장 누르기" });
       await page.waitForFunction((arg) => {
