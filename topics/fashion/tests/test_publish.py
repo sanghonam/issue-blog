@@ -35,3 +35,9 @@ def test_order_and_drop_recent():
     assert [c["id"] for c in order] == ["a", "c", "b"]
     keep, dropped = R.drop_recent(order, [{"tags": ["윤아", "벨트"], "label": "윤아 벨트"}])
     assert [c["id"] for c in keep] == ["c", "b"] and dropped == ["a 윤아"]
+
+
+def test_saved_posts_do_not_count_as_used():
+    logs = [{"posts": {"f01": {"status": "saved", "label": "차정원 패딩"}, "f03": {"status": "published", "label": "나연 드레스"}}},
+            {"posts": {"f05": {"status": "scheduled", "label": "전소연 드레스"}, "f09": {"status": "failed", "label": "로제 드레스"}}}]
+    assert [e["label"] for e in R.used_posts(logs)] == ["나연 드레스", "전소연 드레스"]

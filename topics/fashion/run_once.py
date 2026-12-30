@@ -53,6 +53,14 @@ def _norm(s: str) -> str:
     return str(s).replace(" ", "").lower()
 
 
+USED = {"scheduled", "published"}  # 임시저장(saved)은 쓴 것으로 세지 않는다 (2026-12-31 사용자: 시험으로 임시저장한 5개가 다음 회차 글감에서 빠졌다)
+
+
+def used_posts(logs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """발행 기록들에서 실제로 나간(발행·예약) 글만."""
+    return [e for lg in logs for e in (lg.get("posts") or {}).values() if e.get("status") in USED]
+
+
 def drop_recent(cands: list[dict[str, Any]], posted: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str]]:
     """최근에 쓴 인물(발행 기록의 첫 태그·label 앞부분)과 같은 인물의 글감은 뺀다."""
     seen = {_norm((e.get("tags") or [""])[0]) for e in posted} | {_norm((e.get("label") or "").split(" ")[0]) for e in posted}
@@ -87,7 +95,7 @@ def main(argv: list[str] | None = None) -> int:
     os.environ[ENV_NAME] = TOPIC
     from common.config import load_config, resolve_date
     from stages.stage07_publish.accounts import accounts_for_topic, load_accounts
-    from stages.stage07_publish.run import DONE, load_log
+    from stages.stage07_publish.run import load_log
     from stages.stage07_publish.schedule import settings as publish_settings
     from topics.fashion.publish.draft import to_draft
 
@@ -133,7 +141,7 @@ def main(argv: list[str] | None = None) -> int:
         posted = []
         for k in range(max(1, days)):
             for f in sorted((config.out_root / (date.fromisoformat(date_iso) - timedelta(days=k)).isoformat() / "publish").glob("*.json")):
-                posted += [e for e in load_log(f).get("posts", {}).values() if e.get("status") in DONE]
+                posted += used_posts([load_log(f)])
         picks = order_picks(json.loads((sel / "picks.json").read_text(encoding="utf-8")))
         picks, dropped = drop_recent(picks, posted)
         want = [c["id"] for c in picks[:len(accounts) + SPARE]]
