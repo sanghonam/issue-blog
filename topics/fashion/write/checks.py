@@ -237,6 +237,9 @@ def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, A
     heads = [x.get("heading") for x in secs if x.get("heading")] + ([d["info_heading"]] if d.get("info_heading") and info_lines(mat) else [])
     if len(heads) > 3:
         W.append(f"소제목 {len(heads)}개 (1~3개)")
+    head = "".join((d.get("intro_lines") or [])[:2]).replace(" ", "")
+    if d.get("intro_lines") and mat.get("person") and mat["person"].replace(" ", "") not in head:
+        E.append(f"도입 첫 두 줄에 '{mat['person']}' 이름이 없음 (누가·어디서를 먼저)")
     if not d.get("intro_lines"):
         W.append("도입(대표 사진 앞 2~3줄) 없음")
     tail = after_last_photo(blocks)

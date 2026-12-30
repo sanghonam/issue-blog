@@ -16,7 +16,7 @@ SCENE = dict(INFO, id="f04", type="장면형", person="전소연", item="드레�
 
 def out(**kw):
     d = {"title_candidates": [],
-         "intro_lines": ["겨울 바다 여행 사진에서", "패딩 색이 먼저 눈에 들어왔어요", "생각보다 밝은 실버라서"],
+         "intro_lines": ["차정원 겨울 바다 여행 사진에서", "패딩 색이 먼저 눈에 들어왔어요", "생각보다 밝은 실버라서"],
          "scene_lines": ["차정원이 부산 바닷가 여행에서", "실버 패딩을 입은 사진을 올렸는데", "제법 화사한 겨울 여행룩", "",
                          "바다 앞이라 광택이", "더 환하게 살아난 실버 패딩"],
          "sections": [{"heading": "", "blocks": [{"photo_nos": [2], "lines": [
@@ -73,6 +73,8 @@ def test_body_check_catches_rules():
     assert any("문단 끝 ~요" in x for x in K.body_check(yo, K.assemble(yo, INFO), INFO)["errors"])
     assert K.ending_kind("미우미우 제품이라고 합니다") == "습니다" and K.ending_kind("포인트는 목걸이 하나") == "명사·기타"
     assert K.ending_kind("더 또렷하더라고요 😊") == "요:더라고요"
+    noname = out(intro_lines=["노란 체크가 먼저", "눈에 들어오더라고요"])
+    assert any("이름이 없음" in x for x in K.body_check(noname, K.assemble(noname, INFO), INFO)["errors"])
     many = out(sections=[{"heading": "", "blocks": [{"photo_nos": [2], "lines": ["비니를 맞췄어요", "팬츠를 입었어요", "", "광택이 살아났어요", "색이 예뻐요", "", "잘 어울려요", "분위기가 좋아요", "", "따뜻해 보여요", "가볍게 입었어요"]}]}])
     assert any("~요로 끝나는 줄" in x for x in K.body_check(many, K.assemble(many, INFO), INFO)["errors"])
     assert "대표 사진(1번)을 본문에 다시 씀" in e
