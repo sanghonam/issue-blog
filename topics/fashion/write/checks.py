@@ -13,7 +13,24 @@ YESNO = re.compile(r"(할까|일까|될까|과연|사실일까)\?")
 PUSH = re.compile(r"지금 당장|품절 전에|무조건 사|서두르")
 PRICE_WORD = re.compile(r"얼마|만원|만 원|가격|\d원")
 EMOJI = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF\u2B50\u2764]")
-FORMAL = re.compile(r"(습니다|습니까|됩니다|입니다)\s*$")
+FORMAL = re.compile(r"(니다|니까)\s*$")
+POLITE_ENDS = ("더라고요", "는데요", "거든요", "네요", "어요", "아요", "에요", "예요", "해요", "세요", "여요", "죠", "요")
+
+
+def ending_kind(line: str) -> str:
+    """문단 끝 줄의 말투: 요:<끝> / 습니다 / 명사·기타 (BODY_RULES §4)."""
+    s = re.sub(r"[\s\"'”’)\]…\.!?~ㅋㅎㅠㅜ^♡♥]+$", "", EMOJI.sub("", line)).rstrip()
+    if FORMAL.search(s):
+        return "습니다"
+    for e in POLITE_ENDS:
+        if s.endswith(e):
+            return "요:" + e
+    return "명사·기타"
+
+
+def ending_mix(blocks: list[dict[str, Any]]) -> list[str]:
+    """문단마다 끝 줄의 말투 (정보 줄 빼고)."""
+    return [ending_kind(p[-1]) for b in blocks if b["kind"] == "text" for p in paragraphs(b["lines"])]
 
 
 def first_choice(mat: dict[str, Any]) -> str:
@@ -215,8 +232,8 @@ def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, A
             elif n in nos and nos[n]["use"] != "스타 사진":
                 E.append(f"착장 블록에 스타 사진이 아닌 {n}번")
         bl = [ln for ln in blk.get("lines") or [] if ln.strip()]
-        if ns and not 2 <= len(bl) <= 6:
-            (E if len(bl) > 7 or not bl else W).append(f"사진 {ns} 밑 글 {len(bl)}줄 (2~6줄)")
+        if ns and not 3 <= len(bl) <= 7:
+            (E if len(bl) > 8 or not bl else W).append(f"사진 {ns} 밑 글 {len(bl)}줄 (4~6줄)")
     heads = [x.get("heading") for x in secs if x.get("heading")] + ([d["info_heading"]] if d.get("info_heading") and info_lines(mat) else [])
     if len(heads) > 3:
         W.append(f"소제목 {len(heads)}개 (1~3개)")
@@ -235,8 +252,6 @@ def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, A
     lines = body_lines(blocks, with_info=False)
     text = "\n".join(lines)
     for ln in lines:
-        if FORMAL.search(ln):
-            E.append(f"~습니다 말투: '{ln}'")
         if len(ln) > 26:
             E.append(f"긴 줄 {len(ln)}자 (15~23자로 끊기): '{ln}'")
         elif len(ln) > 23:
@@ -267,16 +282,32 @@ def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, A
                 W.append(f"문단 5줄: '{para[0]}…'")
     if mat["type"] == "장면형":
         E += [f"장면형 태그에 브랜드 '{t}'" for t in tags if any(w.replace(" ", "") in t for w in banned_words(mat))]
+    ends = ending_mix(blocks)
+    if len(ends) >= 6:
+        yo = sum(e.startswith("요") for e in ends) / len(ends)
+        formal = sum(e == "습니다" for e in ends) / len(ends)
+        if yo > 0.75:
+            E.append(f"문단 끝 ~요 {round(yo * 100)}% (절반 정도로. 4분의 1은 명사로 끝내고, 사실은 가끔 ~습니다)")
+        if formal > 0.2:
+            E.append(f"문단 끝 ~습니다 {round(formal * 100)}% (사실 전할 때만, 15%까지)")
+        run = [ends[k] for k in range(len(ends) - 2) if ends[k].startswith("요") and ends[k] == ends[k + 1] == ends[k + 2]]
+        if run:
+            W.append(f"같은 끝 '{run[0][2:]}' 세 문단 잇달아")
+    elif any(e == "습니다" for e in ends) and all(e == "습니다" for e in ends):
+        E.append("문단 끝이 모두 ~습니다")
     em = len(EMOJI.findall(text))
     if em > 2:
         W.append(f"이모지 {em}개 (1~2개)")
-    for key, lim in (("bolds", 4), ("highlights", 2)):
+    for key, lim in (("bolds", 3), ("highlights", 1)):
         miss = [x for x in d.get(key) or [] if x not in text]
         if miss:
             W.append(f"{key} 본문에 없음: {miss}")
         if len(d.get(key) or []) > lim:
             W.append(f"{key} {len(d[key])}개 (최대 {lim})")
-    for bad in ("공감", "댓글", "구독", "이웃 추가", "여러분은", "있으신가요"):
+    for bad in ("공감", "댓글", "구독", "이웃 추가", "이웃추가"):
         if bad in text:
             E.append(f"쓰면 안 되는 말 '{bad}'")
+    asks = [ln for b in blocks if b["kind"] == "text" for ln in b["lines"] if ln.rstrip().endswith("?")]
+    if len(asks) > 2:
+        W.append(f"물음 {len(asks)}번 (말 걸기는 1~2번)")
     return {"errors": E, "warnings": W, "chars": [n]}

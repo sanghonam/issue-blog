@@ -16,14 +16,15 @@ SCENE = dict(INFO, id="f04", type="장면형", person="전소연", item="드레�
 
 def out(**kw):
     d = {"title_candidates": [],
-         "intro_lines": ["겨울 바다 여행 사진에서", "패딩 색이 먼저 눈에 들어왔어요", "생각보다 밝은 실버였거든요"],
-         "scene_lines": ["차정원이 부산 바닷가 여행에서", "실버 패딩을 입은 사진을 올렸어요", "",
-                         "바다 앞이라 광택이", "더 환하게 살아났더라고요"],
+         "intro_lines": ["겨울 바다 여행 사진에서", "패딩 색이 먼저 눈에 들어왔어요", "생각보다 밝은 실버라서 더 그랬고요"],
+         "scene_lines": ["차정원이 부산 바닷가 여행에서", "실버 패딩을 입은 사진을 올렸는데요", "",
+                         "바다 앞이라 광택이", "더 환하게 살아난 실버 패딩"],
          "sections": [{"heading": "", "blocks": [{"photo_nos": [2], "lines": [
-             "블랙 비니랑 같이 맞춰서", "얼굴 쪽이 또렷해 보여요 😊", "", "아래로는 짙은 팬츠를 입어", "패딩 색이 더 돋보이네요"]}]}],
+             "블랙 비니랑 같이 맞춰서", "얼굴 쪽이 또렷해 보여요 😊", "", "아래로는 짙은 팬츠를 입어",
+             "패딩 색이 더 돋보이는 조합", "모래사장 배경과도 잘 어울렸습니다"]}]}],
          "info_after_section": 1, "info_heading": "차정원 패딩 정보", "product_photo_no": 3,
-         "product_lines": ["가볍게 입기 좋은 두께라", "여행 갈 때 챙기기 좋아요"],
-         "outro_lines": ["겨울 바다 여행 코디로", "참고하기 좋은 조합이에요", "패딩 하나로 분위기가 나요"],
+         "product_lines": ["가볍게 입기 좋은 두께라", "여행 갈 때 챙기기 좋겠더라고요"],
+         "outro_lines": ["겨울 바다 여행 코디로", "참고하기 좋은 조합이에요", "패딩 하나로 분위기가 나는 룩"],
          "bolds": ["실버 패딩"], "highlights": [],
          "tags": ["차정원", "패딩", "부산", "휠라", "차정원패딩", "실버패딩", "겨울코디"]}
     d.update(kw)
@@ -62,10 +63,16 @@ def test_body_check_catches_rules():
     assert "사진 없는 글 블록 (사진마다 글을 붙인다)" in K.body_check(nophoto, K.assemble(nophoto, INFO), INFO)["errors"]
     tail = out(outro_lines=[f"마무리 {k}번째 줄을 길게 써요" for k in range(30)])
     assert any("마지막 사진 뒤" in x for x in K.body_check(tail, K.assemble(tail, INFO), INFO)["errors"])
-    bad = out(sections=[{"heading": "", "blocks": [{"photo_nos": [3, 1], "lines": ["예쁘게 입었습니다", "둘째 줄", "셋째 줄"]}]}],
+    bad = out(sections=[{"heading": "", "blocks": [{"photo_nos": [3, 1], "lines": ["예쁘게 입었어요", "둘째 줄", "셋째 줄"]}]}],
               product_photo_no=2)
     e = K.body_check(bad, K.assemble(bad, INFO), INFO)["errors"]
-    assert any("~습니다" in x for x in e) and any("스타 사진이 아닌 3번" in x for x in e) and any("상품 사진 아님" in x for x in e)
+    assert any("스타 사진이 아닌 3번" in x for x in e) and any("상품 사진 아님" in x for x in e)
+    # 문단 끝 말투: 다 ~요면 되돌림, 사실 ~습니다는 조금 괜찮음
+    yo = out(scene_lines=["차정원이 바닷가에서 입었어요", "", "광택이 살아났어요"], outro_lines=["좋은 조합이에요"],
+             sections=[{"heading": "", "blocks": [{"photo_nos": [2], "lines": ["비니를 맞췄어요", "", "팬츠를 입었어요", "", "잘 어울려요"]}]}])
+    assert any("문단 끝 ~요" in x for x in K.body_check(yo, K.assemble(yo, INFO), INFO)["errors"])
+    assert K.ending_kind("미우미우 제품이라고 합니다") == "습니다" and K.ending_kind("포인트는 목걸이 하나") == "명사·기타"
+    assert K.ending_kind("더 또렷하더라고요 😊") == "요:더라고요"
     assert "대표 사진(1번)을 본문에 다시 씀" in e
     sc = out(info_heading="", product_photo_no=0, product_lines=[], intro_lines=["OUDE WAAG 드레스", "30만원대예요"], tags=["전소연", "OUDEWAAG"])
     e = K.body_check(sc, K.assemble(sc, SCENE), SCENE)["errors"]
@@ -75,7 +82,7 @@ def test_body_check_catches_rules():
 def test_prompt_has_all_rule_docs():
     s = P.build_system_prompt()
     assert "<공통 규칙>" in s and "<제목 규칙>" in s and "<본문 규칙>" in s and "반응이 좋았던" in s
-    assert P.target_length(2) == (220, 380) and P.target_length(8) == (580, 920)
+    assert P.target_length(2) == (250, 420) and P.target_length(8) == (700, 1080)
 
 
 def test_write_one_retries_on_error():
@@ -84,7 +91,7 @@ def test_write_one_retries_on_error():
 
     def llm(**kw):
         calls.append(kw["user"])
-        last = "예쁘게 입었습니다" if len(calls) == 1 else "예쁘게 입었어요"
+        last = "공감 눌러 주세요" if len(calls) == 1 else "예쁘게 입은 하루"
         return SimpleNamespace(ok=True, cost_usd=0.01, data=out(title_candidates=[title], outro_lines=out()["outro_lines"] + [last]))
     w = W.write_one(INFO, llm, "fake", log=lambda m: None, qa_model=None)
     assert len(calls) == 2 and "고쳐서" in calls[1] and "<지난 답>" in calls[1] and w["check"]["errors"] == [] and w["title"] == title["text"]
