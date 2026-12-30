@@ -99,3 +99,22 @@ def test_same_draft_by_title_not_number():
     assert run.same_draft({"title": "김민경 근황"}, {"title": "김민경 근황"})
     assert not run.same_draft({"title": "전현무 사과"}, {"title": "이민정 도쿄여행"})  # 같은 i02라도 다른 글
     assert not run.same_draft({"title": None}, {"title": None})
+
+
+def test_ensure_square_main_crops_only_non_square(tmp_path):
+    from PIL import Image
+
+    from stages.stage07_publish.run import ensure_square_main
+
+    tall = tmp_path / "tall.jpg"
+    Image.new("RGB", (768, 883), "white").save(tall)
+    square = tmp_path / "sq.jpg"
+    Image.new("RGB", (886, 886), "white").save(square)
+    acts = [{"op": "title", "text": "t"}, {"op": "image", "file": str(tall)}, {"op": "image", "file": str(square)}]
+    fixed = ensure_square_main(acts, tmp_path / "out", "test1_i01")
+    assert fixed and fixed["size"] == [768, 883]
+    with Image.open(acts[1]["file"]) as im:
+        assert im.size == (768, 768)
+    assert acts[2]["file"] == str(square)  # 대표(첫 사진)만 바꾼다
+    acts2 = [{"op": "image", "file": str(square)}]
+    assert ensure_square_main(acts2, tmp_path / "out", "x") is None and acts2[0]["file"] == str(square)

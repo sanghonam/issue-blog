@@ -162,6 +162,35 @@ def build_actions(draft: dict[str, Any]) -> list[dict[str, Any]]:
     return acts
 
 
+SQUARE_TOLERANCE = 0.02  # 가로세로 차이 2% 이내면 1:1로 본다
+
+
+def ensure_square_main(actions: list[dict[str, Any]], work_dir: Path, stem: str) -> dict[str, Any] | None:
+    """첫 사진(대표)이 1:1이 아니면 1:1로 잘라 바꾼다 (2026-12-30, 홈판 분석 제안 11).
+
+    홈판은 썸네일을 1:1로 자르므로 대표가 정사각형이 아니면 네이버가 임의로 자른다. Stage 6의 1:1 자르기
+    결과가 없을 때(옛 사진 파일·자르기 실패) 원본이 그대로 나가던 빈틈을 막는다. 가로는 가운데, 세로는 위쪽
+    1/4 지점 기준(얼굴이 보통 위에 있음)으로 자른다. 바꿨으면 {from, to, size}를, 이미 1:1이거나 사진이 없으면 None."""
+    from PIL import Image
+
+    img = next((a for a in actions if a.get("op") == "image"), None)
+    if not img or not Path(img["file"]).is_file():
+        return None
+    with Image.open(img["file"]) as im:
+        w, h = im.size
+        if abs(w - h) <= SQUARE_TOLERANCE * max(w, h):
+            return None
+        side = min(w, h)
+        left = (w - side) // 2
+        top = (h - side) // 4
+        work_dir.mkdir(parents=True, exist_ok=True)
+        out = work_dir / f"{stem}_main_square.jpg"
+        im.convert("RGB").crop((left, top, left + side, top + side)).save(out, "JPEG", quality=92)
+    before = img["file"]
+    img["file"] = str(out).replace("\\", "/")
+    return {"from": before, "to": img["file"], "size": [w, h]}
+
+
 def find_draft(drafts_dir: Path, issue_id: str) -> Path | None:
     hits = sorted(drafts_dir.glob(f"*_{issue_id}.json"))
     return hits[0] if hits else None
@@ -303,6 +332,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.dry_run:
             print(json.dumps(actions, ensure_ascii=False, indent=1))
             return 0
+
+        fixed = ensure_square_main(actions, pub_dir / "square", f"{acc_name}_{issue_id}")
+        if fixed:
+            print(f"[stage07] 대표 사진이 1:1이 아니라({fixed['size'][0]}x{fixed['size'][1]}) 잘라서 씀: {fixed['to']}")
 
         acc = accounts.get(acc_name)
         if not acc:
