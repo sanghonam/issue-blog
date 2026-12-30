@@ -138,3 +138,15 @@
   - [x] 전체 430 passed, 1 skipped / `tests/refactor` 68 passed (C7 작성 프롬프트 같음)
   - [x] 패션 주제로 Stage 5 → 종료 코드 2
 - **커밋**: `refactor: 작성 프롬프트·규칙 문서를 topics/entertain/write로`
+
+### Step 11. (반복 6) 검사 기준값·검수 프롬프트 옮기기 — C9
+- **목표**: Stage 5의 연예 검사 기준값과 글 다듬기·검수 프롬프트를 주제 몫으로.
+- **파일**: `topics/entertain/write/check_rules.py`(새), `topics/entertain/write/review_prompts.py`(새), `stages/stage05_render/{checks,fix,qa,distance}.py`(다시 내보내기만)
+- **구현 내용**:
+  - `LEN_OK`·`LEN_WARN_MIN`·`LEN_SHORT_OK`·`TITLE_LEN`·`BROADCAST_EVENTS`·`HEAVY_EVENTS`·`TYPE_TABLE`·`TYPE_BONUS`·`WORK_ALIASES` → `check_rules.py`. 검사 함수는 공통이라 남김. 이름이 checks 모듈에 묶이므로 `monkeypatch(ck.LEN_OK)`도 그대로 들음
+  - `FIX_SYSTEM`·`TITLE_SYSTEM`(fix.py), `SYSTEM`(qa.py, 새 이름 `QA_SYSTEM`), `REWRITE_SYSTEM`(distance.py) → `review_prompts.py`. 응답 모양·흐름은 남김
+- **검증**: `python -m pytest -q`. 옮긴 프롬프트 4개에 각각 한 글자를 넣어 보면 비교 테스트가 실패하는지 확인(확인 뒤 되돌림)
+- **완료 조건**:
+  - [x] 전체 430 passed, 1 skipped / `tests/refactor` 68 passed (C9 검수 프롬프트·검사 결과 같음)
+  - [x] 프롬프트 4개 모두 한 글자 바꾸면 실패 → 비교 테스트가 실제로 지킴
+- **커밋**: `refactor: 검사 기준값·검수 프롬프트를 topics/entertain/write로`

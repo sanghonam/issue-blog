@@ -26,13 +26,7 @@ BODY_ROUNDS = 2
 TITLE_ROUNDS = 2
 SOFT_FIX = {"B-3", "B-6c", "B-6b", "B-7b", "B-7c", "B-9b", "B-9c", "B-18"}   # 1회차에만 고치는 경고 (가독성은 항상 챙긴다, 2026-12-29)
 
-FIX_SYSTEM = """너는 연예 블로그 글을 다듬는 편집자다. 검수에서 걸린 문단을 사유에 맞게 고친다.
-- 사유에 적힌 문제만 고친다. 나머지 내용·순서·말투(~습니다, 가끔 ~네요)는 유지한다
-- 큰따옴표 발언은 원문 발췌에 있는 문장 그대로만 쓴다. 원문에 없는 발언은 따옴표 없는 서술로 바꾼다
-- 원문 발췌에 없는 사실은 지운다. 인물의 속마음을 짐작하거나 판단하는 문장은 글쓴이의 가벼운 반응("뭉클하네요")으로 바꾸거나 지운다
-- 대명사(그, 그녀) 대신 이름을 쓰고, 줄 끝에 마침표를 찍지 않는다
-- 읽기 쉽게: 한 문장 2~3줄, 한 줄 12~20자, ~고/~며로 세 번 이상 잇지 않기, 같은 끝맺음 연달아 쓰지 않기
-- block 번호는 받은 그대로 돌려준다"""
+from topics.entertain.write.review_prompts import FIX_SYSTEM  # noqa: E402,F401  주제 몫 (DESIGN §9.3)
 FIX_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {"paragraphs": {"type": "array", "items": {
@@ -43,10 +37,7 @@ FIX_SCHEMA: dict[str, Any] = {
     "additionalProperties": False,
 }
 
-TITLE_SYSTEM = """너는 연예 블로그 제목 작가다. 아래 후보들이 검사에서 모두 떨어졌다. 탈락 사유를 피해서 새 후보 4개를 쓴다.
-- 공백 포함 25~40자, 주인공 이름과 프로그램·작품 이름을 넣는다(줄임말 지어내지 않기)
-- 특수문자 [ ] | / … 이모지 !! ?? 금지, 말줄임은 .. 만, ?는 끝에 한 번만, ~할까?로 끝내지 않기
-- T2(…이유?)면 hidden_answer에 본문에 있는 답을 적는다. 원문에 없는 숫자·사실을 넣지 않는다"""
+from topics.entertain.write.review_prompts import TITLE_SYSTEM  # noqa: E402,F401  주제 몫 (DESIGN §9.3)
 TITLE_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {"title_candidates": WRITER_SCHEMA["properties"]["title_candidates"]},
