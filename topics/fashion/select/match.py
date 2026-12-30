@@ -199,13 +199,20 @@ def group_titles(labels: list[dict[str, Any]], posts: list[dict[str, Any]]) -> l
     return sorted(out, key=lambda d: (-len(d["blogs"]), -len(d["posts"])))
 
 
-def pick_candidates(groups: list[dict[str, Any]], n: int, per_person: int = 2) -> list[dict[str, Any]]:
-    """F2로 넘길 후보: 블로그 수 많은 순, 같은 인물은 per_person개까지. 제목 단서로 정보형/장면형 '예상'만 붙인다."""
+def pick_candidates(groups: list[dict[str, Any]], n: int, per_person: int = 2, skip: Any = None,
+                    skipped: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """F2로 넘길 후보: 블로그 수 많은 순, 같은 인물은 per_person개까지. 제목 단서로 정보형/장면형 '예상'만 붙인다.
+    skip(묶음) → 뺄 이유(없으면 None). 뺀 묶음은 n에 세지 않는다 (2026-12-31: 발행한 인물·탈락한 장면을 먼저 뺌)."""
     out: list[dict[str, Any]] = []
     per: Counter = Counter()
     for d in groups:
         if len(out) >= n:
             break
+        why = skip(d) if skip else None
+        if why:
+            if skipped is not None:
+                skipped.append({"person": d["person"], "item": d["item"], "blogs": len(d["blogs"]), "why": why})
+            continue
         if per[d["person_key"]] >= per_person:
             continue
         per[d["person_key"]] += 1

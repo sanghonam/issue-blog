@@ -91,6 +91,13 @@ def test_one_round(tmp_path):
     # 같은 글은 한 번만 읽는다
     reads = [u for u in http.urls if "/api/" not in u]
     assert len(reads) == len(set(reads))
+    # 두 번째 회차: 읽은 글이 같으니 맞춰 보기 판정을 다시 쓴다 (LLM 2번 줄어듦)
+    r2 = R.Runner("2026-12-30", tmp_path / "out2", tmp_path / "cache", blogs, {"llm_workers": 2},
+                  http=FakeHttp(), llm=fake_llm, browser=Browser(tmp_path / "out2", "t", runner=fake_ego, log=lambda m: None),
+                  now=NOW, log=lambda m: None)
+    rep2 = r2.run()
+    assert rep2["llm_calls"] == 1 + 0 + 1 and r2.reused == 2
+    assert json.loads((tmp_path / "out2" / "picks.json").read_text(encoding="utf-8"))["정보형"][0]["brand"] == "미우미우"
 
 
 def test_shop_missing_uses_blog_price(tmp_path):
@@ -202,3 +209,18 @@ def test_shop_price_status():
     assert b["status"] == "품절" and b["status_text"] == "12월 30일 기준 품절" and b["won"] == 259000 and "블로그 글 기준" in b["text"]
     c = R.shop_price({"found": False, "same": False}, m1, t)
     assert c["status"] == "검색 안 됨" and c["text"] == "259,000원 (12월 28일 블로그 글 기준)"
+
+
+def test_skip_before_picking(tmp_path):
+    from datetime import date as D
+    from topics.fashion.select import match as MM, skip as SK
+    g = lambda person, kind, posts: {"person": person, "person_key": person.split()[-1], "item": kind, "kind": kind, "info_hint": False,
+                                     "blogs": ["a", "b"], "posts": [{"blog_id": "a", "log_no": n} for n in posts]}
+    groups = [g("트와이스 나연", "드레스", [1]), g("탑", "신발", [2, 3]), g("공효진", "재킷", [4]), g("송지효", "드레스", [5])]
+    path, today = tmp_path / "rejected.json", D(2026, 12, 31)
+    SK.remember(path, today, [(groups[1], "글감 바꿈 (글에 넣을 사진 4장 미만)"), (g("공효진", "재킷", [9]), "장면 날짜 오래됨")])
+    rej, skipped = SK.load(path, today), []
+    out = MM.pick_candidates(groups, 2, skip=lambda d: SK.why_skip(d, {"나연"}, rej), skipped=skipped)
+    # 나연: 발행함 / 탑: 탈락했고 새 글 없음 / 공효진: 탈락했지만 새 글(4)이 생겨 다시 봄
+    assert [c["person"] for c in out] == ["공효진", "송지효"] and [x["why"].split(":")[0] for x in skipped] == ["최근에 발행한 인물", "지난 회차 탈락"]
+    assert SK.load(path, D(2027, 1, 3)) == {}      # 3일 지나면 잊는다

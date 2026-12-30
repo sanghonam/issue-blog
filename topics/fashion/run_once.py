@@ -62,10 +62,16 @@ def used_posts(logs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [e for lg in logs for e in (lg.get("posts") or {}).values() if e.get("status") in USED]
 
 
-def drop_recent(cands: list[dict[str, Any]], posted: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str]]:
-    """최근에 쓴 인물(발행 기록의 첫 태그·label 앞부분)과 같은 인물의 글감은 뺀다."""
+def posted_persons(posted: list[dict[str, Any]]) -> set[str]:
+    """발행 기록에서 인물 이름(첫 태그·label 앞부분)."""
     seen = {_norm((e.get("tags") or [""])[0]) for e in posted} | {_norm((e.get("label") or "").split(" ")[0]) for e in posted}
     seen.discard("")
+    return seen
+
+
+def drop_recent(cands: list[dict[str, Any]], posted: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str]]:
+    """최근에 쓴 인물(발행 기록의 첫 태그·label 앞부분)과 같은 인물의 글감은 뺀다."""
+    seen = posted_persons(posted)
     keep, dropped = [], []
     for c in cands:
         names = {_norm(c["person"])} | {_norm(t) for t in re.split(r"[\s,·]+", str(c["person"])) if len(t) >= 2}  # '트와이스 나연' = '나연'
@@ -133,17 +139,20 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         sel = Path(a.select_dir) if a.select_dir else work / "select"
-        if not a.select_dir and step("select", ["topics/fashion/select/run.py", "--date", date_iso, "--out", str(sel)], log):
-            return finish(2)
-        if a.until == "select":
-            return finish(0)
-        # 최근에 쓴 인물 빼고 계정 수 + 여유분
+        # 최근에 발행한 인물: 후보를 뽑기 전에 먼저 뺀다 (2026-12-31: 전에는 사실 확인을 다 한 뒤에 뺐다)
         days = int(pub.get("dedup_days") or 1)
         from datetime import date, timedelta
         posted = []
         for k in range(max(1, days)):
             for f in sorted((config.out_root / (date.fromisoformat(date_iso) - timedelta(days=k)).isoformat() / "publish").glob("*.json")):
                 posted += used_posts([load_log(f)])
+        persons = sorted(posted_persons(posted))
+        if not a.select_dir and step("select", ["topics/fashion/select/run.py", "--date", date_iso, "--out", str(sel),
+                                                "--skip-persons", ",".join(persons)], log):
+            return finish(2)
+        if a.until == "select":
+            return finish(0)
+        # 계정 수 + 여유분 (발행한 인물은 여기서 한 번 더 거른다)
         picks = order_picks(json.loads((sel / "picks.json").read_text(encoding="utf-8")))
         picks, dropped = drop_recent(picks, posted)
         want = [c["id"] for c in picks[:len(accounts) + SPARE]]
@@ -157,6 +166,13 @@ def main(argv: list[str] | None = None) -> int:
         ph = {r["id"]: r for r in json.loads((work / "photos" / "photos.json").read_text(encoding="utf-8"))["items"]}
         # 글은 계정 수 + WRITE_SPARE편 쓴다: 사실 검수에서 한 편 빠져도 계정이 비지 않게 (같이 쓰니 시간은 그대로)
         ok = [i for i in want if (ph.get(i) or {}).get("decision") == "사용"][:len(accounts) + WRITE_SPARE]
+        # 사진에서 떨어진 장면은 새 글이 올라올 때까지 후보에서 뺀다 (같은 장면을 회차마다 다시 모으지 않게)
+        from common.topic import cache_root
+        from topics.fashion.select import skip as SK
+        by_id = {c["id"]: c for c in json.loads((sel / "candidates.json").read_text(encoding="utf-8"))}
+        SK.remember(cache_root(TOPIC) / "select" / "rejected.json", date.fromisoformat(date_iso),
+                    [(by_id[i], (ph.get(i) or {}).get("decision") or "사진 없음") for i in want
+                     if i in by_id and (ph.get(i) or {}).get("decision") != "사용"])
         run["photos_ok"] = ok
         print(f"[fashion] 사진 통과: {ok}")
         if a.until == "photos" or not ok:
