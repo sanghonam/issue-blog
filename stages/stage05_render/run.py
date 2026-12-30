@@ -29,6 +29,7 @@ if str(ROOT) not in sys.path:
 from common.config import KST, load_config, resolve_date  # noqa: E402
 from common.jsonl import read_jsonl, write_json  # noqa: E402
 from common.llm import call_claude, find_claude_bin  # noqa: E402
+from common.topic import require_part  # noqa: E402
 from stages.stage05_render.fix import review_post  # noqa: E402
 from stages.stage05_render.material import backfill_news_bodies, build_material, index_by_url  # noqa: E402
 from stages.stage05_render.writer import build_system_prompt, photos_from_extract, render_markdown, write_post  # noqa: E402
@@ -167,6 +168,7 @@ def main(argv: list[str] | None = None, *, call_fn: Callable[..., Any] | None = 
     args = parse_args(argv)
     try:
         config = load_config(args.sources)
+        require_part(config.topic, "write")  # 이 주제의 글쓰기 몫이 없으면 멈춤 (DESIGN §9.5)
         date_iso = resolve_date(args.date).iso_date
     except (FileNotFoundError, ValueError, OSError, yaml.YAMLError) as exc:
         print(f"설정 오류: {exc}", file=sys.stderr)

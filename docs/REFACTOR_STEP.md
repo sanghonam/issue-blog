@@ -125,3 +125,16 @@
 - **완료 조건**:
   - [x] 전체 430 passed, 1 skipped / `tests/refactor` 68 passed (C3 issues.json, C4 감점 규칙 같음)
 - **커밋**: `refactor: 고르는 기준을 topics/entertain/pick.py로`
+
+### Step 10. (반복 5) 작성 프롬프트·제목/본문 규칙 문서 옮기기 — C7
+- **목표**: Stage 5 작성 프롬프트와 그 안에 그대로 들어가는 규칙 문서를 주제 몫으로.
+- **파일**: `topics/entertain/write/{__init__,prompt}.py`(새), `topics/entertain/write/{TITLE_RULES,BODY_RULES}.md`(`docs/`에서 옮김), `docs/{TITLE_RULES,BODY_RULES}.md`(옮긴 곳 안내 한 줄), `stages/stage05_render/{writer,run}.py`, `AGENTS.md`(문서 지도)
+- **구현 내용**:
+  - `BASE_INSTRUCTIONS`·`WRITER_SCHEMA`·`TITLE_TYPES`·`MOODS`·`EMOJI_POOL`·`EMOJI_PLACES`·`TAG_MAX`·`MAX_BODY_PHOTOS`·`HIGHLIGHT_MAX/BOLD_MAX`·`PROMPT_VERSION`·`build_system_prompt`를 그대로 옮기고 writer.py는 다시 내보내기만
+  - `RULE_FILES`만 새 경로로. 프롬프트 글자는 같음(C7 골든이 확인)
+  - Stage 5도 주제에 `write`가 없으면 종료 코드 2
+- **검증**: `python -m pytest -q`, `ISSUE_TOPIC=fashion python stages/stage05_render/run.py --date today`
+- **완료 조건**:
+  - [x] 전체 430 passed, 1 skipped / `tests/refactor` 68 passed (C7 작성 프롬프트 같음)
+  - [x] 패션 주제로 Stage 5 → 종료 코드 2
+- **커밋**: `refactor: 작성 프롬프트·규칙 문서를 topics/entertain/write로`

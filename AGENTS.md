@@ -13,11 +13,12 @@
 | `docs/SETUP.md`            | 다른 PC에서 처음 실행하기 (설치·계정 파일·루틴 다시 등록) |
 | `docs/BIG_PICTURE.md`      | 큰그림: 지금 상태·단계별 실측 시간·남은 문제·다음 순서 |
 | `docs/DESIGN.md`           | 무엇을 왜 이렇게 만드는지 (설계·스키마·점수)         |
-| `docs/TITLE_RULES.md`      | 글 제목 규칙 (후킹 타입·금지 규칙·채점, Stage 5)     |
+| `topics/entertain/write/TITLE_RULES.md` | 연예 글 제목 규칙 (후킹 타입·금지 규칙·채점, Stage 5). 본문 규칙은 같은 폴더 `BODY_RULES.md` |
 | `docs/REVIEW_RULES.md`     | 제목·본문·사진 검수 체크리스트 + 실패 시 흐름        |
 | `docs/WORKFLOW.md`         | 작업 방법 상세 (STEP·커밋·검증·코딩 규칙)            |
 | `stages/stageNN_*/STEP.md` | 그 단계의 **작업 지시서 + 진행표** (STEP별 체크박스) |
-| `sources.yaml`             | 소스 블로그 목록 + `settings`                        |
+| `settings.yaml`            | 공통 설정 (LLM·발행 등)                              |
+| `topics/<주제>/topic.yaml` | 주제별 소스 목록 + 설정 (연예: `topics/entertain/`, 구조는 DESIGN §9) |
 | `.env.example`             | 필요한 환경변수 목록 (실제 키는 `.env`)              |
 
 ## 핵심 작업 규칙 — STEP 단위 구현 + STEP별 커밋
