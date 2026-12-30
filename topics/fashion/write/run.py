@@ -16,6 +16,8 @@ import json
 import random
 import re
 import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 from typing import Any, Callable
@@ -211,6 +213,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--candidates", required=True)
     ap.add_argument("--photos", required=True)
     ap.add_argument("--ids", required=True)
+    ap.add_argument("--parallel", type=int, default=3, help="같이 쓸 글 수")
     ap.add_argument("--out", default=None)
     ap.add_argument("--model", default="claude-opus-5-5")  # settings.yaml writer_model과 같게
     a = ap.parse_args(argv)
@@ -228,20 +231,27 @@ def main(argv: list[str] | None = None) -> int:
                 cands[c["id"]].setdefault("claims", c.get("claims"))
     photos = {r["id"]: r for r in json.loads(Path(a.photos).read_text(encoding="utf-8"))["items"]}
     from topics.fashion.photos.run import fill_read
-    items = []
-    for i in [x.strip() for x in a.ids.split(",") if x.strip()]:
+    ids = [x.strip() for x in a.ids.split(",") if x.strip()]
+
+    def one(i: str) -> tuple[dict[str, Any], dict[str, Any]] | None:
         c = cands[i]
         fill_read(c, Path(a.candidates).parent / "browser_blogsearch_by_url.json")
         mat = build_material(c, photos[i], today, blog_excerpts(c, cache_root("fashion") / "select" / "posts"))
-        print(f"{i} {c['person']} {c['item']} ({mat['type']}): 사진 {len(mat['photos'])}장, 발췌 {len(mat['excerpts'])}개")
+        print(f"{i} {c['person']} {c['item']} ({mat['type']}): 사진 {len(mat['photos'])}장, 발췌 {len(mat['excerpts'])}개", flush=True)
+        t0 = time.time()
         w = write_one(mat, call_claude, a.model, random.Random(i))
         if not w["ok"]:
-            print(f"  실패: {w['error']}")
-            continue
+            print(f"  {i} 실패: {w['error']}", flush=True)
+            return None
         (out / f"{i}.json").write_text(json.dumps({"material": mat, "write": w}, ensure_ascii=False, indent=1), encoding="utf-8")
         (out / f"{i}.md").write_text(to_markdown(mat, w), encoding="utf-8")
-        print(f"  제목: {w['title']}  (본문 {w['check']['chars'][0]}자, 오류 {len(w['check']['errors'])}, ${w['cost_usd']})")
-        items.append((mat, w))
+        print(f"  {i} 제목: {w['title']}  (본문 {w['check']['chars'][0]}자, 오류 {len(w['check']['errors'])}, ${w['cost_usd']},"
+              f" {round(time.time() - t0)}초)", flush=True)
+        return mat, w
+
+    # 글감끼리 서로 상관없어 같이 쓴다 (2026-12-30 사용자 "동시에 처리 가능한 것들을 묶어서 시간 단축하자"). 순서는 ids 그대로
+    with ThreadPoolExecutor(max_workers=max(1, min(a.parallel, len(ids) or 1))) as ex:
+        items = [x for x in ex.map(one, ids) if x]
     (out / "preview.html").write_text(to_html(items), encoding="utf-8")
     print(out / "preview.html")
     return 0

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import hashlib
 from collections import Counter
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable
@@ -258,8 +259,15 @@ def sha256(path: str) -> str:
 # ------------------------------------------------------------------ 검수
 class Reviewer:
     def __init__(self, call_fn: Callable[..., Any], model: str = "claude-haiku-5-5", workers: int = 6,
-                 history: Any = None, log: Callable[[str], None] = print) -> None:
-        self.call, self.model, self.workers, self.history, self.log = call_fn, model, workers, history, log
+                 history: Any = None, log: Callable[[str], None] = print, max_llm: int = 12) -> None:
+        # 글감 여러 개를 같이 검수해도(photos/run.py) LLM을 한꺼번에 max_llm개까지만 부른다
+        gate = threading.BoundedSemaphore(max_llm)
+
+        def gated(*args: Any, **kw: Any) -> Any:
+            with gate:
+                return call_fn(*args, **kw)
+
+        self.call, self.model, self.workers, self.history, self.log = gated, model, workers, history, log
         self.cost = 0.0
         self.calls = 0
 

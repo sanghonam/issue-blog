@@ -18,6 +18,7 @@ import os
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -32,6 +33,9 @@ from common.topic import ENV_NAME  # noqa: E402
 TOPIC = "fashion"
 PY = [sys.executable, "-X", "utf8"]
 SPARE = 2  # 사진·글에서 빠질 때를 위해 계정 수보다 더 볼 글감 수
+WRITE_SPARE = 1  # 계정 수보다 더 쓸 글 수 (2026-12-30 시험: 탑 글이 사실 검수로 빠져 룩찾 몫이 없었음)
+PUBLISH_PARALLEL = 3  # 같이 발행할 계정 수 (2026-12-30 사용자 "동시에 처리 가능한 것들을 묶어서 시간 단축하자")
+PUBLISH_STAGGER_SEC = 20
 
 
 def order_picks(picks: dict[str, list[dict[str, Any]]]) -> list[dict[str, Any]]:
@@ -141,13 +145,15 @@ def main(argv: list[str] | None = None) -> int:
                            "--ids", ",".join(want), "--out", str(work / "photos")], log):
             return finish(2)
         ph = {r["id"]: r for r in json.loads((work / "photos" / "photos.json").read_text(encoding="utf-8"))["items"]}
-        ok = [i for i in want if (ph.get(i) or {}).get("decision") == "사용"][:len(accounts)]
+        # 글은 계정 수 + WRITE_SPARE편 쓴다: 사실 검수에서 한 편 빠져도 계정이 비지 않게 (같이 쓰니 시간은 그대로)
+        ok = [i for i in want if (ph.get(i) or {}).get("decision") == "사용"][:len(accounts) + WRITE_SPARE]
         run["photos_ok"] = ok
         print(f"[fashion] 사진 통과: {ok}")
         if a.until == "photos" or not ok:
             return finish(0)
         if step("write", ["topics/fashion/write/run.py", "--date", date_iso, "--candidates", str(sel / "candidates.json"),
-                          "--photos", str(work / "photos" / "photos.json"), "--ids", ",".join(ok), "--out", str(work / "write")], log):
+                          "--photos", str(work / "photos" / "photos.json"), "--ids", ",".join(ok), "--out", str(work / "write"),
+                          "--parallel", str(len(ok))], log):
             return finish(2)
         if a.until == "write":
             return finish(0)
@@ -185,9 +191,17 @@ def main(argv: list[str] | None = None) -> int:
                 pairs.append((acc["name"], i))
                 break
         run["pairs"] = pairs
-        for acc_name, i in pairs:
-            step(f"publish {acc_name} {i}", ["stages/stage07_publish/run.py", "--date", date_iso, "--only", i, "--account", acc_name,
-                                             "--mode", mode, "--drafts-dir", str(drafts)], log)
+        def publish(k_pair: tuple[int, tuple[str, str]]) -> int:
+            k, (acc_name, i) = k_pair
+            time.sleep(k * PUBLISH_STAGGER_SEC)  # 브라우저 프로필을 한꺼번에 띄우지 않게 조금씩 늦춰 시작
+            return step(f"publish {acc_name} {i}", ["stages/stage07_publish/run.py", "--date", date_iso, "--only", i,
+                                                      "--account", acc_name, "--mode", mode, "--drafts-dir", str(drafts)], log)
+
+        # 계정마다 브라우저 프로필과 발행 기록 파일이 따로라 같이 돌린다 (PUBLISH_PARALLEL=1이면 차례로)
+        t_pub = time.time()
+        with ThreadPoolExecutor(max_workers=max(1, min(PUBLISH_PARALLEL, len(pairs) or 1))) as ex:
+            list(ex.map(publish, enumerate(pairs)))
+        run["publish_seconds"] = round(time.time() - t_pub, 1)
         return finish(0 if all(s["rc"] == 0 for s in log) else 2)
     except Exception as e:  # noqa: BLE001
         run["error"] = repr(e)

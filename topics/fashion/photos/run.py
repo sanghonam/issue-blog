@@ -9,7 +9,9 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable
@@ -63,31 +65,46 @@ def google_photos(c: dict[str, Any], work: Path, script_fn: Callable[[Path], tup
     return out
 
 
+PARALLEL = 5  # 한꺼번에 검수할 글감 수 (2026-12-30 사용자 "동시에 처리 가능한 것들을 묶어서 시간 단축하자")
+
+
 def run(cands: list[dict[str, Any]], ids: list[str], out: Path, date_iso: str, *, get_page: Callable[[str], str | None],
         browser: Browser | None, reviewer: Reviewer, script_fn: Callable[[Path], tuple[int, str]] | None,
-        download_fn: Callable[[str, Path], bool] = C.download, log: Callable[[str], None] = print) -> dict[str, Any]:
+        download_fn: Callable[[str, Path], bool] = C.download, log: Callable[[str], None] = print,
+        parallel: int = PARALLEL) -> dict[str, Any]:
+    """글감마다 [사진 모으기 → 검수]. 모으기는 한 번에 한 글감(네이버·구글 요청 간격, 브라우저 하나),
+    검수(LLM)는 글감 여러 개를 같이 돈다. 앞 글감을 검수하는 동안 다음 글감 사진을 모은다."""
     out.mkdir(parents=True, exist_ok=True)
     by_id = {c["id"]: c for c in cands}
-    results, t_all = [], time.time()
-    for i in ids:
+    t_all = time.time()
+    net = threading.Lock()
+
+    def one(i: str) -> dict[str, Any]:
         c = by_id[i]
-        t0 = time.time()
-        photos = C.collect_blog(c, get_page, out, download_fn)
-        if c.get("type") == "정보형" and browser is not None and (c.get("m1") or {}).get("brand"):
-            q = c.get("shop_query") or M.shop_query(c["m1"]["brand"])
-            url = shop_search_url(q)
-            res = browser.fetch([{"id": c["id"], "url": url}], "photo_shop").get(c["id"]) or {}
-            photos += C.collect_shop(c, dict(res, url=url), out, download_fn)
-        n_collect = len(photos)
-        extra = google_photos(c, out, script_fn, date_iso) if script_fn is not None else []  # 늘 (검수는 한 번에)
-        log(f"  {i}: 블로그·쇼핑 {n_collect}장 + 구글 {len(extra)}장 → 검수")
+        with net:
+            t0 = time.time()
+            photos = C.collect_blog(c, get_page, out, download_fn)
+            if c.get("type") == "정보형" and browser is not None and (c.get("m1") or {}).get("brand"):
+                q = c.get("shop_query") or M.shop_query(c["m1"]["brand"])
+                url = shop_search_url(q)
+                res = browser.fetch([{"id": c["id"], "url": url}], "photo_shop").get(c["id"]) or {}
+                photos += C.collect_shop(c, dict(res, url=url), out, download_fn)
+            n_collect = len(photos)
+            extra = google_photos(c, out, script_fn, date_iso) if script_fn is not None else []  # 늘 (검수는 한 번에)
+            t1 = time.time()
+        log(f"  {i}: 블로그·쇼핑 {n_collect}장 + 구글 {len(extra)}장 → 검수 (모으기 {round(t1 - t0)}초)")
         rv = reviewer.review(c, photos + extra, out)
         rv["google_added"] = len(extra)
         rv["collected"] = {"blog": sum(1 for p in photos if p["origin"] == "blog"),
                            "shop": sum(1 for p in photos if p["origin"] == "shop"), "all": n_collect}
+        rv["sec_collect"], rv["sec_review"] = round(t1 - t0, 1), round(time.time() - t1, 1)
         rv["sec"] = round(time.time() - t0, 1)
-        log(f"  {i} {c['person']} {c['item']}: 모은 {rv['total']}장 → 쓸 {rv['kept']}장 ({rv['decision']}) {rv['rejects']}")
-        results.append(rv)
+        log(f"  {i} {c['person']} {c['item']}: 모은 {rv['total']}장 → 쓸 {rv['kept']}장 ({rv['decision']}) {rv['rejects']}"
+            f" (검수 {rv['sec_review']}초)")
+        return rv
+
+    with ThreadPoolExecutor(max_workers=max(1, parallel)) as ex:
+        results = list(ex.map(one, ids))
     rep = {"date": date_iso, "ran_at": datetime.now(KST).isoformat(timespec="seconds"), "sec": round(time.time() - t_all, 1),
            "llm_calls": reviewer.calls, "cost_usd": round(reviewer.cost, 4), "items": results}
     (out / "photos.json").write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding="utf-8")
