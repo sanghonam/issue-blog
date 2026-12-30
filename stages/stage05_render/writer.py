@@ -374,7 +374,7 @@ def assemble_draft(data: dict[str, Any], material: dict[str, Any], *, date: str,
         "blocks": blocks,
         "highlights": (hl := _highlights(data.get("highlights"), blocks, limit=HIGHLIGHT_MAX)),
         "bolds": [x for x in _highlights(data.get("bolds"), blocks, limit=BOLD_MAX + len(hl))
-                  if x not in hl and not re.search(r"(니다|했다|였다)$", x)][:BOLD_MAX],  # 어미까지 굵게 한 구절은 뺌 (2026-12-30 시험)
+                  if x not in hl and not re.search(r"(니다|[았었였했쳤졌렸켰웠왔겼]다|이다)$", x)][:BOLD_MAX],  # 어미까지 굵게 한 구절은 뺌 (2026-12-30 시험)
         "mood": mood,
         "tags": tags[:TAG_MAX],
         "model": model,

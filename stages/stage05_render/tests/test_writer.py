@@ -199,3 +199,10 @@ def test_recheck_marks_after_fix_falls_back_to_quote():
                                                     "\"말이 안 되는 순간이", "온 것 같다\"며 웃었습니다"]}]}
     wr.recheck_marks(d)
     assert d["bolds"] == ["18년 만"] and d["highlights"] == ["말이 안 되는 순간이"]
+
+
+def test_bold_past_ending_dropped():
+    blocks = [{"type": "paragraph", "lines": ["혼인신고도 마쳤다고 합니다", "6세 연상 남편"]}]
+    out = dict(LLM_OUT, highlights=[], bolds=["혼인신고도 마쳤다", "6세 연상"])
+    d = wr.assemble_draft(out, MATERIAL, date=DATE, model="m")
+    assert "혼인신고도 마쳤다" not in d["bolds"]
