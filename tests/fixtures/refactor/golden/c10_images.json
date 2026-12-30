@@ -1,0 +1,778 @@
+{
+ "crops": {
+  "near": [
+   {
+    "mode": "RGB",
+    "name": "near_sq1.jpg",
+    "sha256": "5e16a7d599ce5b0438c45b7ce8f7e4d535673173c931333ab3e9a5066a76fd1c",
+    "size": [
+     1000,
+     1000
+    ]
+   }
+  ],
+  "small_wide": [
+   {
+    "mode": "RGB",
+    "name": "small_wide_sq1.jpg",
+    "sha256": "b684184f565c96425b5eab8cadc5bc12b9a303b2e5a8a020f87e116cb1e61efb",
+    "size": [
+     300,
+     300
+    ]
+   },
+   {
+    "mode": "RGB",
+    "name": "small_wide_sq2.jpg",
+    "sha256": "00ebf9bba7a58f19a0a753ac9a9b04c97a24fee0dfaa63c3127cacfce7277ffe",
+    "size": [
+     300,
+     300
+    ]
+   },
+   {
+    "mode": "RGB",
+    "name": "small_wide_sq3.jpg",
+    "sha256": "38689bf0c7b0cd825433abe9bc493425d53b05ab3e4ef846e4218d18a93e49da",
+    "size": [
+     300,
+     300
+    ]
+   }
+  ],
+  "tall": [
+   {
+    "mode": "RGB",
+    "name": "tall_sq1.jpg",
+    "sha256": "5f898b1438f699a5a560a9e746c23d2c7ff1852c652eadd3052f19735c37a519",
+    "size": [
+     900,
+     900
+    ]
+   },
+   {
+    "mode": "RGB",
+    "name": "tall_sq2.jpg",
+    "sha256": "70bccf4a7d56104a5a6135cde33b4afebc6ee52ce079d1e6eacd20ef8d384d00",
+    "size": [
+     900,
+     900
+    ]
+   },
+   {
+    "mode": "RGB",
+    "name": "tall_sq3.jpg",
+    "sha256": "194821a210ef061ed7aa2f6f6c5691d112a194c65a0a3c9e691f1427f01b4e73",
+    "size": [
+     900,
+     900
+    ]
+   }
+  ],
+  "wide": [
+   {
+    "mode": "RGB",
+    "name": "wide_sq1.jpg",
+    "sha256": "5f898b1438f699a5a560a9e746c23d2c7ff1852c652eadd3052f19735c37a519",
+    "size": [
+     900,
+     900
+    ]
+   },
+   {
+    "mode": "RGB",
+    "name": "wide_sq2.jpg",
+    "sha256": "30c038603df47b0dbdf6b1f09e65e21d012ea6b0617ba22deaf31b43818092b7",
+    "size": [
+     900,
+     900
+    ]
+   },
+   {
+    "mode": "RGB",
+    "name": "wide_sq3.jpg",
+    "sha256": "fe2107f0b3f521647fbaec53937f70b161001d1a9ca98b60fea067743bb886fe",
+    "size": [
+     900,
+     900
+    ]
+   }
+  ]
+ },
+ "ensure": {
+  "near": {
+   "acts": [
+    {
+     "op": "title",
+     "text": "t"
+    },
+    {
+     "caption": "",
+     "file": "<TMP>/ensure/near_main_square.jpg",
+     "op": "image"
+    }
+   ],
+   "img": {
+    "mode": "RGB",
+    "sha256": "cfb9c8eca56094636d0b8884c74c7b32f69759a772a38fa5280a08f7836b29f4",
+    "size": [
+     1000,
+     1000
+    ]
+   },
+   "result": {
+    "from": "<TMP>/src/near.png",
+    "size": [
+     1000,
+     1030
+    ],
+    "to": "<TMP>/ensure/near_main_square.jpg"
+   }
+  },
+  "none": null,
+  "small_wide": {
+   "acts": [
+    {
+     "op": "title",
+     "text": "t"
+    },
+    {
+     "caption": "",
+     "file": "<TMP>/ensure/small_wide_main_square.jpg",
+     "op": "image"
+    }
+   ],
+   "img": {
+    "mode": "RGB",
+    "sha256": "00ebf9bba7a58f19a0a753ac9a9b04c97a24fee0dfaa63c3127cacfce7277ffe",
+    "size": [
+     300,
+     300
+    ]
+   },
+   "result": {
+    "from": "<TMP>/src/small_wide.png",
+    "size": [
+     500,
+     300
+    ],
+    "to": "<TMP>/ensure/small_wide_main_square.jpg"
+   }
+  },
+  "tall": {
+   "acts": [
+    {
+     "op": "title",
+     "text": "t"
+    },
+    {
+     "caption": "",
+     "file": "<TMP>/ensure/tall_main_square.jpg",
+     "op": "image"
+    }
+   ],
+   "img": {
+    "mode": "RGB",
+    "sha256": "70bccf4a7d56104a5a6135cde33b4afebc6ee52ce079d1e6eacd20ef8d384d00",
+    "size": [
+     900,
+     900
+    ]
+   },
+   "result": {
+    "from": "<TMP>/src/tall.png",
+    "size": [
+     900,
+     1600
+    ],
+    "to": "<TMP>/ensure/tall_main_square.jpg"
+   }
+  },
+  "wide": {
+   "acts": [
+    {
+     "op": "title",
+     "text": "t"
+    },
+    {
+     "caption": "",
+     "file": "<TMP>/ensure/wide_main_square.jpg",
+     "op": "image"
+    }
+   ],
+   "img": {
+    "mode": "RGB",
+    "sha256": "30c038603df47b0dbdf6b1f09e65e21d012ea6b0617ba22deaf31b43818092b7",
+    "size": [
+     900,
+     900
+    ]
+   },
+   "result": {
+    "from": "<TMP>/src/wide.png",
+    "size": [
+     1600,
+     900
+    ],
+    "to": "<TMP>/ensure/wide_main_square.jpg"
+   }
+  }
+ },
+ "fill": [
+  {
+   "need": 2,
+   "posts": [],
+   "skipped": [
+    {
+     "id": "i01",
+     "passed": 0,
+     "reason": "사진 부족: 통과 0장 (최소 2)",
+     "title": "김민, 연예대상 신인상 무언 수상 소감 화제…나혼산 출연료 1천만 원 기부"
+    },
+    {
+     "id": "i02",
+     "passed": 0,
+     "reason": "사진 부족: 통과 0장 (최소 2)",
+     "title": "김연경, MBC 방송연예대상 생애 첫 대상 수상"
+    },
+    {
+     "id": "i03",
+     "passed": 0,
+     "reason": "사진 부족: 통과 0장 (최소 2)",
+     "title": "전현무 MBC 연예대상서 공개 사과…기안84 발언도 전해져"
+    },
+    {
+     "id": "i04",
+     "passed": 0,
+     "reason": "사진 부족: 통과 0장 (최소 2)",
+     "title": "이경실, 두 자녀 대학 미진학 교육관 공개…손보승 중2 연극 일화"
+    },
+    {
+     "id": "i05",
+     "passed": 0,
+     "reason": "사진 부족: 통과 0장 (최소 2)",
+     "title": "최준희, 5년 협업 마치고 새 출발 알려"
+    },
+    {
+     "id": "i06",
+     "passed": 0,
+     "reason": "사진 부족: 통과 0장 (최소 2)",
+     "title": "하정우·차정원 결혼식 사진 공개 뒤 박술녀 SNS 게시 논란"
+    },
+    {
+     "id": "i07",
+     "passed": 0,
+     "reason": "사진 부족: 통과 0장 (최소 2)",
+     "title": "이민정, 도쿄 가족여행 영상 공개…기내 사과·라멘집 일화 화제"
+    }
+   ],
+   "tried_spare": 5
+  },
+  {
+   "need": 2,
+   "posts": [
+    "i01",
+    "i02"
+   ],
+   "skipped": [],
+   "tried_spare": 0
+  },
+  {
+   "need": 2,
+   "posts": [
+    "i02",
+    "i03"
+   ],
+   "skipped": [
+    {
+     "id": "i01",
+     "passed": 1,
+     "reason": "사진 부족: 통과 1장 (최소 2)",
+     "title": "김민, 연예대상 신인상 무언 수상 소감 화제…나혼산 출연료 1천만 원 기부"
+    }
+   ],
+   "tried_spare": 1
+  },
+  {
+   "need": 2,
+   "posts": [
+    "i04",
+    "i05"
+   ],
+   "skipped": [
+    {
+     "id": "i01",
+     "passed": 1,
+     "reason": "사진 부족: 통과 1장 (최소 2)",
+     "title": "김민, 연예대상 신인상 무언 수상 소감 화제…나혼산 출연료 1천만 원 기부"
+    },
+    {
+     "id": "i02",
+     "passed": 1,
+     "reason": "사진 부족: 통과 1장 (최소 2)",
+     "title": "김연경, MBC 방송연예대상 생애 첫 대상 수상"
+    },
+    {
+     "id": "i03",
+     "passed": 0,
+     "reason": "사진 부족: 통과 0장 (최소 2)",
+     "title": "전현무 MBC 연예대상서 공개 사과…기안84 발언도 전해져"
+    }
+   ],
+   "tried_spare": 3
+  }
+ ],
+ "fill_limits": {
+  "need": 2,
+  "posts": [],
+  "skipped": [
+   {
+    "id": "i01",
+    "passed": 0,
+    "reason": "사진 부족: 통과 0장 (최소 3)",
+    "title": "김민, 연예대상 신인상 무언 수상 소감 화제…나혼산 출연료 1천만 원 기부"
+   },
+   {
+    "id": "i02",
+    "passed": 0,
+    "reason": "사진 부족: 통과 0장 (최소 3)",
+    "title": "김연경, MBC 방송연예대상 생애 첫 대상 수상"
+   },
+   {
+    "id": "i03",
+    "passed": 0,
+    "reason": "사진 부족: 통과 0장 (최소 3)",
+    "title": "전현무 MBC 연예대상서 공개 사과…기안84 발언도 전해져"
+   },
+   {
+    "id": "i04",
+    "passed": 0,
+    "reason": "사진 부족: 통과 0장 (최소 3)",
+    "title": "이경실, 두 자녀 대학 미진학 교육관 공개…손보승 중2 연극 일화"
+   }
+  ],
+  "tried_spare": 2
+ },
+ "square_main": [
+  {
+   "calls": [
+    "정사각형 안 3개 중 대표 썸네일로 가장 좋은 것은?"
+   ],
+   "case": [
+    0,
+    {
+     "alternatives": [
+      2,
+      3
+     ],
+     "n": 1,
+     "shown": [
+      4,
+      9
+     ]
+    }
+   ],
+   "result": {
+    "cost_usd": 0.0,
+    "file": "<TMP>/sq0_1/iX_main_1x1.jpg",
+    "file_img": {
+     "mode": "RGB",
+     "sha256": "30c038603df47b0dbdf6b1f09e65e21d012ea6b0617ba22deaf31b43818092b7",
+     "size": [
+      900,
+      900
+     ]
+    },
+    "n": 1,
+    "ok": true,
+    "tried": [
+     {
+      "best": 2,
+      "n": 1,
+      "reason": "가운데"
+     }
+    ]
+   }
+  },
+  {
+   "calls": [
+    "정사각형 안 1개 중 대표 썸네일로 가장 좋은 것은?"
+   ],
+   "case": [
+    0,
+    {
+     "alternatives": [
+      3
+     ],
+     "n": 9
+    }
+   ],
+   "result": {
+    "cost_usd": 0.0,
+    "file": "<TMP>/sq0_9/iX_main_1x1.jpg",
+    "file_img": {
+     "mode": "RGB",
+     "sha256": "5e16a7d599ce5b0438c45b7ce8f7e4d535673173c931333ab3e9a5066a76fd1c",
+     "size": [
+      1000,
+      1000
+     ]
+    },
+    "n": 9,
+    "ok": false,
+    "tried": [
+     {
+      "best": 0,
+      "n": 9,
+      "reason": "자르기 실패"
+     },
+     {
+      "best": 2,
+      "n": 3,
+      "reason": "가운데"
+     }
+    ]
+   }
+  },
+  {
+   "calls": [],
+   "case": [
+    0,
+    {
+     "n": 7
+    }
+   ],
+   "result": {
+    "cost_usd": 0.0,
+    "file": null,
+    "n": null,
+    "ok": false,
+    "tried": []
+   }
+  },
+  {
+   "calls": [
+    "정사각형 안 3개 중 대표 썸네일로 가장 좋은 것은?",
+    "정사각형 안 3개 중 대표 썸네일로 가장 좋은 것은?",
+    "정사각형 안 1개 중 대표 썸네일로 가장 좋은 것은?",
+    "정사각형 안 3개 중 대표 썸네일로 가장 좋은 것은?"
+   ],
+   "case": [
+    1,
+    {
+     "alternatives": [
+      2,
+      3
+     ],
+     "n": 1,
+     "shown": [
+      4,
+      9
+     ]
+    }
+   ],
+   "result": {
+    "cost_usd": 0.0,
+    "file": "<TMP>/sq1_1/iX_main_1x1.jpg",
+    "file_img": {
+     "mode": "RGB",
+     "sha256": "30c038603df47b0dbdf6b1f09e65e21d012ea6b0617ba22deaf31b43818092b7",
+     "size": [
+      900,
+      900
+     ]
+    },
+    "n": 1,
+    "ok": false,
+    "tried": [
+     {
+      "best": null,
+      "n": 1,
+      "reason": "검사 실패(가짜 호출"
+     },
+     {
+      "best": null,
+      "n": 2,
+      "reason": "검사 실패(가짜 호출"
+     },
+     {
+      "best": null,
+      "n": 3,
+      "reason": "검사 실패(가짜 호출"
+     },
+     {
+      "best": null,
+      "n": 4,
+      "reason": "검사 실패(가짜 호출"
+     }
+    ]
+   }
+  },
+  {
+   "calls": [
+    "정사각형 안 1개 중 대표 썸네일로 가장 좋은 것은?"
+   ],
+   "case": [
+    1,
+    {
+     "alternatives": [
+      3
+     ],
+     "n": 9
+    }
+   ],
+   "result": {
+    "cost_usd": 0.0,
+    "file": "<TMP>/sq1_9/iX_main_1x1.jpg",
+    "file_img": {
+     "mode": "RGB",
+     "sha256": "5e16a7d599ce5b0438c45b7ce8f7e4d535673173c931333ab3e9a5066a76fd1c",
+     "size": [
+      1000,
+      1000
+     ]
+    },
+    "n": 9,
+    "ok": false,
+    "tried": [
+     {
+      "best": 0,
+      "n": 9,
+      "reason": "자르기 실패"
+     },
+     {
+      "best": null,
+      "n": 3,
+      "reason": "검사 실패(가짜 호출"
+     }
+    ]
+   }
+  },
+  {
+   "calls": [],
+   "case": [
+    1,
+    {
+     "n": 7
+    }
+   ],
+   "result": {
+    "cost_usd": 0.0,
+    "file": null,
+    "n": null,
+    "ok": false,
+    "tried": []
+   }
+  },
+  {
+   "calls": [
+    "정사각형 안 3개 중 대표 썸네일로 가장 좋은 것은?",
+    "정사각형 안 3개 중 대표 썸네일로 가장 좋은 것은?",
+    "정사각형 안 1개 중 대표 썸네일로 가장 좋은 것은?",
+    "정사각형 안 3개 중 대표 썸네일로 가장 좋은 것은?"
+   ],
+   "case": [
+    2,
+    {
+     "alternatives": [
+      2,
+      3
+     ],
+     "n": 1,
+     "shown": [
+      4,
+      9
+     ]
+    }
+   ],
+   "result": {
+    "cost_usd": 0.0,
+    "file": "<TMP>/sq2_1/iX_main_1x1.jpg",
+    "file_img": {
+     "mode": "RGB",
+     "sha256": "30c038603df47b0dbdf6b1f09e65e21d012ea6b0617ba22deaf31b43818092b7",
+     "size": [
+      900,
+      900
+     ]
+    },
+    "n": 1,
+    "ok": false,
+    "tried": [
+     {
+      "best": 5,
+      "n": 1,
+      "reason": "범위 밖"
+     },
+     {
+      "best": 5,
+      "n": 2,
+      "reason": "범위 밖"
+     },
+     {
+      "best": 5,
+      "n": 3,
+      "reason": "범위 밖"
+     },
+     {
+      "best": 5,
+      "n": 4,
+      "reason": "범위 밖"
+     }
+    ]
+   }
+  },
+  {
+   "calls": [
+    "정사각형 안 1개 중 대표 썸네일로 가장 좋은 것은?"
+   ],
+   "case": [
+    2,
+    {
+     "alternatives": [
+      3
+     ],
+     "n": 9
+    }
+   ],
+   "result": {
+    "cost_usd": 0.0,
+    "file": "<TMP>/sq2_9/iX_main_1x1.jpg",
+    "file_img": {
+     "mode": "RGB",
+     "sha256": "5e16a7d599ce5b0438c45b7ce8f7e4d535673173c931333ab3e9a5066a76fd1c",
+     "size": [
+      1000,
+      1000
+     ]
+    },
+    "n": 9,
+    "ok": false,
+    "tried": [
+     {
+      "best": 0,
+      "n": 9,
+      "reason": "자르기 실패"
+     },
+     {
+      "best": 5,
+      "n": 3,
+      "reason": "범위 밖"
+     }
+    ]
+   }
+  },
+  {
+   "calls": [],
+   "case": [
+    2,
+    {
+     "n": 7
+    }
+   ],
+   "result": {
+    "cost_usd": 0.0,
+    "file": null,
+    "n": null,
+    "ok": false,
+    "tried": []
+   }
+  },
+  {
+   "calls": [
+    "정사각형 안 3개 중 대표 썸네일로 가장 좋은 것은?"
+   ],
+   "case": [
+    3,
+    {
+     "alternatives": [
+      2,
+      3
+     ],
+     "n": 1,
+     "shown": [
+      4,
+      9
+     ]
+    }
+   ],
+   "result": {
+    "cost_usd": 0.0,
+    "file": "<TMP>/sq3_1/iX_main_1x1.jpg",
+    "file_img": {
+     "mode": "RGB",
+     "sha256": "5f898b1438f699a5a560a9e746c23d2c7ff1852c652eadd3052f19735c37a519",
+     "size": [
+      900,
+      900
+     ]
+    },
+    "n": 1,
+    "ok": true,
+    "tried": [
+     {
+      "best": 1,
+      "n": 1,
+      "reason": "앞"
+     }
+    ]
+   }
+  },
+  {
+   "calls": [
+    "정사각형 안 1개 중 대표 썸네일로 가장 좋은 것은?"
+   ],
+   "case": [
+    3,
+    {
+     "alternatives": [
+      3
+     ],
+     "n": 9
+    }
+   ],
+   "result": {
+    "cost_usd": 0.0,
+    "file": "<TMP>/sq3_9/iX_main_1x1.jpg",
+    "file_img": {
+     "mode": "RGB",
+     "sha256": "5e16a7d599ce5b0438c45b7ce8f7e4d535673173c931333ab3e9a5066a76fd1c",
+     "size": [
+      1000,
+      1000
+     ]
+    },
+    "n": 3,
+    "ok": true,
+    "tried": [
+     {
+      "best": 0,
+      "n": 9,
+      "reason": "자르기 실패"
+     },
+     {
+      "best": 1,
+      "n": 3,
+      "reason": "앞"
+     }
+    ]
+   }
+  },
+  {
+   "calls": [],
+   "case": [
+    3,
+    {
+     "n": 7
+    }
+   ],
+   "result": {
+    "cost_usd": 0.0,
+    "file": null,
+    "n": null,
+    "ok": false,
+    "tried": []
+   }
+  }
+ ]
+}

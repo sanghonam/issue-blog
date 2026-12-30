@@ -41,11 +41,12 @@
 
 ### Step 3. 입력 픽스처 복사 + 골든 파일 만들기
 - **목표**: 실제 회차 결과 일부를 가려서 복사하고, 지금 코드로 기대값을 만든다.
-- **파일**: `tests/refactor/make_golden.py`, `tests/fixtures/refactor/input/…`, `tests/fixtures/refactor/golden/…`
+- **파일**: `tests/refactor/copy_inputs.py`(입력 복사·가리기), `tests/refactor/harness.py`(골든과 테스트가 같이 쓰는 계산), `tests/refactor/make_golden.py`, `tests/fixtures/refactor/input/…`, `tests/fixtures/refactor/golden/…`
 - **검증**: `python -X utf8 tests/refactor/make_golden.py` 를 두 번 돌려 골든이 바뀌지 않음(`git status`로 확인) + 개인 경로·블로그 주소가 픽스처에 없음(`grep`)
 - **완료 조건**:
-  - [ ] 두 번 돌려도 같은 골든
-  - [ ] 픽스처에 `C:\Users`, 내 블로그 아이디, 쿠키·키 없음
+  - [x] 세 번 돌려도 같은 골든 (발행은 계정끼리 동시에 돌아 순서가 바뀔 수 있어 발행 호출만 정렬해 비교)
+  - [x] 픽스처에 `C:\Users\<사용자>`, 내 블로그 아이디, 계정 별명, 쿠키·키 없음 (경로는 `<ROOT>`·`<HOME>`, 블로그는 `blog-a`·`blog-b`, 계정은 `acc_a`·`acc_b`)
+  - 입력: 원래 폴더 `out/2026-12-29`·`2026-12-30`에서 복사 (720KB). 골든 16개 (약 1.1MB)
 - **커밋**: `test: 구조 개편 비교용 입력·골든 파일`
 
 ### Step 4. 비교 테스트 쓰기 (지금 코드에서 통과)

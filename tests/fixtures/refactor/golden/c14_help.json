@@ -1,0 +1,42 @@
+{
+ "stages/stage01_collect/run.py": {
+  "out": "usage: stage01_collect [-h] [--date DATE] [--skip-news] [--skip-blogs] [--skip-newsstand] [--skip-bodies] [--refresh] [--body-top-n BODY_TOP_N] [--sources SOURCES] [--out-dir OUT_DIR]\n                       [--cache-dir CACHE_DIR]\n\n네이버 연예 이슈 수집 (뉴스 랭킹 + 소스 블로그)\n\noptions:\n  -h, --help            show this help message and exit\n  --date DATE           수집 대상 날짜: today 또는 YYYY-MM-DD (KST)\n  --skip-news           뉴스 수집 생략\n  --skip-blogs          블로그 수집 생략\n  --skip-newsstand      뉴스스탠드 ct6 병합 생략\n  --skip-bodies         본문(기사·블로그) 수집 생략\n  --refresh             캐시를 무시하고 재다운로드\n  --body-top-n BODY_TOP_N\n                        본문을 받을 상위 기사 수 (기본: settings.news.body_top_n)\n  --sources SOURCES     sources.yaml 경로 (기본: 프로젝트 루트)\n  --out-dir OUT_DIR     출력 루트 디렉터리 (기본: sources.yaml 옆 out/)\n  --cache-dir CACHE_DIR\n                        캐시 루트 디렉터리 (기본: sources.yaml 옆 data/cache/)\n",
+  "rc": 0
+ },
+ "stages/stage02_extract/run.py": {
+  "out": "usage: stage02_extract [-h] [--date DATE] [--model MODEL] [--effort EFFORT] [--batch-size BATCH_SIZE] [--limit LIMIT] [--refresh] [--sources SOURCES] [--out-dir OUT_DIR] [--cache-dir CACHE_DIR]\n\n뉴스·블로그 글별 구조화 추출 (Claude Code claude -p)\n\noptions:\n  -h, --help            show this help message and exit\n  --date DATE           대상 날짜: today 또는 YYYY-MM-DD (KST)\n  --model MODEL         추출 모델 (기본: settings.llm.extract_model). 지정 시 출력 파일명에 모델명을 붙임\n  --effort EFFORT       claude --effort (기본: settings.llm.effort)\n  --batch-size BATCH_SIZE\n                        한 호출당 항목 수 (기본: settings.llm.batch_size)\n  --limit LIMIT         앞에서 N개 항목만 (시험용)\n  --refresh             추출 캐시 무시\n  --sources SOURCES     sources.yaml 경로\n  --out-dir OUT_DIR     출력 루트 (기본: sources.yaml 옆 out/)\n  --cache-dir CACHE_DIR\n                        캐시 루트 (기본: sources.yaml 옆 data/cache/)\n",
+  "rc": 0
+ },
+ "stages/stage03_cluster/run.py": {
+  "out": "usage: stage03_cluster [-h] [--date DATE] [--input INPUT] [--sources SOURCES] [--out-dir OUT_DIR]\n\n추출 결과를 같은 사건끼리 규칙으로 묶기\n\noptions:\n  -h, --help         show this help message and exit\n  --date DATE        대상 날짜: today 또는 YYYY-MM-DD (KST)\n  --input INPUT      out/{date}/ 안의 추출 파일 이름 (기본: extracted.jsonl)\n  --sources SOURCES  sources.yaml 경로\n  --out-dir OUT_DIR  출력 루트 (기본: sources.yaml 옆 out/)\n",
+  "rc": 0
+ },
+ "stages/stage04_merge/run.py": {
+  "out": "usage: stage04_merge [-h] [--date DATE] [--model MODEL] [--effort EFFORT] [--posts POSTS] [--no-llm] [--sources SOURCES] [--out-dir OUT_DIR]\n\n클러스터 병합·점수·발행 대상 선별\n\noptions:\n  -h, --help         show this help message and exit\n  --date DATE        today 또는 YYYY-MM-DD (KST)\n  --model MODEL      병합 모델 (기본: settings.llm.merge_model). 지정 시 출력 파일명에 모델명\n  --effort EFFORT\n  --posts POSTS      하루 발행 편수 (기본: settings.posts_per_day)\n  --no-llm           LLM 없이 클러스터 = 이슈\n  --sources SOURCES\n  --out-dir OUT_DIR\n",
+  "rc": 0
+ },
+ "stages/stage05_render/run.py": {
+  "out": "usage: stage05_render [-h] [--date DATE] [--model MODEL] [--effort EFFORT] [--only ONLY] [--no-backfill] [--no-photos] [--no-review] [--sources SOURCES] [--out-dir OUT_DIR] [--cache-dir CACHE_DIR]\n\n선별 이슈별 포스트 초안 작성\n\noptions:\n  -h, --help            show this help message and exit\n  --date DATE\n  --model MODEL         작성 모델 (기본: settings.llm.writer_model). 지정 시 drafts.{model}/\n  --effort EFFORT       기본: settings.llm.effort\n  --only ONLY           이 이슈 id만 (여러 번 가능)\n  --no-backfill         뉴스 본문 보강(기사 페이지 요청) 생략\n  --no-photos           Stage 6 사진 목록 없이(이미지 자리 메모 방식)\n  --no-review           검수·고치기 생략 (초안만)\n  --sources SOURCES\n  --out-dir OUT_DIR\n  --cache-dir CACHE_DIR\n",
+  "rc": 0
+ },
+ "stages/stage06_images/extract.py": {
+  "out": "usage: stage06_extract [-h] [--date DATE] [--only ONLY] [--target TARGET] [--model MODEL] [--out-dir OUT_DIR] [--images-dir IMAGES_DIR] [--accounts ACCOUNTS] [--review-only] [--person-photos]\n\n이미지 먼저: 사진 추출·검수 (목표 10장)\n\noptions:\n  -h, --help            show this help message and exit\n  --date DATE\n  --only ONLY           이 이슈만. 없으면 선별 이슈 전부 + 사진 부족 이슈는 예비 이슈로 바꿈\n  --target TARGET\n  --model MODEL\n  --out-dir OUT_DIR\n  --images-dir IMAGES_DIR\n  --accounts ACCOUNTS\n  --review-only         다시 수집하지 않고 기존 후보만 다시 검수\n  --person-photos       장면이 달라도 주인공 1명 인물 사진은 통과 (I-3b)\n",
+  "rc": 0
+ },
+ "stages/stage06_images/pick_main.py": {
+  "out": "usage: stage06_pick_main [-h] [--date DATE] [--only ONLY] [--model MODEL] [--out-dir OUT_DIR] [--images-dir IMAGES_DIR]\n\n대표 사진 선정\n\noptions:\n  -h, --help            show this help message and exit\n  --date DATE\n  --only ONLY           없으면 images/selection.json의 글 쓸 이슈 전부\n  --model MODEL\n  --out-dir OUT_DIR\n  --images-dir IMAGES_DIR\n",
+  "rc": 0
+ },
+ "stages/stage06_images/run.py": {
+  "out": "usage: stage06_images [-h] [--date DATE] [--only ONLY] [--out-dir OUT_DIR] [--accounts ACCOUNTS] [--images-dir IMAGES_DIR]\n\n공식 계정 이미지 후보 수집\n\noptions:\n  -h, --help            show this help message and exit\n  --date DATE\n  --only ONLY\n  --out-dir OUT_DIR\n  --accounts ACCOUNTS\n  --images-dir IMAGES_DIR\n",
+  "rc": 0
+ },
+ "stages/stage07_publish/run.py": {
+  "out": "usage: stage07_publish [-h] [--date DATE] [--only ONLY] [--account ACCOUNT] [--pick] [--mode {now,schedule,save}] [--no-confirm] [--load-draft LOAD_DRAFT] [--drafts-dir DRAFTS_DIR]\n                       [--out-dir OUT_DIR] [--accounts ACCOUNTS] [--dry-run] [--force] [--no-related] [--related-url RELATED_URL]\n\n초안 1편을 네이버 글쓰기에 입력(임시저장)\n\noptions:\n  -h, --help            show this help message and exit\n  --date DATE\n  --only ONLY           이슈 id (예: i04). --pick이면 생략\n  --account ACCOUNT     publish_accounts.yaml의 계정 별명. --pick이면 생략\n  --pick                한 번 돌기: 계정마다 아직 안 쓴 서로 다른 이슈 1편씩 (posts_per_run편)\n  --mode {now,schedule,save}\n                        이번만 발행 방식 바꾸기 (기본: settings.publish.mode)\n  --no-confirm          시험용: 발행 창을 채우고 확정은 누르지 않음\n  --load-draft LOAD_DRAFT\n                        시험용: 입력 대신 이 제목 조각의 임시저장 글을 불러와 발행\n  --drafts-dir DRAFTS_DIR\n                        기본: out/{date}/drafts\n  --out-dir OUT_DIR\n  --accounts ACCOUNTS\n  --dry-run\n  --force\n  --no-related          글 끝 '같이 보면 좋은 글'을 넣지 않음\n  --related-url RELATED_URL\n                        시험용: 같이 보면 좋은 글 주소를 직접 지정 (여러 번)\n",
+  "rc": 0
+ },
+ "stages/stage07_publish/schedule.py": {
+  "out": "usage: stage07_schedule [-h] [--date DATE] [--json]\n\n그날 실행 시각 보기\n\noptions:\n  -h, --help   show this help message and exit\n  --date DATE\n  --json       계획 작업용: [{slot, window, at(+09:00)}] 시각 순, 이미 지난 시각은 past=true\n",
+  "rc": 0
+ }
+}
