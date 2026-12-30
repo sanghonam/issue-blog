@@ -5,8 +5,9 @@
   0. 크기·비율 (연예 Stage 6 ratio_ok, 짧은 변 400px), 같은 파일·거의 같은 사진(dHash), 우리 사진 이력과 겹침
   1. 분류 (Haiku): 스타 / 상품컷 / 블로거 개인 / 기타 + 착장 일치·AI 생성·글자 많은 캡처·상품컷의 모델·같은 제품
      → 남기는 것: 그 스타 사진(착장 맞음), 정보형의 브랜드 상품컷. 블로거 본인 착샷·실물 사진·일상 사진은 뺀다
-  2. 워터마크·얹은 문구·콜라주 (연예 Stage 6 WM_SYSTEM 그대로). **있으면 버린다 — 잘라 내지 않는다**
-     (언론사 워터마크는 출처 표시라 지우고 쓰지 않는다. 연예 Stage 6은 가장자리면 자르지만 패션은 버림)
+  2. 워터마크·얹은 문구·콜라주. 가장자리 띠(1/5 안)에만 있으면 그쪽을 잘라 내고 다시 검사, 최대 2번 (연예 REVIEW_RULES I-5d와 같음).
+     가운데·인물 위에 있거나 잘라도 남으면 버린다. 2026-12-30 사용자 결정: 처음엔 패션은 자르지 않고 버렸으나
+     (언론사 사진이 다 빠져 행사 글감 사진이 2~5장) 연예와 같이 잘라 쓰기로. 연예 검사와 달리 구석의 작은 언론사 로고도 워터마크로 본다
   3. 같은 사람: 스타 사진을 머리·문신·액세서리·배경으로 사람별로 묶어 그 스타의 묶음만 남긴다 (얼굴로 판별하지 않음.
      연예 Stage 6 ref_check는 옷이 같으면 통과라, 같은 옷을 입은 다른 사람을 못 거른다)
   4. 같은 원본 (연예 Stage 6 same_original): 여러 블로그에 똑같이 올라간 사진은 한 장만
@@ -116,8 +117,6 @@ def classify_reject(r: dict[str, Any], info: bool) -> str | None:
         return "AI 생성 이미지"
     if r.get("text_heavy") == "예":
         return "글자 많은 캡처"
-    if r.get("press_mark") == "예":   # 구석 로고라도 언론사 표시면 버린다 (연예 Stage 6 워터마크 검사는 구석 로고를 통과시킴)
-        return "워터마크 (자르지 않고 버림)"
     k = r.get("kind")
     if k == "블로거 개인":
         return "블로거 개인 사진"
@@ -139,11 +138,57 @@ def use_of(r: dict[str, Any]) -> str:
     return "스타 사진"
 
 
+# 연예 Stage 6 워터마크 검사 + 패션 추가 규칙: 구석의 작은 언론사 로고도 워터마크다 (연예는 방송사 송출 로고 때문에 구석 로고를 통과시킴)
+WM_SYSTEM = R6.WM_SYSTEM.replace(
+    "   화면 구석의 작은 방송사 로고(예: 오른쪽 위 'coupang play')는 워터마크가 아니다.",
+    "   구석의 작은 로고라도 언론사·연예 매체 표시(OSEN, topstarnews, imbc 연예, 마이데일리, 뉴스1, 'ⓒ매체명' 등)면 있음.\n"
+    "   방송 화면 속 방송사 송출 로고(예: 오른쪽 위 'SBS', 'coupang play')와 행사장 배경 현수막 글자는 워터마크가 아니다.")
+assert WM_SYSTEM != R6.WM_SYSTEM
+
+
+def wm_once(file: str, call_fn: Callable[..., Any], model: str) -> dict[str, Any]:
+    res = call_fn(system=WM_SYSTEM, user="이 사진에 워터마크나 썸네일 문구가 있는가?", schema=R6.WM_SCHEMA, model=model, effort="low",
+                  images=[file])
+    if not getattr(res, "ok", False) or not isinstance(res.data, dict):
+        return {"ok": False, "error": getattr(res, "error", None), "cost_usd": getattr(res, "cost_usd", 0.0) or 0.0}
+    return {"ok": True, **res.data, "cost_usd": res.cost_usd or 0.0}
+
+
+def watermark_check(file: str, call_fn: Callable[..., Any], model: str) -> dict[str, Any]:
+    """연예 R6.watermark_check와 같은 흐름 (가장자리 띠만 잘라 다시 검사, 최대 R6.CROP_TRIES번, 얼굴이 잘리면 못 씀). 검사 문구만 패션용."""
+    r = wm_once(file, call_fn, model)
+    cur, cost, crops = file, r.get("cost_usd") or 0.0, []
+    try:
+        w, h = image_size(file)
+        orig_area = (w or 0) * (h or 0)
+    except Exception:
+        orig_area = 0
+    while r.get("ok") and "있음" in (r.get("found"), r.get("overlay")) and len(crops) < R6.CROP_TRIES:
+        edge = r.get("edge") or "가운데"
+        if edge in ("가운데", "없음"):
+            break
+        out = str(Path(file).with_name(f"{Path(file).stem}_crop{len(crops) + 1}.jpg"))
+        size = R6.crop_edge(cur, edge, out, orig_area=orig_area)
+        if size is None:
+            break
+        crops.append({"edge": edge, "size": list(size)})
+        cur = out
+        r = wm_once(cur, call_fn, model)
+        cost += r.get("cost_usd") or 0.0
+        if r.get("ok") and r.get("face_ok") == "아니오":
+            r = dict(r, found="있음", edge="가운데", where=f"잘라 내면 얼굴이 잘림 ({edge})")
+            break
+    out = dict(r, cost_usd=cost, crops=crops)
+    if crops and r.get("ok") and r.get("found") == "없음" and r.get("overlay") == "없음":
+        out.update(crop_file=cur.replace("\\", "/"), crop_size=crops[-1]["size"])
+    return out
+
+
 def wm_reject(r: dict[str, Any]) -> str | None:
     if not r.get("ok"):
         return "워터마크 검사 실패"
     if r.get("found") == "있음":
-        return "워터마크 (자르지 않고 버림)"
+        return "워터마크 (잘라도 남음)" if r.get("crops") else "워터마크 (가운데라 못 자름)"
     if r.get("overlay") == "있음":
         return "얹은 문구"
     if (r.get("panels") or 1) >= R6.COLLAGE_PANELS:
@@ -219,7 +264,7 @@ class Reviewer:
                 continue
             small = a if (a["width"] or 0) * (a["height"] or 0) < (bb["width"] or 0) * (bb["height"] or 0) else bb
             small["reject"] = f"같은 사진 (#{(bb if small is a else a)['n']})"
-        # 1. 분류  2. 워터마크 (Stage 6 검사 그대로, 자르지 않음)
+        # 1. 분류  2. 워터마크 (가장자리면 잘라 냄)
         def cls(p):
             user = target + f"\n사진이 실린 곳: {'쇼핑 검색' if p['origin'] == 'shop' else '블로그 글 ' + p['blog']}\n사진 설명: {p.get('caption') or '(없음)'}"
             return self._ask(CLASSIFY_SYS, user, CLASSIFY_SCHEMA, [p["file"]])
@@ -236,9 +281,12 @@ class Reviewer:
                     p["reject"] = None
                     p["outfit_from_parent"] = True
             alive = [p for p in subset if not p.get("reject")]
-            for p, r in zip(alive, self.pmap(lambda p: self._track(R6._wm_once(p["file"], self.call, self.model)), alive)):
-                p["watermark"] = {k: r.get(k) for k in ("found", "overlay", "where", "text", "panels")}
+            for p, r in zip(alive, self.pmap(lambda p: self._track(watermark_check(p["file"], self.call, self.model)), alive)):
+                p["watermark"] = {k: r.get(k) for k in ("found", "overlay", "where", "text", "panels", "edge", "crops")}
                 p["reject"] = wm_reject(r)
+                if not p["reject"] and r.get("crop_file"):   # 가장자리 워터마크를 잘라 낸 사본으로 바꿔 쓴다
+                    p["orig_file"], p["file"] = p["file"], r["crop_file"]
+                    p["width"], p["height"] = r["crop_size"]
         by_n = {p["n"]: p for p in photos}
         check([p for p in photos if not p.get("reject")])
         # 3. 같은 사람 (스타 사진만): 옷은 다 같으니 머리·문신·액세서리·배경으로 사람별로 묶고 그 스타의 묶음만 남긴다

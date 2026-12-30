@@ -34,12 +34,13 @@ def test_classify_reject_rules():
     assert PR.classify_reject(dict(base, ai_generated="예"), False) == "AI 생성 이미지"
     assert PR.classify_reject(dict(base, kind="블로거 개인"), False) == "블로거 개인 사진"
     assert PR.classify_reject(dict(base, text_heavy="예"), False) == "글자 많은 캡처"
-    assert PR.classify_reject(dict(base, press_mark="예"), False) == "워터마크 (자르지 않고 버림)"
     assert PR.classify_reject(dict(base, outfit_match="아님"), False) == "다른 착장"
     shop = dict(base, kind="상품컷", product_match="맞음", model_person="예")
     assert PR.classify_reject(shop, info=False) == "상품컷 (장면형이라 안 씀)"
     assert PR.classify_reject(shop, info=True) is None and PR.use_of(shop) == "상품 확인용 (모델 화보)"
-    assert PR.wm_reject({"ok": True, "found": "있음"}) == "워터마크 (자르지 않고 버림)"
+    assert PR.wm_reject({"ok": True, "found": "있음"}) == "워터마크 (가운데라 못 자름)"
+    assert PR.wm_reject({"ok": True, "found": "있음", "crops": [{"edge": "아래"}]}) == "워터마크 (잘라도 남음)"
+    assert "구석의 작은 로고라도 언론사" in PR.WM_SYSTEM
     assert PR.wm_reject({"ok": True, "found": "없음", "overlay": "없음", "panels": 4}) == "콜라주"
 
 
@@ -68,9 +69,11 @@ class FakeModel:
             return SimpleNamespace(ok=True, cost_usd=cost, data={
                 "kind": kind, "outfit_match": "맞음", "ai_generated": "예" if "ai" in f else "아니오", "text_heavy": "아니오",
                 "model_person": "아니오", "product_match": "맞음", "press_mark": "아니오", "face_visible": "예", "reason": "가짜"})
-        if system == R6.WM_SYSTEM:
-            return SimpleNamespace(ok=True, cost_usd=cost, data={"found": "있음" if "wm" in f else "없음", "overlay": "없음",
-                                                                 "where": "", "text": "", "edge": "가운데", "face_ok": "예", "panels": 1})
+        if system == PR.WM_SYSTEM:   # wm: 가운데 워터마크(버림), edgewm: 아래 가장자리 → 잘라 낸 사본(_crop)은 깨끗
+            edge = "edgewm" in f and "_crop" not in f
+            return SimpleNamespace(ok=True, cost_usd=cost, data={"found": "있음" if ("wm" in f and "edgewm" not in f) or edge else "없음",
+                                                                 "overlay": "없음", "where": "", "text": "",
+                                                                 "edge": "아래" if edge else "가운데", "face_ok": "예", "panels": 1})
         if system == PR.PERSON_SYS:
             main = [k for k, im in enumerate(images, 1) if "other" not in im]
             oth = [k for k, im in enumerate(images, 1) if "other" in im]
@@ -84,7 +87,7 @@ class FakeModel:
 
 def test_review_pipeline(tmp_path):
     colors = {"s1": (10, 20, 30), "s2": (200, 30, 40), "s3": (30, 200, 60), "blogger": (90, 90, 10), "ai": (5, 150, 220),
-              "wm": (220, 220, 0), "other": (120, 0, 120)}
+              "wm": (220, 220, 0), "edgewm": (60, 60, 200), "other": (120, 0, 120)}
     photos = []
     for k, (name, col) in enumerate(colors.items()):
         f = _img(tmp_path / f"{name}.jpg", col, mark=(k * 30 % 255, 255, 0))
@@ -94,8 +97,10 @@ def test_review_pipeline(tmp_path):
     rv = PR.Reviewer(FakeModel(), workers=2, log=lambda m: None).review(c, photos, tmp_path)
     why = {p["file"].split("\\")[-1].split("/")[-1]: p.get("reject") for p in photos}
     assert why["tiny.jpg"] == "작은 사진" and why["blogger.jpg"] == "블로거 개인 사진" and why["ai.jpg"] == "AI 생성 이미지"
-    assert why["wm.jpg"] == "워터마크 (자르지 않고 버림)" and why["other.jpg"].startswith("다른 사람")
-    assert rv["kept"] == 3 and rv["enough"] and rv["main"]["ok"] and rv["by_kind"]["블로거 개인"] == 1
+    assert why["wm.jpg"] == "워터마크 (가운데라 못 자름)" and why["other.jpg"].startswith("다른 사람")
+    edge = next(p for p in photos if "edgewm" in p.get("orig_file", ""))      # 가장자리 워터마크는 잘라 낸 사본으로 남는다
+    assert edge["reject"] is None and edge["file"].endswith("_crop1.jpg") and edge["watermark"]["crops"][0]["edge"] == "아래"
+    assert rv["kept"] == 4 and rv["enough"] and rv["main"]["ok"] and rv["by_kind"]["블로거 개인"] == 1
 
 
 def test_run_with_fakes(tmp_path):

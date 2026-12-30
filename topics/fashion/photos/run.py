@@ -36,12 +36,16 @@ def fill_read(c: dict[str, Any], search_cache: Path, search_links: int = 5, max_
     c["read"] = [{"blog": u.rsplit("/", 2)[-2], "url": u} for u in M.dedupe_urls(own + found)[:max_texts]]
 
 
+GOOGLE_PER_QUERY = 12
+
+
 def google_photos(c: dict[str, Any], work: Path, script_fn: Callable[[Path], tuple[int, str]], date_iso: str) -> list[dict[str, Any]]:
-    """모자랄 때: 연예 Stage 6 구글 이미지 검색(ego/google_images.mjs)을 그대로 부른다."""
+    """연예 Stage 6 구글 이미지 검색(ego/google_images.mjs)을 그대로 부른다. 결과 하나 = 원본 사진 1장.
+    2026-12-30 사용자 결정: 모자랄 때만 → 늘 (나연·공효진 글감은 구글을 안 써서 사진 2~4장). 검색어마다 6 → 12개, 탭 2 → 3."""
     scratch = (work / "google" / c["id"]).resolve()
     scratch.mkdir(parents=True, exist_ok=True)
     plan = {"space": f"fashion photos {date_iso} {c['id']}", "out_dir": str(scratch).replace("\\", "/"),
-            "results": str(scratch / "results.json").replace("\\", "/"), "delay_ms": 1500, "per_query": 6, "tabs": 2,
+            "results": str(scratch / "results.json").replace("\\", "/"), "delay_ms": 1500, "per_query": GOOGLE_PER_QUERY, "tabs": 3,
             "queries": C.google_queries(c)}
     (scratch / "plan.json").write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
     rc, _ = script_fn(scratch / "plan.json")
@@ -75,13 +79,10 @@ def run(cands: list[dict[str, Any]], ids: list[str], out: Path, date_iso: str, *
             res = browser.fetch([{"id": c["id"], "url": url}], "photo_shop").get(c["id"]) or {}
             photos += C.collect_shop(c, dict(res, url=url), out, download_fn)
         n_collect = len(photos)
-        rv = reviewer.review(c, photos, out)
-        if not rv["enough"] and script_fn is not None:
-            log(f"  {i}: 쓸 사진 {rv['kept']}장 → 구글 이미지로 채움")
-            extra = google_photos(c, out, script_fn, date_iso)
-            if extra:
-                rv = reviewer.review(c, [dict(p, reject=None) for p in photos] + extra, out)
-            rv["google_added"] = len(extra)
+        extra = google_photos(c, out, script_fn, date_iso) if script_fn is not None else []  # 늘 (검수는 한 번에)
+        log(f"  {i}: 블로그·쇼핑 {n_collect}장 + 구글 {len(extra)}장 → 검수")
+        rv = reviewer.review(c, photos + extra, out)
+        rv["google_added"] = len(extra)
         rv["collected"] = {"blog": sum(1 for p in photos if p["origin"] == "blog"),
                            "shop": sum(1 for p in photos if p["origin"] == "shop"), "all": n_collect}
         rv["sec"] = round(time.time() - t0, 1)

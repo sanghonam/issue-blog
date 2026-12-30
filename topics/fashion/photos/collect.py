@@ -105,9 +105,17 @@ def collect_shop(c: dict[str, Any], shop_page: dict[str, Any] | None, work: Path
 
 
 def google_queries(c: dict[str, Any]) -> list[dict[str, str]]:
-    """모자랄 때 구글 이미지 검색어 (연예 Stage 6 ego/google_images.mjs 형식)."""
-    scene = re.sub(r"\([^)]*\)", "", c.get("scene_used") or c.get("scene") or "").split(",")[0][:30].strip()
-    qs = [f"{c['person_key']} {c['item']}", f"{c['person_key']} {scene}".strip()]
+    """구글 이미지 검색어 (연예 Stage 6 ego/google_images.mjs 형식). 2026-12-30: 2~3개 → 4~5개.
+    인물+아이템, 인물+장면, 인물+장면 이름(행사·장소, 날짜·설명 빼고), 인물+아이템+착장, 정보형이면 브랜드 제품."""
+    raw = re.sub(r"\([^)]*\)", "", c.get("scene_used") or c.get("scene") or "")
+    raw = re.sub(r"^\s*\d{4}-\d{2}-\d{2}\s*", "", raw)
+    raw = re.split(r"\s*\.\s|\sB\d", raw)[0]            # '. B1·B2…' 같은 판정 꼬리 빼기
+    words = raw.replace(":", " ").split()
+    scene = " ".join(words[:4])                             # 장면 앞 4낱말
+    m = re.search(r"(.+?)(에서|에 참석|출국길|입국길)", raw)    # 행사·장소 이름
+    event = " ".join((m.group(1) + ("" if m.group(2) == "에서" else " " + m.group(2))).replace(":", " ").split()[:3]) if m else ""
+    p = c["person_key"]
+    qs = [f"{p} {c['item']}", f"{p} {scene}".strip(), f"{p} {event}".strip() if event else "", f"{p} {c['item']} 착장"]
     b = (c.get("m1") or {}).get("brand") or {}
     if c.get("type") == "정보형" and b:
         qs.append(M.shop_query(b))
