@@ -78,6 +78,10 @@ class FakeModel:
             main = [k for k, im in enumerate(images, 1) if "other" not in im]
             oth = [k for k, im in enumerate(images, 1) if "other" in im]
             return SimpleNamespace(ok=True, cost_usd=cost, data={"groups": [main, oth] if oth else [main], "unsure": [], "reason": "가짜"})
+        if system == PR.PICK_SYS:   # 모두 다른 묶음, 받은 순서대로
+            n = len(images)
+            return SimpleNamespace(ok=True, cost_usd=cost, data={"groups": [{"photos": [k], "best": k, "framing": "전신", "place": "거리"}
+                                                                            for k in range(1, n + 1)], "order": list(range(1, n + 1)), "reason": "가짜"})
         if system == R6.DUP_SYSTEM:
             return SimpleNamespace(ok=True, cost_usd=cost, data={"groups": []})
         if "정사각형" in system:
@@ -152,3 +156,14 @@ def test_split_two_panel(tmp_path):
     one = tmp_path / "one.jpg"
     Image.fromarray(rng.integers(0, 255, (500, 780, 3), dtype=np.uint8)).save(one)
     assert find_split(one) is None
+
+
+def test_pick_plan_one_per_group_and_limit():
+    r = {"groups": [{"photos": [1, 2, 3], "best": 2}, {"photos": [4], "best": 4}, {"photos": [5, 6], "best": 9}],
+         "order": [3, 1, 2]}
+    use, drop = PR.pick_plan(r, n=7, limit=3)
+    assert use == [5, 2, 4]                       # 묶음 순서대로 묶음마다 1장, best가 이상하면 묶음 첫 장
+    assert drop[1] == 2 and drop[3] == 2 and drop[6] == 5
+    assert drop[7] is None                        # 묶음에 없던 7은 혼자 한 묶음 → 3장 넘어 빠짐
+    use, drop = PR.pick_plan({"groups": [], "order": []}, n=2)
+    assert use == [1, 2] and not drop             # 답이 비어도 다 쓴다

@@ -12,6 +12,8 @@
      연예 Stage 6 ref_check는 옷이 같으면 통과라, 같은 옷을 입은 다른 사람을 못 거른다)
   4. 같은 원본 (연예 Stage 6 same_original): 여러 블로그에 똑같이 올라간 사진은 한 장만
   3-1. 2단 사진: 같은 사람 검사 뒤 (늘), 두 장을 붙인 2칸 사진을 경계에서 잘라 각각 다시 검사한다 (split.py, 2026-12-30 사용자)
+  4-1. 골라 쓰기: 남은 스타 사진을 비슷한 사진끼리(같은 자리·같은 구도, 자세·표정만 조금 다름) 묶고 묶음마다 1장,
+       전신·상반신·디테일·다른 자리를 섞어 최대 PICK_MAX장 (2026-12-30 사용자: 워터마크를 잘라 쓰니 나연 17장, 비슷한 사진이 많음)
   5. 대표 사진 1:1 (연예 Stage 6 square_main). 쓸 사진이 2장보다 적으면 그 글감은 바꾼다
 """
 from __future__ import annotations
@@ -86,6 +88,52 @@ PERSON_SCHEMA: dict[str, Any] = {
     "additionalProperties": False,
 }
 PERSON_MAX = 16
+
+PICK_MAX = 8          # 글에 쓰는 스타 사진 최대 장수 (홈판 패션 글 중앙 11장, 사진 하나에 2~3줄 → 8장이면 글 길이와 맞음)
+PICK_IN_MAX = 24      # 고르기에 한 번에 보내는 사진 수
+PICK_SYS = """너는 스타 패션 블로그 사진 편집자다. 같은 스타의 같은 착장 사진 여러 장(번호 1부터)을 받는다. 모두 검수를 통과한 사진이다.
+글에 넣을 사진을 고른다. 독자가 같은 사진을 또 보는 느낌이 들지 않게 한다.
+1) groups: 비슷한 사진끼리 묶는다. 같은 자리·같은 배경·같은 구도(같은 거리에서 찍음)이고 자세·손 모양·표정·고개 방향만 조금 다르면 한 묶음.
+   자리나 배경이 다르거나, 전신과 상반신처럼 구도가 확실히 다르면 다른 묶음. 모든 번호가 꼭 한 묶음에 들어간다.
+2) 묶음마다 best: 그 묶음에서 쓸 1장. 옷이 잘 보이고(잘림 적음), 얼굴이 자연스럽고, 흐리지 않고 큰 사진.
+   framing: 그 사진의 구도 — 전신 / 상반신 / 얼굴 / 디테일(옷·소품 가까이) / 뒷모습. place: 자리를 짧게 (예: 레드카펫, 무대, 셀카, 대기실)
+3) order: 글에 넣을 순서로 묶음 번호(groups 안 순서, 1부터)를 나열한다. 앞쪽일수록 꼭 넣을 것.
+   첫째는 옷 전체가 보이는 정면 전신이나 상반신. 그다음은 구도·자리가 겹치지 않게 섞는다(전신 → 상반신 → 다른 자리 → 디테일 …)."""
+PICK_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {"groups": {"type": "array", "items": {"type": "object", "properties": {
+                       "photos": {"type": "array", "items": {"type": "integer"}}, "best": {"type": "integer"},
+                       "framing": {"type": "string", "enum": ["전신", "상반신", "얼굴", "디테일", "뒷모습"]},
+                       "place": {"type": "string"}}, "required": ["photos", "best", "framing", "place"], "additionalProperties": False}},
+                   "order": {"type": "array", "items": {"type": "integer"}}, "reason": {"type": "string"}},
+    "required": ["groups", "order", "reason"],
+    "additionalProperties": False,
+}
+
+
+def pick_plan(r: dict[str, Any], n: int, limit: int = PICK_MAX) -> tuple[list[int], dict[int, int | None]]:
+    """고르기 답 → (쓸 번호 순서대로, 뺄 번호 → 대신 쓴 번호(비슷한 사진) 또는 None(장수 넘침)). 답이 이상하면 번호를 고쳐 쓰고, 묶음에 없는 번호는 혼자 한 묶음."""
+    groups, seen = [], set()
+    for g in r.get("groups") or []:
+        ph = [k for k in dict.fromkeys(g.get("photos") or []) if isinstance(k, int) and 1 <= k <= n and k not in seen]
+        if not ph:
+            continue
+        seen.update(ph)
+        best = g.get("best") if g.get("best") in ph else ph[0]
+        groups.append({"photos": ph, "best": best})
+    groups += [{"photos": [k], "best": k} for k in range(1, n + 1) if k not in seen]
+    order = [o - 1 for o in dict.fromkeys(r.get("order") or []) if isinstance(o, int) and 1 <= o <= len(groups)]
+    order += [k for k in range(len(groups)) if k not in order]
+    use = [groups[k]["best"] for k in order][:limit]
+    drop: dict[int, int | None] = {}
+    for k in order:
+        g = groups[k]
+        for x in g["photos"]:
+            if x != g["best"]:
+                drop[x] = g["best"]
+        if g["best"] not in use:
+            drop[g["best"]] = None
+    return use, drop
 
 
 def main_person_group(groups: list[list[int]], n: int, named: set[int]) -> set[int]:
@@ -347,10 +395,26 @@ class Reviewer:
         kept = [p for p in photos if not p.get("reject")]
         for p in kept:
             p["use"] = use_of(p.get("classify") or {})
+        # 4-1. 골라 쓰기 (스타 사진만. 상품 사진은 그대로)
+        stars = [p for p in kept if p["use"] == "스타 사진"][:PICK_IN_MAX]
+        if len(stars) >= 2:
+            r = self._ask(PICK_SYS, target + f"\n사진 {len(stars)}장. 글에 넣을 사진은 최대 {PICK_MAX}장",
+                          PICK_SCHEMA, [p["file"] for p in stars])
+            if r.get("ok"):
+                use, drop = pick_plan(r, len(stars))
+                by_k = {k: p for k, p in enumerate(stars, 1)}
+                for k, best in drop.items():
+                    by_k[k]["reject"] = f"비슷한 사진 (#{by_k[best]['n']})" if best else f"장수 넘침 (최대 {PICK_MAX}장)"
+                g_of = {x: g for g in r.get("groups") or [] for x in (g.get("photos") or [])}
+                for rank, k in enumerate(use, 1):
+                    g = g_of.get(k) or {}
+                    by_k[k]["pick"] = {"rank": rank, "framing": g.get("framing"), "place": g.get("place")}
+            kept = [p for p in photos if not p.get("reject")]
         # 5. 대표 1:1 — 스타 사진 우선, 큰 순
         main = None
         star_kept = sorted([p for p in kept if p["use"] == "스타 사진"],
-                           key=lambda x: ((x.get("classify") or {}).get("face_visible") != "예", -(x["width"] or 0) * (x["height"] or 0)))
+                           key=lambda x: ((x.get("classify") or {}).get("face_visible") != "예", (x.get("pick") or {}).get("rank", 99),
+                                          -(x["width"] or 0) * (x["height"] or 0)))
         order = star_kept + [p for p in kept if p["use"] == "상품 사진"]
         usable = [p for p in kept if p["use"] != "상품 확인용 (모델 화보)"]
         if order:
