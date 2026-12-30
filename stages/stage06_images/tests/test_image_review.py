@@ -396,3 +396,23 @@ def test_scene_vote_majority():
     fn, calls = seq([("방송화면", "맞음"), ("콜라주", "일부"), ("기타", "아님")])
     r = rv.scene_vote(c, "n", fn, "m", 3)
     assert r["scene_match"] == "판단불가"
+
+
+def test_sex_mismatch_drops_other_person_from_caption():
+    """설명 글로만 확인된 사진인데 사람 성별이 주인공과 다르면 탈락 (2026-12-30 전소미 편에 남자 연예인 화보가 들어감)."""
+    def c(n, sexes, person="caption", grade="P"):
+        return {"n": n, "review": {"grade": grade, "pass": grade == "P", "person": person, "people": len(sexes),
+                                   "sexes": sexes, "reasons": []}}
+    out = [c(1, ["여"]), c(3, ["여", "여"]), c(7, ["여", "남"]), c(12, ["남"]), c(15, ["여"]), c(20, ["남"], person="pass")]
+    assert rv.main_sex(out) == "여"
+    rv.sex_mismatch(out, "전소미")
+    assert [(x["n"], x["review"]["grade"]) for x in out] == [(1, "P"), (3, "P"), (7, "P"), (12, "F"), (15, "P"), (20, "P")]
+    assert "성별" in out[3]["review"]["reasons"][-1]
+
+
+def test_sex_mismatch_skips_when_unclear():
+    out = [{"n": k, "review": {"grade": "P", "person": "caption", "sexes": s, "reasons": []}}
+           for k, s in enumerate([["여"], ["남"], ["모름"]])]
+    assert rv.main_sex(out) is None  # 확인 사진이 모자라거나 갈리면 정하지 않는다
+    rv.sex_mismatch(out, "x")
+    assert all(x["review"]["grade"] == "P" for x in out)

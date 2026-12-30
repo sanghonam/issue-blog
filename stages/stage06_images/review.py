@@ -27,7 +27,7 @@ if str(ROOT) not in sys.path:
 from stages.stage06_images.store import Accounts, ImageStore, load_accounts, norm_name  # noqa: E402
 from common.topic import cache_rel, current_topic, out_rel  # noqa: E402,F401  주제별 위치 (DESIGN §9.7)
 
-PROMPT_VERSION = "image-review-v12"  # v11: 장면 판정 다수결 / v12: 본인 스토리 글자는 문구·워터마크 아님
+PROMPT_VERSION = "image-review-v13"  # v11: 장면 판정 다수결 / v12: 본인 스토리 글자는 문구·워터마크 아님 / v13: 사람별 성별(sexes)
 KINDS = ["방송화면", "현장사진", "포스터", "잡지표지", "화보", "셀카", "카드뉴스", "콜라주", "기타"]
 SCENE = ["맞음", "일부", "아님", "판단불가"]
 REJECT_KINDS = {"카드뉴스", "콜라주", "포스터", "잡지표지"}  # 잡지표지: 제호·표지 문구가 사진 위에 인쇄됨 (2026-12-29 사용자)
@@ -43,6 +43,7 @@ SYSTEM = """너는 연예 블로그 사진 검수자다. 사진 1장과 그 사�
 - watermark: 사진 위에 얹힌 표시. 없음 / 구석로고(방송사·채널 로고가 화면 구석에 작게, 예: 모서리의 'coupang play')
   / 워터마크(언론사·사이트 이름이나 로고가 사진 가운데·인물 위에 반투명하게 겹쳐 찍힘. 작아도 사진 본문 위에 겹치면 워터마크)
 - desc: 사진 설명 한 줄(인물 이름 없이, 예: "마이크를 든 여성이 눈물을 닦는 방송 화면")
+- sexes: 보이는 사람마다 겉모습의 성별을 왼쪽부터 "남"/"여"/"모름"으로. 사람이 없으면 빈 목록
 - title_subject: 글 제목·설명이 주로 누구에 대한 것인지(그 글의 주인공) 이름 하나. 사진이 아니라 글을 읽고 정한다.
   예: "이효리의 두 얼굴 그려낸 최민석…'저스트 메이크업2' 정상에" → 최민석 (이효리는 꾸밈말) / "수지가 말하는 선배 송혜교" → 수지
   / "이효리, 손톱 사고 고백에 눈물" → 이효리. 주인공이 여럿이 똑같이 나오거나 알 수 없으면 빈 문자열"""
@@ -55,9 +56,10 @@ SCHEMA: dict[str, Any] = {
         "visible_text": {"type": "string"},
         "watermark": {"type": "string", "enum": WATERMARKS},
         "desc": {"type": "string"},
+        "sexes": {"type": "array", "items": {"type": "string", "enum": ["남", "여", "모름"]}},
         "title_subject": {"type": "string"},
     },
-    "required": ["kind", "people", "scene_match", "visible_text", "watermark", "desc", "title_subject"],
+    "required": ["kind", "people", "scene_match", "visible_text", "watermark", "desc", "sexes", "title_subject"],
     "additionalProperties": False,
 }
 # 출처 표기뿐인 설명 글(인물 정보 없음): "사진=쿠팡플레이", "쿠팡플레이 공식 계정 캡처", "방송 화면 캡처" 등
@@ -121,7 +123,7 @@ def scene_check(candidate: dict[str, Any], note: str, call_fn: Callable[..., Any
     if not res.ok or not isinstance(res.data, dict):
         return {"ok": False, "error": res.error, "cost_usd": res.cost_usd or 0.0}
     return {"ok": True, **{k: res.data.get(k) for k in ("kind", "people", "scene_match", "visible_text", "watermark", "desc",
-                                                        "title_subject")},
+                                                        "sexes", "title_subject")},
             "cost_usd": res.cost_usd or 0.0}
 
 
@@ -228,6 +230,46 @@ def subject_check(person: tuple[str, str], subject: str, names: list[str], accou
         if any(norm_name(n) in norm_name(subject) or norm_name(subject) in norm_name(n) for n in names_of(name, accounts) if n):
             return ("caption", f"설명 글의 주인공이 '{name}'")
     return ("fail", f"설명 글의 주인공이 '{subject}'(다른 사람)라 쓰지 않음")
+
+
+SEX_MIN = 3  # 주인공 성별을 정하려면 성별이 한쪽뿐인 확인 사진이 이만큼 있어야
+SEX_SHARE = 0.6  # 그중 이 비율 이상이 같은 성별일 때만 정한다 (의심 사진 자신도 한 표라 너무 높이면 못 정함)
+
+
+def one_sex(sexes: list[str] | None) -> str | None:
+    """보이는 사람이 모두 같은 성별(남/여)이면 그 성별."""
+    s = set(sexes or [])
+    return next(iter(s)) if len(s) == 1 and s <= {"남", "여"} else None
+
+
+def main_sex(reviewed: list[dict[str, Any]]) -> str | None:
+    """주인공 성별: 설명 글·사진 속 글자로 주인공이 확인된 통과 사진 중, 보이는 사람이 모두 같은 성별인 사진들의 다수. 애매하면 None.
+    (얼굴로 누구인지 판별하지 않는다. 겉모습 성별만 본다)"""
+    from collections import Counter
+
+    votes = Counter(one_sex(rv.get("sexes")) for rv in (c["review"] for c in reviewed)
+                    if rv.get("grade") == "P" and rv.get("person") in ("pass", "caption") and one_sex(rv.get("sexes")))
+    total = sum(votes.values())
+    if total < SEX_MIN:
+        return None
+    sex, n = votes.most_common(1)[0]
+    return sex if n / total >= SEX_SHARE else None
+
+
+def sex_mismatch(reviewed: list[dict[str, Any]], main: str) -> None:
+    """설명 글로만 인물이 확인된 통과 사진인데, 보이는 사람 중 주인공 성별이 아무도 없으면 탈락.
+    (2026-12-30 21:20 회차 전소미 편: 같은 화보 기사에 함께 실린 남자 연예인 사진이 기사 제목의 '전소미'로 통과했다.
+    사용자: "카더가든은 왜들어가있는거야". 여러 출연자를 다룬 종합 기사 사진이 특히 이 함정)"""
+    sex = main_sex(reviewed)
+    if not sex:
+        return
+    for c in reviewed:
+        rv = c["review"]
+        known = [x for x in (rv.get("sexes") or []) if x in ("남", "여")]
+        if rv.get("grade") == "P" and rv.get("person") == "caption" and c.get("slot") != "program" \
+                and known and len(known) == len(rv.get("sexes") or []) and sex not in known:
+            rv["grade"], rv["pass"] = "F", False
+            rv["reasons"].append(f"사진 속 사람({', '.join(known)})이 주인공 {main}({sex})과 성별이 달라 다른 인물 사진으로 봄")
 
 
 def decide(person: tuple[str, str], scene: dict[str, Any], slot: Any, person_photos: bool = False,
@@ -476,7 +518,8 @@ def review_candidates(cands: list[dict[str, Any]], draft: dict[str, Any], issue:
         use = "인물" if grade == "P" and scene.get("scene_match") == "아님" else "장면"
         out.append(dict(c, review={"grade": grade, "pass": grade == "P", "person": person[0], "note": note,
                                    "reasons": reasons, "use": use,
-                                   **{k: scene.get(k) for k in ("kind", "people", "scene_match", "visible_text", "watermark", "desc", "title_subject")}}))
+                                   **{k: scene.get(k) for k in ("kind", "people", "scene_match", "visible_text", "watermark", "desc", "sexes", "title_subject")}}))
+    sex_mismatch(out, main)
     # 2차: 기준 사진과 같은 장면인지 비교
     #  - 설명 글에 인물 정보 없음(W) → 같음 통과 / 다름 탈락
     #  - 구글 결과 중 기사 설명 글로만 확인된 사진(P) → 다름이면 '확인 필요'로 내림
