@@ -128,26 +128,47 @@ def _highlights(raw: Any, blocks: list[dict[str, Any]], limit: int = 4) -> list[
     return out
 
 
-_QUOTED = re.compile(r'"([^"]{4,})"?|“([^”]{4,})”?')
+_QUOTE_CH = re.compile(r'["“”]')
+
+
+def _similar_lines(lost: str, lines: list[str], min_ratio: float = 0.5, margin: float = 0.1) -> list[str]:
+    """고치기로 문장이 바뀌어 사라진 형광펜 구절과 가장 비슷한 한두 줄. 따옴표가 든 줄은 뺀다.
+    가장 비슷한 것이 min_ratio 이상이고, 겹치지 않는 다음 후보보다 margin 이상 앞설 때만 (2026-12-30 사용자:
+    '못 견디고 먼저 귀가했지만' → '버티지 못하고 / 먼저 집에 갔는데요'로 바뀌자 엉뚱한 발언 조각이 칠해짐)."""
+    import difflib
+    cands = []
+    for k in range(len(lines)):
+        for span in (1, 2):
+            win = lines[k:k + span]
+            if len(win) < span or any(_QUOTE_CH.search(ln) for ln in win):
+                continue
+            r = difflib.SequenceMatcher(None, lost, " ".join(win)).ratio()
+            cands.append((r, k, span))
+    if not cands:
+        return []
+    cands.sort(reverse=True)
+    best, k0, s0 = cands[0]
+    rest = [r for r, k, s in cands[1:] if k + s <= k0 or k >= k0 + s0]  # 겹치지 않는 후보
+    if best < min_ratio or (rest and best - rest[0] < margin):
+        return []
+    return [ln for ln in lines[k0:k0 + s0] if 2 <= len(ln) <= 20]
 
 
 def recheck_marks(draft: dict[str, Any]) -> None:
     """검수·고치기 뒤 형광펜·굵게 구절을 본문과 다시 맞춘다. 고치기가 문장을 바꿔 구절이 사라지면 뺀다.
-    형광펜이 하나도 안 남으면 본문 첫 따옴표 발언의 한 줄 조각(4~15자)을 칠한다 (2026-12-30 최종 시험)."""
+    형광펜이 하나도 안 남으면 사라진 구절과 가장 비슷한 한두 줄을 칠하고, 그런 줄이 없으면 칠하지 않는다.
+    따옴표 발언 조각은 칠하지 않는다 (BODY_RULES '따옴표 발언은 칠하지 않는다', 2026-12-30 사용자.
+    이전: 첫 따옴표 발언의 한 줄 조각을 칠함 → 줄 끝에서 잘린 반쪽 발언이 칠해짐)."""
     blocks = draft.get("blocks") or []
     hl = _highlights(draft.get("highlights"), blocks, limit=HIGHLIGHT_MAX)
     draft["bolds"] = [b for b in _highlights(draft.get("bolds"), blocks, limit=BOLD_MAX + len(hl)) if b not in hl][:BOLD_MAX]
     if not hl:
-        for b in blocks:
-            if b.get("type") != "paragraph":
-                continue
-            for ln in b.get("lines") or []:
-                m = _QUOTED.search(ln)
-                frag = (m.group(1) or m.group(2) or "").strip().rstrip(",.") if m else ""
-                if 4 <= len(frag) <= 15 and not any(frag in x or x in frag for x in draft["bolds"]):
-                    hl = [frag]
-                    break
-            if hl:
+        lines = [ln for b in blocks if b.get("type") == "paragraph" for ln in b.get("lines") or []]
+        for lost in draft.get("highlights") or []:
+            lost = " ".join(strip_marks(str(lost)).split())
+            got = [x for x in _similar_lines(lost, lines) if not any(x in b or b in x for b in draft["bolds"])]
+            if got:
+                hl = got
                 break
     draft["highlights"] = hl
 
