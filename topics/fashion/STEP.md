@@ -44,3 +44,11 @@
   - [x] 날짜 근거 없음 → 탈락, 끼운 단계가 m1을 고치면 다시 판정하는 테스트
   - [x] 하루치 다시: 정보형 2·장면형 7, 날짜 모름 5·오래됨 4 (README §6)
 - **커밋**: `feat(fashion): Step 4 장면 날짜는 글 속 날짜로만, F2 확인 단계 나누기`
+
+### Step 5. 신선도 기준 재기 (장면 나이·읽는 범위·하루 횟수)
+- **파일**: `select/freshness.py`, `tests/test_freshness.py`, `README.md` §7, `topic.yaml`(설정 설명)
+- **구현 내용**: 홈판 스타 패션 글 36편의 장면 날짜(글 속 날짜만, Haiku) → 입은 날·올린 날·홈판에서 본 날 분포. 목록 블로그 7일치로 같은 착장이 퍼지는 속도(6·12·24·48시간), 읽는 범위·장면 나이 상한별 글감 수
+- **검증**: `python -m pytest topics/fashion -q`, `python topics/fashion/select/freshness.py --date 2026-12-30 --homefeed <data/homefeed>`
+- **완료 조건**:
+  - [x] 분포·퍼지는 속도·기준별 글감 수 표 (README §7) — 추천: 7일·48시간 유지, 하루 2번
+- **커밋**: `feat(fashion): Step 5 신선도 기준 재기`

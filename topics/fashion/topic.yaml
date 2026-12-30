@@ -36,12 +36,12 @@ blogs:
   - {id: take1345, name: "코코디", group: user, score: 64.4, same_operator: guess_1, enabled: true}
 settings:
   select:
-    lookback_hours: 48     # 목록 블로그에서 볼 글 (끝 시각 기준 앞 48시간)
+    lookback_hours: 48     # 목록 블로그에서 볼 글 (끝 시각 기준 앞 48시간). 24시간이면 2곳 이상 묶음 12→4 (README §7)
     max_candidates: 18     # F2로 넘길 후보 수 (F2 비교 시험과 같은 크기)
     per_person: 2          # 같은 인물은 후보 2개까지
     search_links: 5        # 후보마다 네이버 블로그 검색 상위 글 몇 개를 더 볼지
     max_texts: 7           # 후보마다 읽을 글 수 (목록 글 + 검색 글)
-    scene_days: 7          # 장면 날짜가 이 날 수 이내여야 함
+    scene_days: 7          # 장면 날짜가 이 날 수 이내여야 함. 5일이면 글감 9→4, 3일이면 1 (README §7)
     need_scene: 2          # 같은 장면이라 말한 서로 다른 블로그(운영자) 수
     need_brand: 2          # 같은 브랜드라 말한 서로 다른 블로그(운영자) 수
     llm_workers: 4
