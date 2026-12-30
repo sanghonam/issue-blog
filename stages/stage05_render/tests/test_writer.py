@@ -193,12 +193,32 @@ def test_highlight_across_lines_keeps_longer_part():
     assert wr._highlights(["이제 함께 축하해 줄 2명이 있다"], blocks) == ["이제 함께 축하해 줄", "2명이 있다"]
 
 
-def test_recheck_marks_after_fix_falls_back_to_quote():
+def test_recheck_marks_never_paints_quote_fragment():
+    """고치기로 형광펜 구절이 사라져도 따옴표 발언 조각은 칠하지 않는다 (2026-12-30 사용자: 반쪽 발언이 칠해짐)."""
     d = {"highlights": ["여성 운동선수 출신 최초"], "bolds": ["18년 만", "없어진 구절"],
-         "blocks": [{"type": "paragraph", "lines": ["여성 운동선수 출신으로는 처음이고", "강호동 이후 18년 만이네요",
+         "blocks": [{"type": "paragraph", "lines": ["강호동 이후 18년 만이네요",
                                                     "\"말이 안 되는 순간이", "온 것 같다\"며 웃었습니다"]}]}
     wr.recheck_marks(d)
-    assert d["bolds"] == ["18년 만"] and d["highlights"] == ["말이 안 되는 순간이"]
+    assert d["bolds"] == ["18년 만"] and d["highlights"] == []
+
+
+def test_recheck_marks_moves_to_rewritten_lines():
+    """실제 글(2026-12-30 고소영 글): 고치기가 바꾼 문장 두 줄로 형광펜이 옮겨 간다."""
+    d = {"highlights": ["장동건은 못 견디고 먼저 귀가했지만"], "bolds": ["텐미닛"],
+         "blocks": [{"type": "paragraph", "lines": [
+             "재밌는 건 먼저 지친 사람이", "장동건은 버티지 못하고", "먼저 집에 갔는데요",
+             "고소영은 \"난 기본적으로", "술은 세다\"고 했습니다", "장동건은 술버릇이 얌전해",
+             "별명이 '텐미닛'이었답니다"]}]}
+    wr.recheck_marks(d)
+    assert d["highlights"] == ["장동건은 버티지 못하고", "먼저 집에 갔는데요"]
+    assert d["bolds"] == ["텐미닛"]
+
+
+def test_recheck_marks_no_close_line_no_highlight():
+    d = {"highlights": ["완전히 다른 이야기 구절"], "bolds": [],
+         "blocks": [{"type": "paragraph", "lines": ["오늘 날씨가 맑았습니다", "모두 즐거웠대요"]}]}
+    wr.recheck_marks(d)
+    assert d["highlights"] == []
 
 
 def test_bold_past_ending_dropped():
