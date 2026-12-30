@@ -84,6 +84,8 @@ sources.yaml ──┐
 
 ## 3. 디렉터리 구조
 
+> 2026-12-30: 주제를 늘릴 수 있게 `topics/<주제>/`로 나누는 설계는 **§9 주제별 구조**에 있다. 아래 트리는 처음 설계(issuebot/) 기록이다.
+
 ```
 issue_blog/
 ├─ docs/DESIGN.md                ← 이 문서
@@ -861,3 +863,200 @@ python -m issuebot run       --date today     # discover~queries 일괄
   - 계획 작업 `issue-blog-planner`(매일 00:20): `schedule.py --json`으로 그날 시각 8개를 정해 실행 작업 8개의 시각을 바꿈
   - 앱이 열려 있고 PC가 깨어 있어야 돈다. 앱이 닫혀 있으면 다음에 열 때 돈다. 한 번 돌기가 겹치면 뒤 회차는 건너뜀(run_once 잠금)
 
+
+---
+
+## 9. 주제별 구조 — 연예 다음에 스타 패션을 붙이기 위한 구조 (2026-12-30 설계)
+
+### 9.1 왜 바꾸나
+- 근거: 2026-12-30 홈판 분석(`docs/HOMEFEED_ANALYSIS.md`). 홈판 블로그 카드에서 가장 많은 주제는 패션·미용(43%)이었다. 노출 상위 10곳 중 6곳이 스타 패션 블로그였다.
+- 그래서 '스타 패션' 주제를 붙인다. 앞으로 주제가 더 늘어도 같은 틀에 끼울 수 있게 만든다.
+- 사용자 결정(2026-12-30):
+  - 주제마다 브랜치·저장소를 나누지 않는다. **한 저장소(모노레포)** 안에 `topics/<주제>/`로 둔다.
+  - 수집은 주제마다 다르다.
+  - 지금 돌고 있는 연예 파이프라인은 그대로 둔다. 별도 워크트리에서 바꾸고 충분히 시험한 뒤 합친다.
+  - **목표: 구조를 바꿔도 연예는 이전과 똑같이 돈다.** 검수 조건은 `docs/REFACTOR_ACCEPTANCE.md`.
+
+### 9.2 한눈에 보기
+- **주제마다 다른 것** → `topics/<주제>/`
+  - 수집기 (어디서 무엇을 모으나)
+  - 이슈 고르는 기준 (감점·제외 규칙, 점수 배점)
+  - 글쓰기 지시 (작성 프롬프트, 제목·본문 규칙 문서, 제목·본문 검사의 주제별 값)
+  - 소스 목록 (소스 블로그 등)
+- **모든 주제가 같이 쓰는 것** → 지금 자리(`common/`, `stages/`)에 그대로
+  - `common/` (설정 읽기, HTTP, JSON 저장, LLM 호출)
+  - 수집 실행 틀: 날짜·시각, 요청 간격, 캐시, 저장 위치, `collect_report.json`, `run.log`
+  - 묶기(Stage 3), 사진(Stage 6), 발행(Stage 7), 발행 기록, 최근 쓴 이슈 거르기
+- 실행 명령은 그대로다. `run_once.py`에 `--topic`만 더한다(기본값 `entertain`). 루틴 프롬프트는 바꾸지 않는다.
+
+### 9.3 공통 / 주제별 경계 (파일·함수 단위)
+> "옮김"은 코드가 `topics/entertain/`으로 가는 것. 옛 경로는 **별칭 모듈**로 남긴다(§9.9). "공통"은 자리도 코드도 그대로.
+
+| 지금 위치 | 함수·상수 | 구분 | 새 위치 / 비고 |
+|---|---|---|---|
+| `stages/stage01_collect/news.py` | 전부 (`collect_news`, `fetch_rankings`, `fetch_trend_keywords`, `fetch_article`, `load_newsstand_items` …) | 주제 | `topics/entertain/collect/news.py` |
+| `stages/stage01_collect/blogs.py` | 전부 (`collect_blogs`, `fetch_blog_list` …) | 주제 | `topics/entertain/collect/blogs.py` (네이버 블로그 수집. 다른 주제가 쓰면 그때 공통으로 올림) |
+| `stages/stage01_collect/parsers.py` | 전부 | 주제 | `topics/entertain/collect/parsers.py` |
+| `stages/stage01_collect/newsstand_ct6.mjs` | — | 주제 | `topics/entertain/collect/newsstand_ct6.mjs` |
+| (새 파일) | `collect(ctx) -> CollectResult` | 주제 | `topics/entertain/collect/__init__.py` — 수집기 입구. 지금 `run_collect`의 뉴스·블로그 부분을 그대로 옮긴 것 |
+| `stages/stage01_collect/run.py` | `parse_args`, `append_log`, `run_collect`(틀), `main` | 공통 | 그대로. 날짜·저장 위치·캐시 위치·파일 쓰기·`collect_report.json`·`run.log`는 여기서. 수집 자체는 주제의 `collect(ctx)`를 부름 |
+| `stages/stage02_extract/extract.py` | `SYSTEM_PROMPT`, `EVENT_DEFINITIONS`, `EVENT_TYPES`, `STATUSES`, `DEFAULT_EVENT`, `PROMPT_VERSION`, `BATCH_SCHEMA` | 주제 | `topics/entertain/extract_prompt.py` (사건 종류가 주제마다 다름) |
+| `stages/stage02_extract/extract.py` | `build_items`, `normalize_record`, `cache_*`, `extract_items`, `build_user_message` | 공통 | 그대로. 프롬프트·사건 종류는 주제에서 받아 씀 |
+| `stages/stage03_cluster/*` | 전부 | 공통 | 그대로 |
+| `stages/stage04_merge/merge.py` | `SYSTEM_PROMPT`, `PROMPT_VERSION` | 주제 | `topics/entertain/merge_prompt.py` ("한국 연예 뉴스 편집자") |
+| `stages/stage04_merge/merge.py` | 나머지 (`build_merge_input`, `merge_clusters` …) | 공통 | 그대로 |
+| `stages/stage04_merge/score.py` | `DEFAULT_SCORING`(배점·논란 0.9배 목록), `_EPISODE`, `EPISODE_KEEP_EVENTS`, `is_episode_recap` | 주제 | `topics/entertain/pick.py` (고르는 기준) |
+| `stages/stage04_merge/score.py` | `score_issue`, `common_flags`, `pick_score`, `select_issues`, `trend_match` … | 공통 | 그대로. 감점·제외 판단은 주제의 `pick` 모듈 값을 받아 씀 |
+| `stages/stage05_render/writer.py` | `BASE_INSTRUCTIONS`, `RULE_FILES`, `TITLE_TYPES`, `WRITER_SCHEMA`, `MOODS`, `EMOJI_POOL`, `EMOJI_PLACES`, `TAG_MAX`, `MAX_BODY_PHOTOS`, `PROMPT_VERSION`, `build_system_prompt` | 주제 | `topics/entertain/write/prompt.py` |
+| `docs/TITLE_RULES.md`, `docs/BODY_RULES.md` | (프롬프트에 그대로 들어가는 규칙 문서) | 주제 | `topics/entertain/write/TITLE_RULES.md`, `BODY_RULES.md`. `docs/`에는 옮긴 곳을 가리키는 한 줄만 남김 |
+| `stages/stage05_render/writer.py` | `emoji_plan`, `build_user_message`, `assemble_draft`, `render_markdown`, `write_post` … | 공통 | 그대로. 주제 값(이모지 후보·태그 수 등)은 주제에서 받아 씀 |
+| `stages/stage05_render/checks.py` | `TYPE_TABLE`, `TYPE_BONUS`, `BROADCAST_EVENTS`, `HEAVY_EVENTS`, `WORK_ALIASES`, 길이 기준 `LEN_*`, `TITLE_LEN` | 주제 | `topics/entertain/write/check_rules.py` |
+| `stages/stage05_render/checks.py` | `body_check`, `title_check`, `pick_title`, 문장 쪼개기 정규식 | 공통 | 그대로 |
+| `stages/stage05_render/fix.py`, `qa.py`, `distance.py` | `FIX_SYSTEM`, `TITLE_SYSTEM`, `SYSTEM`, `REWRITE_SYSTEM` (글 다듬기·검수 프롬프트) | 주제 | `topics/entertain/write/review_prompts.py` |
+| `stages/stage05_render/material.py`, `run.py` | 전부 | 공통 | 그대로 |
+| `stages/stage06_images/*` | 전부 | 공통 | 그대로. 프롬프트에 "연예" 낱말이 있지만 이번 범위에선 옮기지 않음 → 패션 때 다시 봄(§9.10) |
+| `official_accounts.yaml` | 공식 SNS 계정 목록 | 공통 | 그대로 (사진 단계가 씀) |
+| `stages/stage07_publish/*` | 전부 | 공통 | 그대로. `run_once.py`에 `--topic` 추가, 계정 고르기에 `topic` 추가 |
+| `sources.yaml` | `blogs` + `settings` | 나눔 | 공통 값은 `settings.yaml`, 연예 값은 `topics/entertain/topic.yaml` (§9.6) |
+| `common/config.py` | `load_config`, `deep_merge`, `resolve_date`, `load_env` | 공통 | 그대로 + 주제별 설정 겹쳐 읽기 추가 |
+| (새 파일) | `current_topic()`, `load_topic(name)`, `topic_dir(name)` | 공통 | `common/topic.py` — 주제 이름 확인·불러오기 |
+
+### 9.4 수집기 결과 모양
+주제의 수집기는 `topics/<주제>/collect/__init__.py`에 `collect(ctx)` 하나를 둔다. 공통 틀(`stage01 run.py`)이 부르고, 파일 쓰기·보고서·로그는 틀이 한다.
+
+**입력 `ctx` (CollectContext)**
+
+| 필드 | 타입 | 뜻 |
+|---|---|---|
+| `client` | `HttpClient` | 공통 HTTP (요청 간격·재시도·UA) |
+| `date_iso` | `str` | 대상 날짜 `YYYY-MM-DD` (KST) |
+| `now` | `datetime` (KST) | 실행 시각 |
+| `settings` | `dict` | 겹쳐 읽은 최종 settings (§9.6) |
+| `sources` | `list[dict]` | 주제 소스 목록 (연예: 켜진 블로그 `enabled_blogs`) |
+| `cache_root` | `Path` | 캐시 루트 (`data/cache`). 주제가 하위 폴더를 정함 |
+| `refresh` | `bool` | 캐시 무시하고 새로 받기 |
+| `options` | `dict` | 실행 인자 (`skip_news`, `skip_blogs`, `skip_bodies`, `skip_newsstand`, `body_top_n`) |
+| `log` | `Callable[[str], None]` | `run.log`에 한 줄 쓰기 |
+
+**결과 `CollectResult`**
+
+| 필드 | 타입 | 뜻 |
+|---|---|---|
+| `files` | `dict[str, list[dict] \| dict]` | 틀이 `out/{date}/`에 쓸 파일. 이름이 `.jsonl`이면 줄마다 1건, `.json`이면 통째로. 연예: `news.jsonl`, `posts.jsonl`, `trend_keywords.json` |
+| `report` | `dict` | `collect_report.json`에 들어갈 본문. 연예: `{"skipped": {...}, "news": ..., "blogs": [...]}` (지금과 같은 키) |
+
+- 수집을 건너뛴 파일은 `files`에 넣지 않는다 → 이전 파일이 그대로 남는다(지금 동작).
+- 실패는 채널·소스 단위로 `report`에 적고, 예외로 전체를 멈추지 않는다(WORKFLOW §4).
+
+**항목 한 건 (Stage 2가 읽는 모양)** — `*.jsonl`의 각 줄
+
+| 필드 | 타입 | 필수 | 뜻 |
+|---|---|---|---|
+| `id` | `str` | 필수 | 항목 고유 id. 주제 안에서 겹치지 않게 (연예: `news_{office}_{article}`, `{blogId}_{logNo}`) |
+| `source_type` | `str` | 필수 | `news` \| `blog` (새 주제는 값을 늘릴 수 있음. Stage 2가 모르는 값은 `blog`처럼 다룸) |
+| `title` | `str` | 필수 | 제목 (HTML 정리 끝난 것) |
+| `url` | `str` | 필수 | 원문 주소 |
+| `published_at` | `str \| null` | 필수 | ISO 8601 +09:00. 모르면 `null` |
+| `body_text` | `str` | 선택 | 본문 앞부분 |
+| `summary` | `str` | 선택 | 요약(뉴스) |
+| `press` / `source_name` | `str` | 선택 | 언론사 / 블로그 이름 |
+| `channels` | `list[str]` | 선택 | 순위 채널 이름 (화제성 Reach 배점 키와 같아야 함) |
+| `rank` | `int \| null` | 선택 | 채널 중 가장 좋은 순위 |
+| `count` | `int \| null` | 선택 | 조회 수 등 |
+| `tags` | `list[str]` | 선택 | 블로그 태그 |
+| `fetched_at` | `str` | 필수 | 받은 시각 |
+
+- 연예 수집기의 실제 레코드는 §5 Stage 1의 `news.jsonl`·`posts.jsonl` 예와 같다. 이번 개편에서 필드는 **하나도 바꾸지 않는다**.
+- 화제성 보조 신호 파일(연예: `trend_keywords.json`)은 주제가 있으면 만들고, 없으면 Stage 4가 신호 없음으로 계산한다(지금도 파일이 없으면 그렇게 동작).
+
+### 9.5 `topics/<주제>/` 폴더 구성
+```
+topics/
+├─ __init__.py
+├─ entertain/                  ← 연예 (지금 돌고 있는 것)
+│  ├─ __init__.py              ← TOPIC = 이름·표시 이름·출력 폴더 규칙
+│  ├─ README.md                ← 이 주제가 무엇을 어디서 모으고 어떻게 쓰나
+│  ├─ topic.yaml               ← 소스 목록(blogs) + 주제 settings
+│  ├─ collect/                 ← 수집기
+│  │  ├─ __init__.py           ← collect(ctx) -> CollectResult
+│  │  ├─ news.py · blogs.py · parsers.py · newsstand_ct6.mjs
+│  ├─ extract_prompt.py        ← Stage 2 프롬프트·사건 종류
+│  ├─ merge_prompt.py          ← Stage 4 병합 프롬프트
+│  ├─ pick.py                  ← 고르는 기준 (기본 배점, 논란 0.9배 목록, 회차 줄거리 제외)
+│  └─ write/
+│     ├─ prompt.py             ← 작성 프롬프트·스키마·이모지 후보·PROMPT_VERSION
+│     ├─ check_rules.py        ← 제목·본문 검사의 주제별 값
+│     ├─ review_prompts.py     ← 다듬기·검수 프롬프트
+│     ├─ TITLE_RULES.md
+│     └─ BODY_RULES.md
+├─ fashion/                    ← 스타 패션 (이번엔 빈 틀)
+│  ├─ __init__.py · topic.yaml · collect/__init__.py (NotImplementedError)
+│  └─ README.md                ← 설계 메모: 착용 사진 소재, 상품(브랜드·가격·판매처) 확인, 사진 출처 원칙
+└─ _dummy/                     ← 시험 전용 가짜 주제 (밑줄로 시작 → 실제 실행 대상 아님)
+```
+- 주제 이름 규칙: 영어 소문자·숫자·밑줄(`^[a-z_][a-z0-9_]*$`). 밑줄로 시작하는 주제는 시험 전용이다.
+- 주제가 모듈을 안 두면(예: `merge_prompt.py` 없음) 연예 값을 쓰지 않고 **오류로 멈춘다**. 주제가 섞이면 엉뚱한 글이 나오기 때문이다. 빈 틀인 패션은 `collect`에서 바로 멈춘다.
+
+### 9.6 설정 읽는 순서
+**파일**
+- `settings.yaml` (프로젝트 루트, 새 파일) — 모든 주제 공통: `timezone`, `cluster_window_hours`, `body_excerpt_chars`, `llm`, `publish`
+- `topics/<주제>/topic.yaml` — 그 주제: `blogs`(소스 목록), `settings`의 `posts_per_day`, `news`, `scoring`
+- 지금의 `sources.yaml`은 이 두 파일로 나누고 지운다.
+
+**겹쳐 읽는 순서** (뒤가 앞을 덮어씀, `deep_merge` — dict는 재귀, 리스트·값은 통째로 교체)
+1. 코드 기본값: `common/config.py`의 공통 기본값
+2. 주제 코드 기본값: `topics/<주제>/pick.py` 등의 기본값 (연예: `news`·`scoring` 기본값 — 지금 `DEFAULT_SETTINGS`에 있던 것)
+3. `settings.yaml`의 `settings`
+4. `topics/<주제>/topic.yaml`의 `settings`
+
+- 연예에서 이 순서로 읽은 최종 dict는 **지금 `sources.yaml`을 읽은 결과와 키·값 모두 같아야 한다** (검수 조건 7).
+- 주제는 공통 값도 덮어쓸 수 있다(예: 패션만 `llm.writer_model`이나 `publish.runs`를 다르게).
+- `Config.root`(= `out/`, `data/`의 부모)는 **항상 프로젝트 루트**다. 지금은 `sources.yaml`이 있는 폴더라 루트와 같았는데, 주제 파일이 `topics/` 아래로 가도 바뀌지 않게 따로 정한다.
+- 호환: `load_config(path)`처럼 파일을 직접 주거나 환경변수 `SOURCES_PATH`가 있으면 **지금처럼 그 파일 하나만** 읽는다(`root` = 그 파일 폴더). 기존 테스트와 `--sources` 인자가 그대로 돈다.
+
+### 9.7 실행 인자 — 주제 고르기
+- 입구 명령: `python stages/stage07_publish/run_once.py --topic entertain`. **기본값 `entertain`** → 인자 없는 지금 명령(루틴)이 그대로 연예를 돈다.
+- 단계별 `run.py`에는 `--topic`을 더하지 않는다. 대신 환경변수 **`ISSUE_TOPIC`**으로 주제를 받는다(없으면 `entertain`).
+  - 근거: 단계 명령·`--help`가 지금과 똑같아야 한다(검수 조건 8). `SOURCES_PATH`처럼 이미 환경변수로 설정을 바꾸는 방식이 있다.
+  - `run_once.py`는 자식 단계를 부를 때 `ISSUE_TOPIC`을 넘긴다. 단계 인자 목록은 지금과 같다.
+- 모르는 주제 이름이면 설정 오류로 멈춘다(종료 코드 2, 지금의 설정 오류와 같음).
+- 출력 위치
+  - 연예: 지금과 같이 `out/{date}/…`, 캐시 `data/cache/{news,raw,extract}/…`, 잠금 `data/run_once.lock` (루틴·기록이 이 경로에 의존 → 검수 조건 9).
+  - 다른 주제: `out/topics/<주제>/{date}/…`, 캐시 `data/cache/topics/<주제>/…`, 잠금 `data/run_once.<주제>.lock`.
+    주제끼리 회차가 겹쳐도 서로 막지 않는다(계정·브라우저 프로필이 다르기 때문).
+  - 발행 기록은 주제와 상관없이 지금처럼 `out/{date}/publish/{계정}.json` 한 곳. 최근 쓴 이슈 거르기는 모든 계정 기록을 본다(다른 주제가 같은 스타를 같은 날 다시 쓰지 않게).
+
+### 9.8 계정별 주제 — `publish_accounts.yaml`의 `topic`
+```yaml
+accounts:
+  - name: issuekok
+    topic: entertain       # 이 계정이 쓰는 주제. 없으면 entertain
+    ...
+```
+- `run_once.py --topic X`는 `topic`이 X인 계정에만 배정한다. `topic`이 없는 계정은 `entertain`으로 본다 → **지금 파일을 고치지 않아도** 두 계정 모두 연예를 쓴다.
+- 이름이 비슷한 `settings.publish.topic`과는 다른 값이다. 그쪽은 네이버 발행 창의 "주제" 선택(지금 `null`)이다. 헷갈리지 않게 문서에 같이 적어 두고, 이름은 이번에 바꾸지 않는다(동작이 바뀌므로).
+
+### 9.9 옛 경로 유지 — 별칭 모듈
+- 기존 테스트는 고치지 않는다(사용자 결정). 테스트는 `stages.stage01_collect.news` 같은 옛 경로를 불러오고, 그 모듈 안의 함수를 `monkeypatch`로 바꾼다.
+- 그래서 옛 파일은 새 모듈을 **같은 모듈 객체**로 가리키게 둔다.
+  ```python
+  # stages/stage01_collect/news.py
+  import sys
+  import topics.entertain.collect.news as _m
+  sys.modules[__name__] = _m
+  ```
+  `from ... import *`로 다시 내보내면 바꿔 끼운 함수가 진짜 모듈에 안 닿아서 쓰지 않는다.
+- 상수만 옮긴 경우(예: `writer.PROMPT_VERSION`)는 옛 모듈에서 주제 값을 이름 그대로 다시 내보낸다. 값이 같은 객체라 비교 결과가 같다.
+- 별칭은 기존 테스트를 새 경로로 옮길 때까지 둔다. 언제 지울지는 패션 붙일 때 다시 정한다.
+
+### 9.10 이번에 안 하는 것 (패션 때 다시 볼 것)
+- 사진 단계(Stage 6) 프롬프트의 "연예" 낱말, 검색어 만들기의 방송사 목록(`queries.CHANNELS`)은 공통에 그대로 둔다. 패션은 착용 사진·상품 사진이 필요해서 사진 단계를 주제별로 나눌지 그때 정한다.
+- Stage 6이 연예 수집 캐시(`data/cache/news/`)에서 기사 사진을 읽는 부분도 그대로 둔다. 패션 수집기가 생기면 캐시 위치를 주제에서 받게 바꾼다.
+- `docs/REVIEW_RULES.md`는 공통 검수 문서로 둔다. 연예에만 맞는 항목은 패션 때 나눈다.
+- 루틴(issue-blog-run-1~9, planner)은 바꾸지 않는다. 패션 루틴은 패션 수집기가 생긴 뒤 따로 만든다.
+
+### 9.11 합치는 방법 (반영)
+- 회차 사이 빈 시간에 합친다. 합치기 전에 `data/run_once.lock`이 없는지(앞 회차가 안 도는지) 확인한다.
+- 합친 뒤 원래 폴더에 `settings.yaml`·`topics/entertain/topic.yaml`이 있는지, `sources.yaml`의 사용자 수정분이 옮겨졌는지 확인한다.
+- 합친 뒤 test1 계정으로 임시저장 시험 1회: `python -X utf8 stages/stage07_publish/run_once.py --mode save`.
+- 자세한 순서는 4단계에서 `docs/SETUP.md`에 적는다.
