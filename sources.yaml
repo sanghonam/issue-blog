@@ -84,3 +84,5 @@ settings:
     old_onset_hours: 24               # 처음 터진 지 이 시간 넘으면 -old_onset_penalty (2026-12-30)
     old_onset_penalty: 20
     max_onset_hours: 48               # 이 시간 넘은 이슈는 후보에서 뺌
+    negative_events: [논란, 사건사고, 법적분쟁]   # 2026-12-30: 선정 점수 0.9배 (홈판 연예 글 0%, 반응 상위 2%)
+    negative_factor: 0.9

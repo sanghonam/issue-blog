@@ -129,3 +129,17 @@ def test_select_drops_expired_from_pool():
     ex = next(i for i in out if i["onset_age_hours"] > 48)
     assert not ex["in_pool"] and not ex["selected"] and "expired" in ex["flags"]
     assert next(i for i in out if i["onset_age_hours"] < 48)["selected"]
+
+
+def test_negative_event_pick_score_lowered_2026_12_30():
+    # h6(60)·h5(59)가 남은 자리 1·2위인데 h6이 논란이면 0.9배(54) → h5·h4·h3 다음으로 밀림
+    issues = [_scored(f"h{k}", 90 - k * 5, k * 10) for k in range(8)]
+    issues[6]["event_types"] = {"논란": 2, "SNS": 1}
+    final, _ = sc.select_issues(issues, 5, {"candidate_ratio": 1.4, "anchor_ratio": 0.4})
+    sel = [i["title"] for i in final if i["selected"]]
+    assert sel[2:] == ["h5", "h4", "h3"]
+    assert next(i for i in final if i["title"] == "h6")["pick_score"] == 54.0
+    # 대표 자리(화제성 상위)는 논란이어도 그대로
+    issues[0]["event_types"] = {"사건사고": 1}
+    final, _ = sc.select_issues(issues, 5, {"candidate_ratio": 1.4, "anchor_ratio": 0.4})
+    assert [i["title"] for i in final if i["selected"]][0] == "h0"

@@ -26,6 +26,9 @@ DEFAULT_SCORING: dict[str, Any] = {
     "old_onset_hours": 24,   # 처음 터진 지 이 시간 넘으면 old_onset 감점
     "old_onset_penalty": 20,
     "max_onset_hours": 48,   # 이 시간 넘으면 후보 풀에서 아예 뺌
+    # 2026-12-30: 논란·사건 이슈는 선정 점수 0.9배. 근거: 홈판 연예 글 0%, 반응 상위 글 2%(하위 16%)
+    "negative_events": ["논란", "사건사고", "법적분쟁"],
+    "negative_factor": 0.9,
 }
 BLOG_CAP = 15
 PRESS_CAP = 10
@@ -218,8 +221,17 @@ def slot_counts(n: int, candidate_ratio: float, anchor_ratio: float) -> tuple[in
     return pool, anchors
 
 
-def pick_score(issue: dict[str, Any], weights: dict[str, float]) -> float:
-    return round(weights.get("heat", 0.6) * issue["heat"] + weights.get("opportunity", 0.4) * issue["opportunity"], 1)
+def main_event(issue: dict[str, Any]) -> str:
+    """묶인 글들의 event_type 중 가장 많은 것."""
+    et = issue.get("event_types") or {}
+    return max(et, key=et.get) if et else ""
+
+
+def pick_score(issue: dict[str, Any], weights: dict[str, float], cfg: dict[str, Any] | None = None) -> float:
+    s = weights.get("heat", 0.6) * issue["heat"] + weights.get("opportunity", 0.4) * issue["opportunity"]
+    if cfg and main_event(issue) in (cfg.get("negative_events") or []):
+        s *= float(cfg.get("negative_factor", 1.0))
+    return round(s, 1)
 
 
 def _heat_key(i: dict[str, Any]) -> tuple:
@@ -231,7 +243,7 @@ def select_issues(issues: list[dict[str, Any]], n: int, scoring: dict[str, Any] 
     cfg = {**DEFAULT_SCORING, **(scoring or {})}
     weights = {**DEFAULT_SCORING["pick_weights"], **(cfg.get("pick_weights") or {})}
     pool_size, anchor_n = slot_counts(n, float(cfg["candidate_ratio"]), float(cfg["anchor_ratio"]))
-    scored = [dict(i, pick_score=pick_score(i, weights)) for i in issues]
+    scored = [dict(i, pick_score=pick_score(i, weights, cfg)) for i in issues]
     max_onset = float(cfg["max_onset_hours"])
     too_old = lambda i: (i.get("onset_age_hours") or 0) > max_onset  # noqa: E731 — 처음 터진 지 오래된 이슈는 후보에서 뺌
     by_heat = sorted((i for i in scored if not too_old(i)), key=_heat_key)
