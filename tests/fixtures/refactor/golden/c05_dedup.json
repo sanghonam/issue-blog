@@ -103,7 +103,7 @@
      "id": "i12",
      "in_pool": false,
      "post_order": null,
-     "posted_dup": null,
+     "posted_dup": true,
      "rank": 12,
      "selected": false
     },
@@ -167,7 +167,7 @@
      "id": "i20",
      "in_pool": false,
      "post_order": null,
-     "posted_dup": null,
+     "posted_dup": true,
      "rank": 20,
      "selected": false
     },
@@ -431,7 +431,7 @@
      "id": "i53",
      "in_pool": false,
      "post_order": null,
-     "posted_dup": null,
+     "posted_dup": true,
      "rank": 53,
      "selected": false
     },
@@ -986,7 +986,7 @@
      "id": "i53",
      "in_pool": false,
      "post_order": null,
-     "posted_dup": null,
+     "posted_dup": true,
      "rank": 53,
      "selected": false
     },
@@ -1114,7 +1114,8 @@
    "info": {
     "chosen": [
      "i01",
-     "i04"
+     "i04",
+     "i09"
     ],
     "dropped": [
      "i02"
@@ -1188,10 +1189,10 @@
     {
      "id": "i09",
      "in_pool": false,
-     "post_order": null,
+     "post_order": 3,
      "posted_dup": null,
      "rank": 9,
-     "selected": false
+     "selected": true
     },
     {
      "id": "i10",
@@ -1213,7 +1214,7 @@
      "id": "i12",
      "in_pool": false,
      "post_order": null,
-     "posted_dup": null,
+     "posted_dup": true,
      "rank": 12,
      "selected": false
     },
@@ -1277,7 +1278,7 @@
      "id": "i20",
      "in_pool": false,
      "post_order": null,
-     "posted_dup": null,
+     "posted_dup": true,
      "rank": 20,
      "selected": false
     },
@@ -1541,7 +1542,7 @@
      "id": "i53",
      "in_pool": false,
      "post_order": null,
-     "posted_dup": null,
+     "posted_dup": true,
      "rank": 53,
      "selected": false
     },

@@ -50,21 +50,25 @@ def issue_as_post(issue: dict[str, Any]) -> dict[str, Any]:
 
 
 def drop_posted(issues: list[dict[str, Any]], posted: list[dict[str, Any]], need: int) -> dict[str, Any]:
-    """오늘 이미 쓴 이슈를 선별에서 빼고, 후보 풀(in_pool)에서 화제성 순으로 채운다. issues를 고쳐 쓴다.
-    같은 이슈 판단은 run.same_issue (태그 2개 이상 겹침)."""
+    """오늘 이미 쓴 이슈를 선별에서 빼고, 후보 풀(in_pool)에서 → 모자라면 풀 밖에서 화제성(rank) 순으로 채운다. issues를 고쳐 쓴다.
+    같은 이슈 판단은 run.same_issue (태그 2개 이상 겹침). Stage 4 제외 이슈(expired·episode)는 채우지 않는다."""
+    from stages.stage06_images.extract import SKIP_FLAGS
     dup = lambda i: any(same_issue(issue_as_post(i), p) for p in posted)  # noqa: E731
-    dropped = [i["id"] for i in issues if i.get("selected") and dup(i)]
-    keep = sorted((i for i in issues if i.get("selected") and not dup(i)), key=lambda i: i.get("post_order") or 0)
-    spare = sorted((i for i in issues if not i.get("selected") and i.get("in_pool") and not dup(i)),
-                   key=lambda i: i.get("rank") or 999)
+    dups = {i["id"] for i in issues if dup(i)}
+    dropped = [i["id"] for i in issues if i.get("selected") and i["id"] in dups]
+    keep = sorted((i for i in issues if i.get("selected") and i["id"] not in dups), key=lambda i: i.get("post_order") or 0)
+    rank = lambda i: i.get("rank") or 999  # noqa: E731
+    ok = [i for i in issues if not i.get("selected") and i["id"] not in dups
+          and not any(f in (i.get("flags") or []) for f in SKIP_FLAGS)]
+    spare = sorted((i for i in ok if i.get("in_pool")), key=rank) + sorted((i for i in ok if not i.get("in_pool")), key=rank)
     chosen = (keep + spare)[:need]
     ids = {i["id"] for i in chosen}
     for i in issues:
         i["selected"] = i["id"] in ids
         i["post_order"] = None
-        if i.get("in_pool") and dup(i):
+        if i["id"] in dups:
             i["in_pool"] = False  # 사진 단계가 예비로 끌어오지 않게 (12-30 09:20 회차: 오늘 쓴 전현무가 예비로 들어와 작성됨)
-            i["posted_dup"] = True
+            i["posted_dup"] = True  # 풀 밖 이슈도 표시 — 사진 단계가 풀 밖까지 예비를 찾으므로 (12-30 21:20 회차)
     for k, i in enumerate(chosen, 1):
         i["post_order"] = k
     return {"dropped": dropped, "chosen": [i["id"] for i in chosen]}

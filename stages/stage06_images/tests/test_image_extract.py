@@ -173,9 +173,35 @@ def test_fill_posts_replaces_photo_poor_issue():
         return passed[i["id"]]
     sel = ex.fill_posts(issues, fn)
     assert sel["posts"] == ["i01", "i04"] and [x["id"] for x in sel["skipped"]] == ["i02", "i05"]
-    assert seen == ["i01", "i02", "i05", "i04"]  # 풀 밖(i03)은 안 봄, 다 채우면 멈춤
+    assert seen == ["i01", "i02", "i05", "i04"]  # 풀 안 예비 먼저, 다 채우면 멈춤(풀 밖 i03은 안 봄)
     sel = ex.fill_posts(issues, lambda i: 9)
     assert sel["posts"] == ["i01", "i02"] and sel["tried_spare"] == 0
+
+
+def test_fill_posts_goes_outside_pool_when_spare_runs_out():
+    """풀 안 예비가 바닥나면 풀 밖 이슈를 rank 순으로 (2026-12-30 21:20 회차: 예비 2개뿐이라 1편만 발행).
+    최근에 쓴 이슈(posted_dup)·Stage 4 제외(expired·episode)는 건너뛴다."""
+    issues = [
+        {"id": "i01", "selected": True, "post_order": 1, "in_pool": True, "rank": 1},
+        {"id": "i02", "selected": True, "post_order": 2, "in_pool": True, "rank": 2},
+        {"id": "i03", "selected": False, "in_pool": True, "rank": 3},
+        {"id": "i04", "selected": False, "in_pool": False, "rank": 4, "posted_dup": True},
+        {"id": "i05", "selected": False, "in_pool": False, "rank": 5, "flags": ["episode"]},
+        {"id": "i06", "selected": False, "in_pool": False, "rank": 7},
+        {"id": "i07", "selected": False, "in_pool": False, "rank": 6, "flags": ["expired"]},
+        {"id": "i08", "selected": False, "in_pool": False, "rank": 8},
+        {"id": "i09", "selected": False, "in_pool": False, "rank": 9},
+    ]
+    seen = []
+
+    def fn(i):
+        seen.append(i["id"])
+        return {"i01": 5, "i08": 4}.get(i["id"], 0)
+    sel = ex.fill_posts(issues, fn)
+    assert sel["posts"] == ["i01", "i08"]
+    assert seen == ["i01", "i02", "i03", "i06", "i08"]
+    sel = ex.fill_posts(issues, lambda i: 0, max_spare=2)
+    assert sel["tried_spare"] == 2  # 시도 상한은 그대로
 
 
 def test_fallback_only_when_few():

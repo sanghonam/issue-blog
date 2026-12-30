@@ -251,3 +251,13 @@
 - [x] 전체 pytest 통과
 - **커밋**: `feat(stage07): 본문 글자색을 검정으로 직접 지정`
 
+### Step 5n. 예비 이슈가 바닥나면 후보 풀 밖에서도 채우기 (2026-12-30)
+
+- **목표**: 21:20 회차(2편)에서 풀 8개 중 4개가 오늘 쓴 이슈라 빠지고, 남은 2개가 사진 부족, 예비 2개 중 1개만 통과해 1편만 발행됨(이슈는 88개 있었음). 사용자: "없으면 후보풀 밖이라도 쳐다봐야지".
+- **파일**: `stages/stage06_images/extract.py`(`can_spare`, `post_order_candidates`: 풀 안 → 풀 밖 rank 순, `posted_dup`·`expired`·`episode` 건너뜀), `stages/stage07_publish/run_once.py`(`drop_posted`도 풀 밖에서 채우고, 풀 밖의 쓴 이슈에도 `posted_dup`), 테스트 2개, `docs/DESIGN.md`, 골든 `tests/fixtures/refactor/golden/c05_dedup.json`의 `drop`만 다시 만듦
+- **골든 차이(의도)**: 풀 밖 중복 이슈에 `posted_dup: true`가 붙음, 3편 요청 경우에 풀이 바닥나 2편이던 것이 풀 밖 이슈로 3편이 됨. 나머지 칸은 같음 확인.
+- **검증**: `python -m pytest -q`
+- [x] 풀 안 예비가 바닥나면 풀 밖 rank 순으로 시도, 쓴 이슈·제외 이슈는 건너뜀, 시도 상한(MAX_SPARE) 유지
+- [x] 전체 pytest 통과 (골든 지킴이는 다음 커밋에서 BASELINE 갱신)
+- **커밋**: `fix(stage06): 예비 이슈가 바닥나면 후보 풀 밖에서도 채우기`
+

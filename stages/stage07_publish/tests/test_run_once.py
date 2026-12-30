@@ -23,6 +23,22 @@ def test_drop_posted_replaces_with_pool_issue():
     assert issues[1].get("posted_dup") is True
 
 
+def test_drop_posted_fills_from_outside_pool():
+    """풀 안 예비가 모자라면 풀 밖에서 rank 순으로 채운다. 쓴 이슈·Stage 4 제외 이슈는 빼고,
+    풀 밖의 쓴 이슈도 posted_dup으로 표시한다 (2026-12-30 21:20 회차)."""
+    issues = [
+        {"id": "i01", "selected": True, "post_order": 1, "in_pool": True, "rank": 1, "headline_people": ["이효리"], "works": ["저스트 메이크업"]},
+        {"id": "i02", "selected": True, "post_order": 2, "in_pool": True, "rank": 2, "headline_people": ["송혜교", "수지"], "works": []},
+        {"id": "i03", "selected": False, "in_pool": False, "rank": 3, "headline_people": ["이효리"], "works": ["저스트 메이크업"]},
+        {"id": "i04", "selected": False, "in_pool": False, "rank": 4, "headline_people": ["나연"], "works": [], "flags": ["episode"]},
+        {"id": "i05", "selected": False, "in_pool": False, "rank": 5, "headline_people": ["유재석"], "works": []},
+    ]
+    posted = [{"tags": ["이효리", "저스트메이크업", "저스트 메이크업"]}]
+    res = ro.drop_posted(issues, posted, 2)
+    assert res == {"dropped": ["i01"], "chosen": ["i02", "i05"]}
+    assert issues[2].get("posted_dup") is True and issues[0].get("posted_dup") is True
+
+
 def test_archive_drafts_moves_previous_run(tmp_path):
     d = tmp_path / "drafts"
     d.mkdir()

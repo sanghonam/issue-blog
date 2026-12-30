@@ -180,10 +180,23 @@ def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageSt
     return doc
 
 
+SKIP_FLAGS = ("expired", "episode")  # Stage 4가 후보에서 뺀 이슈 (처음 터진 지 오래됨, 회차 줄거리)
+
+
+def can_spare(issue: dict[str, Any]) -> bool:
+    """예비로 쓸 수 있는 이슈: 선별 밖, 최근에 쓴 이슈 아님, Stage 4 제외 아님."""
+    return (not issue.get("selected") and not issue.get("posted_dup")
+            and not any(f in (issue.get("flags") or []) for f in SKIP_FLAGS))
+
+
 def post_order_candidates(issues: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """(선별 이슈 post_order 순, 예비 이슈 = 선별 밖 후보 풀 rank 순)."""
+    """(선별 이슈 post_order 순, 예비 이슈 = 후보 풀 rank 순 → 그다음 풀 밖 rank 순).
+    풀 밖까지 보는 이유: 2026-12-30 21:20 회차에 풀 8개 중 4개가 오늘 쓴 이슈라 예비가 2개뿐이어서 2편 중 1편만 발행됨
+    (사용자: "없으면 후보풀 밖이라도 쳐다봐야지")."""
     chosen = sorted((i for i in issues if i.get("selected")), key=lambda i: i.get("post_order") or 0)
-    spare = sorted((i for i in issues if not i.get("selected") and i.get("in_pool")), key=lambda i: i.get("rank") or 999)
+    rank = lambda i: i.get("rank") or 999  # noqa: E731
+    ok = [i for i in issues if can_spare(i)]
+    spare = sorted((i for i in ok if i.get("in_pool")), key=rank) + sorted((i for i in ok if not i.get("in_pool")), key=rank)
     return chosen, spare
 
 
