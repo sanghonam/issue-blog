@@ -131,6 +131,27 @@ def _highlights(raw: Any, blocks: list[dict[str, Any]], limit: int = 4) -> list[
 _QUOTE_CH = re.compile(r'["“”]')
 
 
+def _complete_sentences(hl: list[str], blocks: list[dict[str, Any]], max_lines: int = 3) -> list[str]:
+    """형광펜이 문장 중간 줄에서 끝나면 그 문장 끝 줄까지 늘린다 (2026-12-30 사용자: '평소 좋아하는 최민수를'만
+    칠해지고 다음 줄 '따라 해 본 것이라고 밝혔는데요'가 빠져 어중간함). 문장이 max_lines줄을 넘거나
+    문장에 따옴표가 있으면 늘리지 않는다."""
+    from stages.stage05_render.checks import sentences
+    out = list(hl)
+    for b in blocks:
+        if b.get("type") != "paragraph":
+            continue
+        for sent in sentences([ln for ln in b.get("lines") or [] if str(ln).strip()]):
+            if len(sent) > max_lines:
+                continue
+            hit = [i for i, ln in enumerate(sent) if any(h in ln for h in hl)]
+            if not hit:
+                continue
+            extra = sent[hit[-1] + 1:]
+            if extra and not any(_QUOTE_CH.search(ln) for ln in sent):  # 따옴표 발언 문장은 늘리지 않음
+                out.extend(ln.strip() for ln in extra if ln.strip() not in out)
+    return out
+
+
 def _similar_lines(lost: str, lines: list[str], min_ratio: float = 0.5, margin: float = 0.1) -> list[str]:
     """고치기로 문장이 바뀌어 사라진 형광펜 구절과 가장 비슷한 한두 줄. 따옴표가 든 줄은 뺀다.
     가장 비슷한 것이 min_ratio 이상이고, 겹치지 않는 다음 후보보다 margin 이상 앞설 때만 (2026-12-30 사용자:
@@ -170,7 +191,7 @@ def recheck_marks(draft: dict[str, Any]) -> None:
             if got:
                 hl = got
                 break
-    draft["highlights"] = hl
+    draft["highlights"] = _complete_sentences(hl, blocks)
 
 
 def _mark(line: str, highlights: list[str], bolds: list[str] = ()) -> str:
@@ -288,7 +309,7 @@ def assemble_draft(data: dict[str, Any], material: dict[str, Any], *, date: str,
         "title_candidates": candidates,
         "label": label,
         "blocks": blocks,
-        "highlights": (hl := _highlights(data.get("highlights"), blocks, limit=HIGHLIGHT_MAX)),
+        "highlights": (hl := _complete_sentences(_highlights(data.get("highlights"), blocks, limit=HIGHLIGHT_MAX), blocks)),
         "bolds": [x for x in _highlights(data.get("bolds"), blocks, limit=BOLD_MAX + len(hl))
                   if x not in hl and not re.search(r"(니다|[았었였했쳤졌렸켰웠왔겼]다|이다)$", x)][:BOLD_MAX],  # 어미까지 굵게 한 구절은 뺌 (2026-12-30 시험)
         "mood": mood,

@@ -226,3 +226,14 @@ def test_bold_past_ending_dropped():
     out = dict(LLM_OUT, highlights=[], bolds=["혼인신고도 마쳤다", "6세 연상"])
     d = wr.assemble_draft(out, MATERIAL, date=DATE, model="m")
     assert "혼인신고도 마쳤다" not in d["bolds"]
+
+
+def test_highlight_extends_to_sentence_end():
+    """형광펜이 문장 첫 줄에서 끊기면 문장 끝 줄까지 늘린다 (2026-12-30 김민 글)."""
+    from stages.stage05_render.writer import _complete_sentences
+    bl = [{"type": "paragraph", "lines": ["궁금증은 김민이 시상자로", "다시 무대에 오르며 풀렸습니다",
+                                          "평소 좋아하는 최민수를", "따라 해 본 것이라고 밝혔는데요"]}]
+    assert _complete_sentences(["평소 좋아하는 최민수를"], bl) == ["평소 좋아하는 최민수를", "따라 해 본 것이라고 밝혔는데요"]
+    assert _complete_sentences(["풀렸습니다"], bl) == ["풀렸습니다"]  # 이미 문장 끝이면 그대로
+    q = [{"type": "paragraph", "lines": ["그는 웃으며", "\"말이 안 돼\"라고 했습니다"]}]
+    assert _complete_sentences(["그는 웃으며"], q) == ["그는 웃으며"]  # 따옴표 줄로는 늘리지 않음
