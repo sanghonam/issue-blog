@@ -1,0 +1,6085 @@
+{
+ "date": "2026-12-29",
+ "reference_time": "2026-12-29T10:39:56+09:00",
+ "model": "claude-haiku-5-5",
+ "selection": {
+  "posts_per_day": 5,
+  "pool_size": 20,
+  "anchor_slots": 2,
+  "other_slots": 3,
+  "pick_weights": {
+   "heat": 0.6,
+   "opportunity": 0.4
+  },
+  "candidate_ratio": 4,
+  "anchor_ratio": 0.4
+ },
+ "issues": [
+  {
+   "id": "i01",
+   "rank": 1,
+   "cluster_ids": [
+    "c02"
+   ],
+   "title": "나는 솔로 옥순·영호, 위장 결별 놓고 폭로 공방 이어가",
+   "summary": "나는 솔로 31기 옥순이 전 연인 영호를 향해 위장 결별 등을 폭로하는 장문의 글을 올렸다. 영호가 반박에 나서며 양측의 진실공방이 이어지고 있다.",
+   "key_points": [
+    "옥순이 영호에 재반격하는 장문의 글 게시",
+    "옥순이 위장 결별과 관련한 폭로를 이어감",
+    "영호가 반박하며 양측 주장이 충돌"
+   ],
+   "status": "복합",
+   "headline_people": [
+    "옥순",
+    "영호"
+   ],
+   "importance": 4,
+   "merged_by": "llm",
+   "people": [
+    "옥순",
+    "영호"
+   ],
+   "groups": [],
+   "works": [
+    "나는 솔로",
+    "무한도전"
+   ],
+   "event_types": {
+    "논란": 5,
+    "열애": 2
+   },
+   "statuses": {
+    "공식입장": 6,
+    "보도": 1
+   },
+   "item_count": 7,
+   "blog_count": 2,
+   "news_count": 2,
+   "news_items": 4,
+   "blog_items": 3,
+   "max_news_rank": 16,
+   "channel_best_rank": {
+    "five_minutes": 16,
+    "most_viewed": 19
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T09:20:46+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T01:23:46+09:00",
+    "2026-12-29T08:08:00+09:00",
+    "2026-12-29T09:09:53+09:00",
+    "2026-12-29T09:20:46+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "스타뉴스",
+     "rank": 19,
+     "channels": [
+      "most_viewed"
+     ],
+     "title": "[전문]31기 옥순 \"영호 여친 사진 파묘..XX, XXX\" 욕설 분노[스타이슈]",
+     "url": "https://n.news.naver.com/article/108/0003498571",
+     "published_at": "2026-12-29T00:00:00+09:00"
+    },
+    {
+     "type": "news",
+     "press": "스타뉴스",
+     "rank": 25,
+     "channels": [
+      "most_viewed"
+     ],
+     "title": "31기 옥순, '위장 결별' 작심 폭로에 영호도 입열었다..\"물어?\" 의미심장 [스타이슈]",
+     "url": "https://n.news.naver.com/article/108/0003498534",
+     "published_at": "2026-12-29T00:00:00+09:00"
+    },
+    {
+     "type": "news",
+     "press": "스타뉴스",
+     "rank": 27,
+     "channels": [
+      "most_viewed"
+     ],
+     "title": "[속보]'위장이별' 아니라더니..31기 옥순, 몰래 교제 인정 \"영호父 반대, 모욕 상처\"[전문]",
+     "url": "https://n.news.naver.com/article/108/0003498496",
+     "published_at": "2026-12-29T00:00:00+09:00"
+    },
+    {
+     "type": "blog",
+     "name": "♡ 순이네 ♡",
+     "title": "31기 옥순, ‘위장이별’ 아니었다 영호와 몰래 교제 인정 “父 반대·모욕에 상처”",
+     "url": "https://blog.naver.com/woaltaa/224534657204",
+     "published_at": "2026-12-29T01:23:46+09:00"
+    },
+    {
+     "type": "news",
+     "press": "스포츠조선",
+     "rank": 16,
+     "channels": [
+      "five_minutes"
+     ],
+     "title": "[전문]31기 옥순, 영호에 재반격 “풀대출 개원 빚쟁이 우울증 멘헤라 남친이었다” 치과 찾아간 이유까지",
+     "url": "https://n.news.naver.com/article/076/0004479157",
+     "published_at": "2026-12-29T08:08:00+09:00"
+    },
+    {
+     "type": "blog",
+     "name": "연예 INSIDE",
+     "title": "31기 옥순, 영호에 재반격 공개.. 치과 방문의 진짜 목적은?",
+     "url": "https://blog.naver.com/bang_talk/224534903974",
+     "published_at": "2026-12-29T09:09:53+09:00"
+    },
+    {
+     "type": "blog",
+     "name": "연예 INSIDE",
+     "title": "31기 영호, 옥순 폭로 반박.. 여자친구 신상 유포와 병원 방문에 대한 입장은?",
+     "url": "https://blog.naver.com/bang_talk/224534916940",
+     "published_at": "2026-12-29T09:20:46+09:00"
+    }
+   ],
+   "heat": 82.8,
+   "heat_breakdown": {
+    "reach": 37.8,
+    "spread": 15.0,
+    "velocity": 17,
+    "substance": 13,
+    "penalty": 0
+   },
+   "opportunity": 22.5,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 12.5,
+    "fresh": 20,
+    "rise": 0.0,
+    "saturation": -10,
+    "common": 0
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "entertain_five_minutes",
+    "trend_keyword",
+    "blog"
+   ],
+   "trend_keyword": {
+    "rank": 2,
+    "keyword": "나는솔로 31기 옥순 영호와 갈등"
+   },
+   "first_seen": true,
+   "latest_age_hours": 1.3,
+   "momentum": "급상승",
+   "flags": [],
+   "pick_score": 58.7,
+   "role": "anchor",
+   "in_pool": true,
+   "selected": true,
+   "post_order": 1
+  },
+  {
+   "id": "i02",
+   "rank": 2,
+   "cluster_ids": [
+    "c04"
+   ],
+   "title": "송혜교, 수지 영화 VIP 시사회 찾아 응원",
+   "summary": "송혜교가 수지의 영화 VIP 시사회를 조용히 찾아 응원했다는 소식이다. 송혜교는 SNS로 시사회 현장을 공개하며 응원을 전했다.",
+   "key_points": [
+    "송혜교가 수지의 영화 VIP 시사회 방문",
+    "송혜교가 SNS에 현장 사진 공개",
+    "두 사람의 13살 차 우정이 화제"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "송혜교",
+    "수지"
+   ],
+   "importance": 3,
+   "merged_by": "llm",
+   "people": [
+    "수지",
+    "송혜교",
+    "이진욱"
+   ],
+   "groups": [],
+   "works": [
+    "실연당한 사람들을 위한 일곱 시 조찬 모임",
+    "다 이루어질지니"
+   ],
+   "event_types": {
+    "행사": 5
+   },
+   "statuses": {
+    "보도": 4,
+    "공식입장": 1
+   },
+   "item_count": 5,
+   "blog_count": 3,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 4,
+   "max_news_rank": 10,
+   "channel_best_rank": {
+    "most_viewed": 10,
+    "five_minutes": 10,
+    "sympathy": 10
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T08:37:49+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T00:26:34+09:00",
+    "2026-12-29T06:58:47+09:00",
+    "2026-12-29T08:10:23+09:00",
+    "2026-12-29T08:37:49+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "마이데일리",
+     "rank": 10,
+     "channels": [
+      "most_viewed",
+      "five_minutes",
+      "sympathy"
+     ],
+     "title": "송혜교, 안 온 줄 알았더니…얼굴 꽁꽁 가리고 수지 응원 '특급 의리'",
+     "url": "https://n.news.naver.com/article/117/0004136692",
+     "published_at": "2026-12-29T00:00:00+09:00"
+    },
+    {
+     "type": "blog",
+     "name": "♡ 순이네 ♡",
+     "title": "수지 꽃다발 파묻힘, 이진욱 빈손 미소만 시사회 화제",
+     "url": "https://blog.naver.com/woaltaa/224534613515",
+     "published_at": "2026-12-29T00:26:34+09:00"
+    },
+    {
+     "type": "blog",
+     "name": "연예 INSIDE",
+     "title": "송혜교, 수지 응원 특급 의리.. 시사회 현장에서 송혜교가 취한 행동은?",
+     "url": "https://blog.naver.com/bang_talk/224534796069",
+     "published_at": "2026-12-29T06:58:47+09:00"
+    },
+    {
+     "type": "blog",
+     "name": "트렌드 리플레이",
+     "title": "송혜교 수지 시사회, 포토월 대신 객석에 간 이유",
+     "url": "https://blog.naver.com/starsports_now/224534846079",
+     "published_at": "2026-12-29T08:10:23+09:00"
+    },
+    {
+     "type": "blog",
+     "name": "연예 INSIDE",
+     "title": "송혜교 수지, 13살차 우정.. 시사회에서 포착된 두 사람의 친분은?",
+     "url": "https://blog.naver.com/bang_talk/224534870800",
+     "published_at": "2026-12-29T08:37:49+09:00"
+    }
+   ],
+   "heat": 80.5,
+   "heat_breakdown": {
+    "reach": 40,
+    "spread": 17.5,
+    "velocity": 12,
+    "substance": 11,
+    "penalty": 0
+   },
+   "opportunity": 13.8,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 18.8,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": -20,
+    "common": 0
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "entertain_five_minutes",
+    "entertain_sympathy",
+    "trend_keyword",
+    "blog"
+   ],
+   "trend_keyword": {
+    "rank": 8,
+    "keyword": "현혹 수지 김선호 만남"
+   },
+   "first_seen": true,
+   "latest_age_hours": 2.0,
+   "momentum": "급상승",
+   "flags": [],
+   "pick_score": 53.8,
+   "role": "anchor",
+   "in_pool": true,
+   "selected": true,
+   "post_order": 2
+  },
+  {
+   "id": "i03",
+   "rank": 3,
+   "cluster_ids": [
+    "c10"
+   ],
+   "title": "공효진 부부 뉴욕 귀국 근황, 김고은은 크리스마스 공유",
+   "summary": "공효진이 SNS에 남편 케빈오와 뉴욕에서 귀국을 준비하는 사진을 올렸다. 김고은은 공효진 부부와 보낸 미국 크리스마스 사진을 공개하며 행복했다고 전했다.",
+   "key_points": [
+    "공효진, 케빈오와 뉴욕에서 한국 귀국 준비 사진 공개",
+    "김고은이 공효진 부부와 미국에서 보낸 크리스마스 공개"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "공효진",
+    "김고은"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "공효진",
+    "케빈오",
+    "김고은"
+   ],
+   "groups": [],
+   "works": [],
+   "event_types": {
+    "SNS": 2
+   },
+   "statuses": {
+    "공식입장": 2
+   },
+   "item_count": 2,
+   "blog_count": 1,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 1,
+   "max_news_rank": 6,
+   "channel_best_rank": {
+    "most_viewed": 6,
+    "five_minutes": 6
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T06:14:00+09:00",
+    "2026-12-29T08:08:31+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T06:14:00+09:00",
+    "2026-12-29T08:08:31+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "스타뉴스",
+     "rank": 6,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "title": "'케빈오♥' 공효진, 뉴욕서 둘이 아닌 셋이서 韓 귀국..\"우리 꼬은이도\" [스타이슈]",
+     "url": "https://n.news.naver.com/article/108/0003498550",
+     "published_at": "2026-12-29T06:14:00+09:00"
+    },
+    {
+     "type": "blog",
+     "name": "트렌드 리플레이",
+     "title": "“행복했어요” 김고은이 공효진과 보낸 크리스마스",
+     "url": "https://blog.naver.com/starsports_now/224534844368",
+     "published_at": "2026-12-29T08:08:31+09:00"
+    }
+   ],
+   "heat": 66.5,
+   "heat_breakdown": {
+    "reach": 40,
+    "spread": 7.5,
+    "velocity": 10,
+    "substance": 9,
+    "penalty": 0
+   },
+   "opportunity": 7.5,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 12.5,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": -20,
+    "common": 0
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "entertain_five_minutes",
+    "blog"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 2.5,
+   "momentum": "급상승",
+   "flags": [],
+   "pick_score": 42.9,
+   "role": "pick",
+   "in_pool": true,
+   "selected": true,
+   "post_order": 3
+  },
+  {
+   "id": "i04",
+   "rank": 4,
+   "cluster_ids": [
+    "c08"
+   ],
+   "title": "이효리, '저스트 메이크업2'서 손톱 사고 고백에 눈물",
+   "summary": "이효리가 '저스트 메이크업' 시즌2에서 반려견 싸움을 말리다 손가락을 다쳐 손톱을 잃은 과거 사고를 고백했다. 결승에서 그레이스 안이 이를 헤아린 손톱 장식을 준비해 이효리가 울컥했다.",
+   "key_points": [
+    "이효리가 과거 손가락 사고 고백",
+    "방송에서 눈물을 보임",
+    "그레이스 안이 손톱 장식으로 감동 전달"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "이효리",
+    "그레이스안"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "이효리",
+    "그레이스안"
+   ],
+   "groups": [],
+   "works": [
+    "저스트 메이크업"
+   ],
+   "event_types": {
+    "방송발언": 1,
+    "예능": 1
+   },
+   "statuses": {
+    "공식입장": 1,
+    "보도": 1
+   },
+   "item_count": 2,
+   "blog_count": 1,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 1,
+   "max_news_rank": 2,
+   "channel_best_rank": {
+    "most_viewed": 2,
+    "five_minutes": 2
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-28T15:00:00+09:00",
+    "2026-12-29T08:03:17+09:00"
+   ],
+   "item_times": [
+    "2026-12-28T15:00:00+09:00",
+    "2026-12-29T08:03:17+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "텐아시아",
+     "rank": 2,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "title": "이효리, 사고로 손가락 부러졌다…신경 다 끊어져, 결국 오열 \"지금도 손톱 없어\" ('저메컵2')",
+     "url": "https://n.news.naver.com/article/312/0000790750",
+     "published_at": "2026-12-28T15:00:00+09:00"
+    },
+    {
+     "type": "blog",
+     "name": "트렌드 리플레이",
+     "title": "저스트 메이크업2 이효리가 손톱 장식에 울컥한 이유",
+     "url": "https://blog.naver.com/starsports_now/224534839577",
+     "published_at": "2026-12-29T08:03:17+09:00"
+    }
+   ],
+   "heat": 66.5,
+   "heat_breakdown": {
+    "reach": 40,
+    "spread": 7.5,
+    "velocity": 10,
+    "substance": 9,
+    "penalty": 0
+   },
+   "opportunity": 7.5,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 12.5,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": -20,
+    "common": 0
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "entertain_five_minutes",
+    "blog"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 2.6,
+   "momentum": "급상승",
+   "flags": [],
+   "pick_score": 42.9,
+   "role": "pick",
+   "in_pool": true,
+   "selected": true,
+   "post_order": 4
+  },
+  {
+   "id": "i05",
+   "rank": 5,
+   "cluster_ids": [
+    "c09"
+   ],
+   "title": "조윤희 '솔로라서2'서 재혼은 '한 번으로 족하다'",
+   "summary": "조윤희가 SBS Plus '솔로라서2'에서 결혼은 추천하면서도 자신의 재혼에는 선을 그었다. 전남편 이동건과의 결혼 생활을 언급하며 속내를 전했다.",
+   "key_points": [
+    "결혼은 추천하지만 재혼은 원하지 않는다고 답변",
+    "'솔로라서2' 방송에서 발언",
+    "전남편 이동건과의 결혼 생활 언급"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "조윤희"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "조윤희"
+   ],
+   "groups": [],
+   "works": [
+    "솔로라서2"
+   ],
+   "event_types": {
+    "방송발언": 2
+   },
+   "statuses": {
+    "공식입장": 2
+   },
+   "item_count": 2,
+   "blog_count": 1,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 1,
+   "max_news_rank": 4,
+   "channel_best_rank": {
+    "most_viewed": 4,
+    "five_minutes": 4
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-28T14:18:00+09:00",
+    "2026-12-29T07:57:47+09:00"
+   ],
+   "item_times": [
+    "2026-12-28T14:18:00+09:00",
+    "2026-12-29T07:57:47+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "스포츠조선",
+     "rank": 4,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "title": "조윤희, 전남편 이동건과 결혼 생활 얼마나 힘들었으면...\"재혼 NO, 한번으로 족해\"",
+     "url": "https://n.news.naver.com/article/076/0004478971",
+     "published_at": "2026-12-28T14:18:00+09:00"
+    },
+    {
+     "type": "blog",
+     "name": "트렌드 리플레이",
+     "title": "결혼은 추천해도 “한 번으로 족하다” 조윤희가 전한 속내",
+     "url": "https://blog.naver.com/starsports_now/224534835154",
+     "published_at": "2026-12-29T07:57:47+09:00"
+    }
+   ],
+   "heat": 66.5,
+   "heat_breakdown": {
+    "reach": 40,
+    "spread": 7.5,
+    "velocity": 10,
+    "substance": 9,
+    "penalty": 0
+   },
+   "opportunity": 7.5,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 12.5,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": -20,
+    "common": 0
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "entertain_five_minutes",
+    "blog"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 2.7,
+   "momentum": "급상승",
+   "flags": [],
+   "pick_score": 42.9,
+   "role": "pick",
+   "in_pool": true,
+   "selected": true,
+   "post_order": 5
+  },
+  {
+   "id": "i06",
+   "rank": 6,
+   "cluster_ids": [
+    "c06"
+   ],
+   "title": "이서진, SBS 연예대상 불참 선언 후 대상 후보 올라",
+   "summary": "이서진이 2026 SBS 연예대상 불참을 선언했지만 '올해의 예능인' 대상 후보 6인에 포함됐다는 보도가 나왔다. 이서진이 생애 첫 대상에 도전하게 됐다.",
+   "key_points": [
+    "이서진, 연예대상 불참 입장 밝힘",
+    "올해의 예능인 대상 후보 6인에 포함",
+    "유재석, 신동엽 등과 경쟁"
+   ],
+   "status": "복합",
+   "headline_people": [
+    "이서진"
+   ],
+   "importance": 3,
+   "merged_by": "llm",
+   "people": [
+    "이서진",
+    "유재석",
+    "신동엽",
+    "김구라",
+    "전현무"
+   ],
+   "groups": [],
+   "works": [
+    "비서진",
+    "2026 SBS 연예대상"
+   ],
+   "event_types": {
+    "수상": 2,
+    "기타": 1
+   },
+   "statuses": {
+    "보도": 3
+   },
+   "item_count": 3,
+   "blog_count": 1,
+   "news_count": 2,
+   "news_items": 2,
+   "blog_items": 1,
+   "max_news_rank": 2,
+   "channel_best_rank": {
+    "most_viewed": 2,
+    "five_minutes": 2
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-28T16:29:00+09:00",
+    "2026-12-29T07:53:27+09:00"
+   ],
+   "item_times": [
+    "2026-12-28T16:29:00+09:00",
+    "2026-12-29T06:00:00+09:00",
+    "2026-12-29T07:53:27+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "TV리포트",
+     "rank": 21,
+     "channels": [
+      "five_minutes"
+     ],
+     "title": "이서진, 결국 사고쳤다…생애 첫 대상 후보 '반전'→유재석·신동엽과 정면승부",
+     "url": "https://n.news.naver.com/article/213/0001413195",
+     "published_at": "2026-12-28T16:29:00+09:00"
+    },
+    {
+     "type": "news",
+     "press": "텐아시아",
+     "rank": 2,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "title": "[공식] 이서진, SBS 연예대상 불참 선언…결국 대상 후보 올랐다, 김광규는 제외",
+     "url": "https://n.news.naver.com/article/312/0000790819",
+     "published_at": "2026-12-29T06:00:00+09:00"
+    },
+    {
+     "type": "blog",
+     "name": "트렌드 리플레이",
+     "title": "안 간다던 시상식인데…이서진이 처음 대상 후보에 올랐네요",
+     "url": "https://blog.naver.com/starsports_now/224534832022",
+     "published_at": "2026-12-29T07:53:27+09:00"
+    }
+   ],
+   "heat": 68.0,
+   "heat_breakdown": {
+    "reach": 40,
+    "spread": 10.0,
+    "velocity": 10,
+    "substance": 8,
+    "penalty": 0
+   },
+   "opportunity": 3.3,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 8.3,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": -20,
+    "common": 0
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "entertain_five_minutes",
+    "blog"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 2.8,
+   "momentum": "급상승",
+   "flags": [],
+   "pick_score": 42.1,
+   "role": "pick",
+   "in_pool": true,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i07",
+   "rank": 7,
+   "cluster_ids": [
+    "c13"
+   ],
+   "title": "카리나, 세계에서 가장 아름다운 얼굴 2위 올라",
+   "summary": "에스파 카리나가 미국 TC 캔들러의 '2026 세계에서 가장 아름다운 얼굴 100인'에서 2위에 올랐다. 로제, 장원영도 순위에 포함됐다.",
+   "key_points": [
+    "TC 캔들러 2026 순위에서 카리나 2위",
+    "로제, 장원영도 순위권 포함"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "카리나"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "카리나"
+   ],
+   "groups": [
+    "에스파"
+   ],
+   "works": [],
+   "event_types": {
+    "차트기록": 2
+   },
+   "statuses": {
+    "보도": 2
+   },
+   "item_count": 2,
+   "blog_count": 1,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 1,
+   "max_news_rank": 26,
+   "channel_best_rank": {
+    "five_minutes": 26
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T07:01:00+09:00",
+    "2026-12-29T08:26:40+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T07:01:00+09:00",
+    "2026-12-29T08:26:40+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "스포츠서울",
+     "rank": 26,
+     "channels": [
+      "five_minutes"
+     ],
+     "title": "“산타복 미국서도 통했다” 카리나, 세계 미모 순위 2위 등극…로제·장원영 포함",
+     "url": "https://n.news.naver.com/article/468/0001290436",
+     "published_at": "2026-12-29T07:01:00+09:00"
+    },
+    {
+     "type": "blog",
+     "name": "연예 INSIDE",
+     "title": "카리나, 세계 미모 2위 등극.. 순위권에 오른 K팝 스타는 누구?",
+     "url": "https://blog.naver.com/bang_talk/224534860363",
+     "published_at": "2026-12-29T08:26:40+09:00"
+    }
+   ],
+   "heat": 38.8,
+   "heat_breakdown": {
+    "reach": 15.2,
+    "spread": 7.5,
+    "velocity": 10,
+    "substance": 6,
+    "penalty": 0
+   },
+   "opportunity": 39.3,
+   "opportunity_breakdown": {
+    "early": 11.8,
+    "blog_edge": 12.5,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": 0
+   },
+   "signals": [
+    "entertain_five_minutes",
+    "trend_keyword",
+    "blog"
+   ],
+   "trend_keyword": {
+    "rank": 4,
+    "keyword": "카리나 세계 미모 2위 선정"
+   },
+   "first_seen": true,
+   "latest_age_hours": 2.2,
+   "momentum": "급상승",
+   "flags": [],
+   "pick_score": 39.0,
+   "role": "rising",
+   "in_pool": true,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i08",
+   "rank": 8,
+   "cluster_ids": [
+    "c14"
+   ],
+   "title": "'두번째 시그널' 최종회 시청률 7.4%로 종영",
+   "summary": "tvN '두번째 시그널'이 최종회 시청률 7.4%로 막을 내리며 아쉬운 성적을 남겼다는 분석이 나왔다. 최종회에서는 차수현, 이재한, 박해영이 다시 모여 열린 결말을 맞았다.",
+   "key_points": [
+    "최종회 시청률 7.4%",
+    "차수현, 이재한, 박해영 재회로 열린 결말",
+    "조진웅 주연 작품의 부진 평가"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "조진웅",
+    "김혜수"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "조진웅",
+    "김혜수",
+    "이제훈"
+   ],
+   "groups": [],
+   "works": [
+    "두번째 시그널"
+   ],
+   "event_types": {
+    "시청률": 1,
+    "작품공개": 1
+   },
+   "statuses": {
+    "의견/분석": 2
+   },
+   "item_count": 2,
+   "blog_count": 2,
+   "news_count": 0,
+   "news_items": 0,
+   "blog_items": 2,
+   "max_news_rank": null,
+   "channel_best_rank": {},
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T07:51:13+09:00",
+    "2026-12-29T09:31:39+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T07:51:13+09:00",
+    "2026-12-29T09:31:39+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "blog",
+     "name": "트렌드 리플레이",
+     "title": "두번째 시그널 결말, 이재한과 차수현이 다시 만난 이유",
+     "url": "https://blog.naver.com/starsports_now/224534830483",
+     "published_at": "2026-12-29T07:51:13+09:00"
+    },
+    {
+     "type": "blog",
+     "name": "연예 INSIDE",
+     "title": "조진웅 ‘두번째 시그널’ 7.4% 부진.. 최종회에서 드러난 결말과 인물들의 행보는?",
+     "url": "https://blog.naver.com/bang_talk/224534929964",
+     "published_at": "2026-12-29T09:31:39+09:00"
+    }
+   ],
+   "heat": 32.0,
+   "heat_breakdown": {
+    "reach": 0.0,
+    "spread": 10.0,
+    "velocity": 16,
+    "substance": 6,
+    "penalty": 0
+   },
+   "opportunity": 45.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 25.0,
+    "fresh": 20,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": 0
+   },
+   "signals": [
+    "blog"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 1.1,
+   "momentum": "신규",
+   "flags": [],
+   "pick_score": 37.2,
+   "role": "niche",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i09",
+   "rank": 9,
+   "cluster_ids": [
+    "c03",
+    "c22"
+   ],
+   "title": "임영웅 팬클럽 영웅시대, 기부 누적 속 보건복지부 장관 표창",
+   "summary": "임영웅 팬클럽 영웅시대가 자립준비청년 지원 등으로 6년간 47억원을 기부했고 보건복지부 장관 표창을 받았다. 임영웅은 인스타그램으로 이를 축하했다.",
+   "key_points": [
+    "영웅시대 충북방 자립준비청년 주거 지원 600만원 기탁",
+    "영웅시대 6년간 기부 누적 47억원이라고 보도",
+    "보건복지부 장관 표창 수상, 임영웅이 인스타그램으로 축하"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "임영웅"
+   ],
+   "importance": 3,
+   "merged_by": "llm",
+   "people": [
+    "임영웅",
+    "박진영",
+    "아이유",
+    "신민아"
+   ],
+   "groups": [],
+   "works": [],
+   "event_types": {
+    "기부선행": 5,
+    "수상": 1
+   },
+   "statuses": {
+    "보도": 4,
+    "공식입장": 2
+   },
+   "item_count": 6,
+   "blog_count": 0,
+   "news_count": 4,
+   "news_items": 6,
+   "blog_items": 0,
+   "max_news_rank": 9,
+   "channel_best_rank": {
+    "sympathy": 9
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-28T08:30:00+09:00",
+    "2026-12-29T08:30:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-28T08:30:00+09:00",
+    "2026-12-28T16:58:00+09:00",
+    "2026-12-29T07:27:00+09:00",
+    "2026-12-29T08:01:00+09:00",
+    "2026-12-29T08:30:00+09:00",
+    "2026-12-29T08:30:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "스타뉴스",
+     "rank": 9,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "자립준비청년들에 온기..임영웅 팬클럽 '영웅시대 충북방', 연말 맞아 600만원 기부 '누적 4274만원 달성'",
+     "url": "https://n.news.naver.com/article/108/0003498368",
+     "published_at": "2026-12-28T08:30:00+09:00"
+    },
+    {
+     "type": "news",
+     "press": "뉴스엔",
+     "rank": 26,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "아이유 6억→임영웅 4억·박진영 11억, 2026 불변의 기부천사[종합]",
+     "url": "https://n.news.naver.com/article/609/0001200920",
+     "published_at": "2026-12-28T16:58:00+09:00"
+    },
+    {
+     "type": "news",
+     "press": "스포츠경향",
+     "rank": 11,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "임영웅 “영웅시대, 감사합니다”…장관표창 동반 축하",
+     "url": "https://n.news.naver.com/article/144/0001157170",
+     "published_at": "2026-12-29T07:27:00+09:00"
+    },
+    {
+     "type": "news",
+     "press": "MHN스포츠",
+     "rank": 25,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "박진영·아이유·임영웅·신민아, 22억 나눴다…2026년 밝힌 ★들의 '통 큰 나눔' [종합]",
+     "url": "https://n.news.naver.com/article/445/0000502532",
+     "published_at": "2026-12-29T08:01:00+09:00"
+    },
+    {
+     "type": "news",
+     "press": "스타뉴스",
+     "rank": 17,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "임영웅·영웅시대, 6년간 47억원 기부..보건복지부 장관 표창 '선한 영향력 아름다운 결실'",
+     "url": "https://n.news.naver.com/article/108/0003498576",
+     "published_at": "2026-12-29T08:30:00+09:00"
+    },
+    {
+     "type": "news",
+     "press": "스타뉴스",
+     "rank": 18,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "어린이들의 꿈 따뜻한 손길로 응원..임영웅 팬클럽 서울 동북부 영웅시대, '칭찬 저금통 계수 봉사' 동참",
+     "url": "https://n.news.naver.com/article/108/0003498578",
+     "published_at": "2026-12-29T08:30:00+09:00"
+    }
+   ],
+   "heat": 48.7,
+   "heat_breakdown": {
+    "reach": 14.7,
+    "spread": 10,
+    "velocity": 13,
+    "substance": 11,
+    "penalty": 0
+   },
+   "opportunity": 15.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": 0
+   },
+   "signals": [
+    "entertain_sympathy"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 2.2,
+   "momentum": "신규",
+   "flags": [],
+   "pick_score": 35.2,
+   "role": "pick",
+   "in_pool": true,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i10",
+   "rank": 10,
+   "cluster_ids": [
+    "c60"
+   ],
+   "title": "수지, 메이크업 아티스트 통해 제니와 가까워진 계기 공개",
+   "summary": "수지가 인터뷰와 방송에서 메이크업 아티스트를 통해 블랙핑크 제니와 가까워진 과정을 밝혔다.",
+   "key_points": [
+    "메이크업 아티스트가 두 사람을 연결",
+    "인터뷰와 방송에서 친분 계기 공개"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "수지",
+    "제니"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "수지",
+    "제니"
+   ],
+   "groups": [
+    "블랙핑크"
+   ],
+   "works": [],
+   "event_types": {
+    "방송발언": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "item_count": 1,
+   "blog_count": 1,
+   "news_count": 0,
+   "news_items": 0,
+   "blog_items": 1,
+   "max_news_rank": null,
+   "channel_best_rank": {},
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T08:15:53+09:00",
+    "2026-12-29T08:15:53+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T08:15:53+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "blog",
+     "name": "연예 INSIDE",
+     "title": "수지 제니 친분 연결고리 공개.. 두 사람을 연결해 준 메이크업 아티스트의 역할은?",
+     "url": "https://blog.naver.com/bang_talk/224534850877",
+     "published_at": "2026-12-29T08:15:53+09:00"
+    }
+   ],
+   "heat": 28.8,
+   "heat_breakdown": {
+    "reach": 9.8,
+    "spread": 5.0,
+    "velocity": 10,
+    "substance": 9,
+    "penalty": 5
+   },
+   "opportunity": 41.5,
+   "opportunity_breakdown": {
+    "early": 6.5,
+    "blog_edge": 25.0,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": -5
+   },
+   "signals": [
+    "trend_keyword",
+    "blog"
+   ],
+   "trend_keyword": {
+    "rank": 8,
+    "keyword": "현혹 수지 김선호 만남"
+   },
+   "first_seen": true,
+   "latest_age_hours": 2.4,
+   "momentum": "신규",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 33.9,
+   "role": "rising",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i11",
+   "rank": 11,
+   "cluster_ids": [
+    "c12"
+   ],
+   "title": "하루카 토요다 입맞춤 영상에 오상욱 열애설 제기",
+   "summary": "오상욱의 열애설 상대로 알려진 하루카 토요다가 SNS에 입맞춤 영상을 올려 화제가 됐다. 영상 속 상대가 오상욱이 아니냐는 열애설이 제기됐으나 확인된 내용은 없다.",
+   "key_points": [
+    "하루카 토요다가 SNS에 입맞춤 영상 게시",
+    "영상 속 남성이 오상욱이라는 열애설 제기",
+    "당사자 확인 내용은 확인되지 않음"
+   ],
+   "status": "루머",
+   "headline_people": [
+    "오상욱",
+    "하루카"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "오상욱",
+    "하루카",
+    "하루카토요다"
+   ],
+   "groups": [],
+   "works": [],
+   "event_types": {
+    "열애": 2
+   },
+   "statuses": {
+    "보도": 1,
+    "루머": 1
+   },
+   "item_count": 2,
+   "blog_count": 1,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 1,
+   "max_news_rank": 24,
+   "channel_best_rank": {
+    "five_minutes": 24
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T07:11:00+09:00",
+    "2026-12-29T08:48:25+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T07:11:00+09:00",
+    "2026-12-29T08:48:25+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "마이데일리",
+     "rank": 24,
+     "channels": [
+      "five_minutes"
+     ],
+     "title": "'오상욱 열애설♥' 하루카, 점프 키스 공개…과감해진 '럽스타' [MD이슈]",
+     "url": "https://n.news.naver.com/article/117/0004136707",
+     "published_at": "2026-12-29T07:11:00+09:00"
+    },
+    {
+     "type": "blog",
+     "name": "연예 INSIDE",
+     "title": "오상욱♥하루카 점프 키스 공개.. 영상 속 남성의 정체는?",
+     "url": "https://blog.naver.com/bang_talk/224534881102",
+     "published_at": "2026-12-29T08:48:25+09:00"
+    }
+   ],
+   "heat": 31.0,
+   "heat_breakdown": {
+    "reach": 3.5,
+    "spread": 7.5,
+    "velocity": 14,
+    "substance": 6,
+    "penalty": 0
+   },
+   "opportunity": 37.2,
+   "opportunity_breakdown": {
+    "early": 4.7,
+    "blog_edge": 12.5,
+    "fresh": 20,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": 0
+   },
+   "signals": [
+    "entertain_five_minutes",
+    "blog"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 1.9,
+   "momentum": "급상승",
+   "flags": [],
+   "pick_score": 33.5,
+   "role": "rising",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i12",
+   "rank": 12,
+   "cluster_ids": [
+    "c11"
+   ],
+   "title": "유재환, 유명인 이름 내건 무료 작곡 모집 논란",
+   "summary": "작곡비 사기 혐의로 피소되고 강제추행 벌금형이 확정된 유재환이 박명수·유재석 등 유명인 이름을 내세운 작곡 의뢰인 모집에 나서 논란이 됐다는 보도다. 유재환은 SNS를 통해 재능기부 재개를 알렸다.",
+   "key_points": [
+    "작곡비 사기 혐의로 피소",
+    "강제추행 벌금형 확정 후 재능기부 재개 알림",
+    "유명인 이름을 언급한 작곡 의뢰인 모집이 논란"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "유재환"
+   ],
+   "importance": 3,
+   "merged_by": "llm",
+   "people": [
+    "유재환"
+   ],
+   "groups": [],
+   "works": [],
+   "event_types": {
+    "논란": 2
+   },
+   "statuses": {
+    "보도": 1,
+    "공식입장": 1
+   },
+   "item_count": 2,
+   "blog_count": 1,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 1,
+   "max_news_rank": 8,
+   "channel_best_rank": {
+    "most_viewed": 8
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T02:42:35+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T02:42:35+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "OSEN",
+     "rank": 8,
+     "channels": [
+      "most_viewed"
+     ],
+     "title": "'작곡비 사기·강제추행 벌금' 유재환, 또 박명수·유재석·윤도현 이름 팔았다…또 작곡 의뢰인 모집 논란 [Oh!쎈 이슈]",
+     "url": "https://n.news.naver.com/article/109/0005658918",
+     "published_at": "2026-12-29T00:00:00+09:00"
+    },
+    {
+     "type": "blog",
+     "name": "♡ 순이네 ♡",
+     "title": "작곡가 유재환, 강제추행 혐의 후 재능기부 선언 작사·작곡·편곡 무료 지원",
+     "url": "https://blog.naver.com/woaltaa/224534696986",
+     "published_at": "2026-12-29T02:42:35+09:00"
+    }
+   ],
+   "heat": 53.2,
+   "heat_breakdown": {
+    "reach": 30.7,
+    "spread": 7.5,
+    "velocity": 4,
+    "substance": 11,
+    "penalty": 0
+   },
+   "opportunity": 2.5,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 12.5,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": -20,
+    "common": 0
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "blog"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 8.0,
+   "momentum": "신규",
+   "flags": [],
+   "pick_score": 32.9,
+   "role": "pick",
+   "in_pool": true,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i13",
+   "rank": 13,
+   "cluster_ids": [
+    "c05",
+    "c31"
+   ],
+   "title": "이찬원 '전국노래자랑' 연말결선 초대가수 출연, 시청률 8.2%",
+   "summary": "이찬원이 KBS 1TV '전국노래자랑' 연말결선 특집에 초대가수로 출연해 축하 무대를 꾸몄다. 해당 방송은 전국 시청률 8.2%를 기록했다고 전해졌다.",
+   "key_points": [
+    "이찬원이 연말결선 특집에 초대가수로 출연",
+    "18년 전 인기상 수상 이력이 함께 조명됨",
+    "방송 전국 시청률 8.2% 기록"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "이찬원"
+   ],
+   "importance": 3,
+   "merged_by": "llm",
+   "people": [
+    "이찬원",
+    "박서진",
+    "강문경"
+   ],
+   "groups": [],
+   "works": [
+    "전국노래자랑",
+    "찬란",
+    "불후의 명곡"
+   ],
+   "event_types": {
+    "예능": 2,
+    "작품출연": 2,
+    "시청률": 1
+   },
+   "statuses": {
+    "보도": 5
+   },
+   "item_count": 5,
+   "blog_count": 0,
+   "news_count": 4,
+   "news_items": 5,
+   "blog_items": 0,
+   "max_news_rank": 3,
+   "channel_best_rank": {
+    "sympathy": 3
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-27T15:27:00+09:00",
+    "2026-12-29T05:06:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-27T15:27:00+09:00",
+    "2026-12-28T07:23:00+09:00",
+    "2026-12-28T09:32:00+09:00",
+    "2026-12-28T13:56:00+09:00",
+    "2026-12-29T05:06:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "스포츠경향",
+     "rank": 22,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "이찬원, ‘전국노래자랑’ 아들이 왔다",
+     "url": "https://n.news.naver.com/article/144/0001156945",
+     "published_at": "2026-12-27T15:27:00+09:00"
+    },
+    {
+     "type": "news",
+     "press": "KBS 연예",
+     "rank": 10,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "이찬원, ‘전국노래자랑’ 연말결선 특집 출격",
+     "url": "https://n.news.naver.com/article/438/0000082835",
+     "published_at": "2026-12-28T07:23:00+09:00"
+    },
+    {
+     "type": "news",
+     "press": "뉴시스",
+     "rank": 8,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "전국노래자랑이 키운 이찬원, 참가자에서 초대가수로…빛나는 서사",
+     "url": "https://n.news.naver.com/article/003/0014409007",
+     "published_at": "2026-12-28T09:32:00+09:00"
+    },
+    {
+     "type": "news",
+     "press": "뉴시스",
+     "rank": 16,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "'전국노래자랑', 시청률 8.2%…남희석 진행 최고기록",
+     "url": "https://n.news.naver.com/article/003/0014409886",
+     "published_at": "2026-12-28T13:56:00+09:00"
+    },
+    {
+     "type": "news",
+     "press": "MK스포츠",
+     "rank": 3,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "18년 전 오늘 ‘전국노래자랑’ 인기상 탄 초등학생 이찬원…이젠 장윤정이 섰던 자리에",
+     "url": "https://n.news.naver.com/article/410/0001151652",
+     "published_at": "2026-12-29T05:06:00+09:00"
+    }
+   ],
+   "heat": 44.7,
+   "heat_breakdown": {
+    "reach": 18.7,
+    "spread": 10,
+    "velocity": 8,
+    "substance": 8,
+    "penalty": 0
+   },
+   "opportunity": 15.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": 0
+   },
+   "signals": [
+    "entertain_sympathy"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 5.6,
+   "momentum": "신규",
+   "flags": [],
+   "pick_score": 32.8,
+   "role": "pick",
+   "in_pool": true,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i14",
+   "rank": 14,
+   "cluster_ids": [
+    "c01"
+   ],
+   "title": "임영웅, 아이돌차트 300주 연속 1위·빌보드 K송 차트인 기록",
+   "summary": "임영웅이 아이돌차트 평점랭킹에서 300주 연속 1위를 기록했다는 보도가 나왔다. 빌보드 글로벌 K송 차트에 10곡이 올랐고 '킬링보이스' 영상 조회수가 200만 회를 넘었다고 전해졌다.",
+   "key_points": [
+    "아이돌차트 평점랭킹 300주 연속 1위",
+    "빌보드 글로벌 K송 차트 10곡 진입",
+    "'킬링보이스' 영상 조회수 200만 회 돌파"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "임영웅"
+   ],
+   "importance": 4,
+   "merged_by": "llm",
+   "people": [
+    "임영웅"
+   ],
+   "groups": [],
+   "works": [
+    "또또",
+    "사랑은 늘 도망가",
+    "킬링보이스",
+    "IM HERO 10"
+   ],
+   "event_types": {
+    "차트기록": 9
+   },
+   "statuses": {
+    "보도": 9
+   },
+   "item_count": 9,
+   "blog_count": 0,
+   "news_count": 6,
+   "news_items": 9,
+   "blog_items": 0,
+   "max_news_rank": 1,
+   "channel_best_rank": {
+    "sympathy": 1
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-27T10:52:00+09:00",
+    "2026-12-29T08:30:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-27T10:52:00+09:00",
+    "2026-12-27T15:05:00+09:00",
+    "2026-12-28T13:48:00+09:00",
+    "2026-12-28T13:58:00+09:00",
+    "2026-12-28T14:24:00+09:00",
+    "2026-12-28T14:42:00+09:00",
+    "2026-12-28T15:51:00+09:00",
+    "2026-12-28T16:28:00+09:00",
+    "2026-12-29T08:30:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "스포츠서울",
+     "rank": 28,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "침대에 누워 쓴 노래부터 뉴욕서 친구들과 만든 곡까지…임영웅 21분에 200만뷰",
+     "url": "https://n.news.naver.com/article/468/0001290090",
+     "published_at": "2026-12-27T10:52:00+09:00"
+    },
+    {
+     "type": "news",
+     "press": "뉴스엔",
+     "rank": 15,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "임영웅, 적수없는 트로트 가수…72개월 연속 1위",
+     "url": "https://n.news.naver.com/article/609/0001200755",
+     "published_at": "2026-12-27T15:05:00+09:00"
+    },
+    {
+     "type": "news",
+     "press": "뉴스엔",
+     "rank": 5,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "임영웅 ‘또또’ MV 천만뷰 돌파, 끝없는 인기 행진",
+     "url": "https://n.news.naver.com/article/609/0001200853",
+     "published_at": "2026-12-28T13:48:00+09:00"
+    },
+    {
+     "type": "news",
+     "press": "뉴스엔",
+     "rank": 7,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "임영웅, 빌보드 코리아 차트 점령…10곡 진입",
+     "url": "https://n.news.naver.com/article/609/0001200854",
+     "published_at": "2026-12-28T13:58:00+09:00"
+    },
+    {
+     "type": "news",
+     "press": "뉴스엔",
+     "rank": 6,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "임영웅 ‘킬링보이스’도 대박났다…나흘만 200만뷰",
+     "url": "https://n.news.naver.com/article/609/0001200860",
+     "published_at": "2026-12-28T14:24:00+09:00"
+    },
+    {
+     "type": "news",
+     "press": "스포츠경향",
+     "rank": 4,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "임영웅 ‘전무후무’ 300주 연속 1위",
+     "url": "https://n.news.naver.com/article/144/0001157078",
+     "published_at": "2026-12-28T14:42:00+09:00"
+    },
+    {
+     "type": "news",
+     "press": "MHN스포츠",
+     "rank": 2,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "'데뷔 10주년' 임영웅, 빌보드코리아 차트인→'킬링보이스'도 나흘만에 200만뷰 '대박'",
+     "url": "https://n.news.naver.com/article/445/0000502429",
+     "published_at": "2026-12-28T15:51:00+09:00"
+    },
+    {
+     "type": "news",
+     "press": "마이데일리",
+     "rank": 1,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "임영웅 대기록 세웠다, 아이돌차트 300주 연속 1위",
+     "url": "https://n.news.naver.com/article/117/0004136594",
+     "published_at": "2026-12-28T16:28:00+09:00"
+    },
+    {
+     "type": "news",
+     "press": "스타뉴스",
+     "rank": 13,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "임영웅, 새 역사! 아이돌차트 평점랭킹 300주 연속 1위 '大기록'",
+     "url": "https://n.news.naver.com/article/108/0003498577",
+     "published_at": "2026-12-29T08:30:00+09:00"
+    }
+   ],
+   "heat": 50.0,
+   "heat_breakdown": {
+    "reach": 20.0,
+    "spread": 10,
+    "velocity": 10,
+    "substance": 10,
+    "penalty": 0
+   },
+   "opportunity": 5.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": -10,
+    "common": 0
+   },
+   "signals": [
+    "entertain_sympathy"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 2.2,
+   "momentum": "신규",
+   "flags": [],
+   "pick_score": 32.0,
+   "role": "pick",
+   "in_pool": true,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i15",
+   "rank": 15,
+   "cluster_ids": [
+    "c17"
+   ],
+   "title": "김민경, 뼈말라 근황 사진 공개에 화제",
+   "summary": "코미디언 김민경이 SNS에 여러 장의 근황 사진을 올려 한층 슬림해진 모습으로 화제가 됐다.",
+   "key_points": [
+    "SNS에 근황 사진 여러 장 게시",
+    "체중 감량한 모습이 화제"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "김민경"
+   ],
+   "importance": 1,
+   "merged_by": "llm",
+   "people": [
+    "김민경"
+   ],
+   "groups": [],
+   "works": [],
+   "event_types": {
+    "SNS": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 4,
+   "channel_best_rank": {
+    "most_viewed": 4,
+    "five_minutes": 4
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T06:03:00+09:00",
+    "2026-12-29T06:03:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T06:03:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "스포츠조선",
+     "rank": 4,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "title": "김민경 맞아? 너무 마른 근황에 신기루 깜짝 \"뼈말라 다됐네\"",
+     "url": "https://n.news.naver.com/article/076/0004479139",
+     "published_at": "2026-12-29T06:03:00+09:00"
+    }
+   ],
+   "heat": 52.5,
+   "heat_breakdown": {
+    "reach": 40,
+    "spread": 2.5,
+    "velocity": 8,
+    "substance": 7,
+    "penalty": 5
+   },
+   "opportunity": 0.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": -20,
+    "common": -5
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "entertain_five_minutes"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 4.6,
+   "momentum": "급상승",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 31.5,
+   "role": "pick",
+   "in_pool": true,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i16",
+   "rank": 16,
+   "cluster_ids": [
+    "c62"
+   ],
+   "title": "미국의 쿠바 공습 소식, 쿠바 대통령 디아스카넬 프로필 정리",
+   "summary": "미국의 쿠바 공습 소식을 계기로 쿠바 대통령 미겔 디아스카넬의 프로필과 양국 갈등 배경을 정리한 기사다. 공습의 구체적 경위는 이 클러스터에서 확인되지 않는다.",
+   "key_points": [
+    "미국의 쿠바 공습 소식 보도",
+    "쿠바 대통령 미겔 디아스카넬 프로필 정리"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "미겔 디아스카넬"
+   ],
+   "importance": 3,
+   "merged_by": "llm",
+   "people": [
+    "미겔디아스카넬"
+   ],
+   "groups": [],
+   "works": [],
+   "event_types": {
+    "기타": 1
+   },
+   "statuses": {
+    "의견/분석": 1
+   },
+   "item_count": 1,
+   "blog_count": 1,
+   "news_count": 0,
+   "news_items": 0,
+   "blog_items": 1,
+   "max_news_rank": null,
+   "channel_best_rank": {},
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T09:15:05+09:00",
+    "2026-12-29T09:15:05+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T09:15:05+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "blog",
+     "name": "한 사람의 생애, 그 시대의 기록.",
+     "title": "미국 쿠바 공습 이유, 쿠바 대통령 미겔 디아스카넬 프로필 나이 학력 경력",
+     "url": "https://blog.naver.com/leechanhyun_/224534910192",
+     "published_at": "2026-12-29T09:15:05+09:00"
+    }
+   ],
+   "heat": 22.0,
+   "heat_breakdown": {
+    "reach": 0.0,
+    "spread": 5.0,
+    "velocity": 14,
+    "substance": 8,
+    "penalty": 5
+   },
+   "opportunity": 40.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 25.0,
+    "fresh": 20,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": -5
+   },
+   "signals": [
+    "blog"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 1.4,
+   "momentum": "신규",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 29.2,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i17",
+   "rank": 17,
+   "cluster_ids": [
+    "c61"
+   ],
+   "title": "흥행작 부족한 2026 KBS 연기대상, 대상 후보 전망",
+   "summary": "흥행작이 부족한 가운데 열리는 2026 KBS 연기대상의 대상 후보를 전망한 글이다. 수상 결과에 대한 공식 발표가 아닌 예상 기사다.",
+   "key_points": [
+    "KBS 연기대상 흥행작 부족 평가",
+    "대상 후보 전망 기사"
+   ],
+   "status": "의견/분석",
+   "headline_people": [
+    "KBS 연기대상"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [],
+   "groups": [],
+   "works": [],
+   "event_types": {
+    "수상": 1
+   },
+   "statuses": {
+    "의견/분석": 1
+   },
+   "item_count": 1,
+   "blog_count": 1,
+   "news_count": 0,
+   "news_items": 0,
+   "blog_items": 1,
+   "max_news_rank": null,
+   "channel_best_rank": {},
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T08:59:09+09:00",
+    "2026-12-29T08:59:09+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T08:59:09+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "blog",
+     "name": "연예 INSIDE",
+     "title": "KBS 연기대상, 아쉬운 평가.. 뚜렷한 흥행작 없이 한 해를 보낸 KBS, 대상 주인공은 누가 될까?",
+     "url": "https://blog.naver.com/bang_talk/224534891770",
+     "published_at": "2026-12-29T08:59:09+09:00"
+    }
+   ],
+   "heat": 20.0,
+   "heat_breakdown": {
+    "reach": 0.0,
+    "spread": 5.0,
+    "velocity": 14,
+    "substance": 6,
+    "penalty": 5
+   },
+   "opportunity": 40.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 25.0,
+    "fresh": 20,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": -5
+   },
+   "signals": [
+    "blog"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 1.7,
+   "momentum": "신규",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 28.0,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i18",
+   "rank": 18,
+   "cluster_ids": [
+    "c19"
+   ],
+   "title": "이선빈, 초록 드레스 근황 사진 공개",
+   "summary": "이선빈이 소셜미디어에 초록 드레스를 입은 근황 사진을 공개했다. 결혼과 관련한 공식 발표는 확인되지 않았다.",
+   "key_points": [
+    "SNS에 초록 드레스 근황 사진 공개",
+    "결혼 관련 공식 발표는 없음"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "이선빈"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "이선빈"
+   ],
+   "groups": [],
+   "works": [],
+   "event_types": {
+    "SNS": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 8,
+   "channel_best_rank": {
+    "most_viewed": 8,
+    "five_minutes": 8
+   },
+   "max_key_facts": 2,
+   "time_range": [
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "마이데일리",
+     "rank": 8,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "title": "'이광수♥' 이선빈, 웨딩 화보 공개 '드디어?'…전 국민 염원이 된 '결혼'",
+     "url": "https://n.news.naver.com/article/117/0004136698",
+     "published_at": "2026-12-29T00:00:00+09:00"
+    }
+   ],
+   "heat": 46.5,
+   "heat_breakdown": {
+    "reach": 40,
+    "spread": 2.5,
+    "velocity": 0,
+    "substance": 9,
+    "penalty": 5
+   },
+   "opportunity": 0.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": -20,
+    "common": -5
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "entertain_five_minutes"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": null,
+   "momentum": "급상승",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 27.9,
+   "role": "pick",
+   "in_pool": true,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i19",
+   "rank": 19,
+   "cluster_ids": [
+    "c18"
+   ],
+   "title": "하영 '승산 있습니다' 편성 밀렸다가 2027 기대작으로",
+   "summary": "증조부 친일 행적 논란 이후 하영의 주연작 '승산 있습니다' 편성이 밀렸다는 보도다. 이후 2027년 기대작으로 언급됐다.",
+   "key_points": [
+    "증조부 친일 행적 논란 이후 편성 지연",
+    "2027년 기대작으로 언급"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "하영"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "하영"
+   ],
+   "groups": [],
+   "works": [
+    "승산 있습니다",
+    "중증외상센터",
+    "풀카운트"
+   ],
+   "event_types": {
+    "논란": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 7,
+   "channel_best_rank": {
+    "most_viewed": 7,
+    "five_minutes": 7
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-28T16:35:00+09:00",
+    "2026-12-28T16:35:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-28T16:35:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "TV리포트",
+     "rank": 7,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "title": "'증조부 친일' 하영, 4개월 만에 大반전…편성 밀린 '승산'→\"2027 기대작\" 등극",
+     "url": "https://n.news.naver.com/article/213/0001413197",
+     "published_at": "2026-12-28T16:35:00+09:00"
+    }
+   ],
+   "heat": 43.5,
+   "heat_breakdown": {
+    "reach": 40,
+    "spread": 2.5,
+    "velocity": 0,
+    "substance": 6,
+    "penalty": 5
+   },
+   "opportunity": 0.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": -20,
+    "common": -5
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "entertain_five_minutes"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 18.1,
+   "momentum": "급상승",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 26.1,
+   "role": "pick",
+   "in_pool": true,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i20",
+   "rank": 20,
+   "cluster_ids": [
+    "c15"
+   ],
+   "title": "아일릿 원희, 10개월 전 영상 두고 매너 논란 재점화",
+   "summary": "아일릿 원희가 10개월 전 올라온 일본 돈키호테 쇼핑 영상을 두고 매너 논란에 다시 휩싸였다는 보도다. 원희 측의 공식 입장은 확인되지 않았다.",
+   "key_points": [
+    "10개월 전 일본 쇼핑 영상이 재조명됨",
+    "매너 논란이 다시 불거짐"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "원희"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "원희"
+   ],
+   "groups": [
+    "아일릿"
+   ],
+   "works": [],
+   "event_types": {
+    "논란": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 1,
+   "channel_best_rank": {
+    "most_viewed": 1,
+    "five_minutes": 1,
+    "sympathy": 1
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-28T14:17:00+09:00",
+    "2026-12-28T14:17:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-28T14:17:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "헤럴드뮤즈",
+     "rank": 1,
+     "channels": [
+      "most_viewed",
+      "five_minutes",
+      "sympathy"
+     ],
+     "title": "“평소 행실이 보인다” 또 뭇매 맞은 아일릿 원희, 욕설 이어 ‘매너 논란’까지..10개월 전 영상 파묘[뮤즈이슈]",
+     "url": "https://n.news.naver.com/article/112/0003816511",
+     "published_at": "2026-12-28T14:17:00+09:00"
+    }
+   ],
+   "heat": 43.5,
+   "heat_breakdown": {
+    "reach": 40,
+    "spread": 2.5,
+    "velocity": 0,
+    "substance": 6,
+    "penalty": 5
+   },
+   "opportunity": 0.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": -20,
+    "common": -5
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "entertain_five_minutes",
+    "entertain_sympathy"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 20.4,
+   "momentum": "급상승",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 26.1,
+   "role": "pick",
+   "in_pool": true,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i21",
+   "rank": 21,
+   "cluster_ids": [
+    "c16"
+   ],
+   "title": "고경표, 음주운전 논란 뒤 '보검매직컬2' SNS 사진서 제외",
+   "summary": "고경표가 지난달 음주운전 사고로 논란이 된 뒤 '보검매직컬' 시즌2 SNS 사진에서 제외됐다는 보도다. 제외 경위에 대한 공식 설명은 확인되지 않았다.",
+   "key_points": [
+    "지난달 음주운전 사고 후 논란",
+    "'보검매직컬' 시즌2 SNS 단체 사진에서 제외"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "고경표"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "고경표"
+   ],
+   "groups": [],
+   "works": [
+    "보검매직컬 시즌2"
+   ],
+   "event_types": {
+    "사건사고": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 3,
+   "channel_best_rank": {
+    "most_viewed": 3,
+    "five_minutes": 3
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-28T13:00:00+09:00",
+    "2026-12-28T13:00:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-28T13:00:00+09:00"
+   ],
+   "tone": "heavy",
+   "sources": [
+    {
+     "type": "news",
+     "press": "텐아시아",
+     "rank": 3,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "title": "그러게 술 먹고 운전대는 왜 잡아서…고경표, 후배 안은진에게도 선택 못 받았다",
+     "url": "https://n.news.naver.com/article/312/0000790721",
+     "published_at": "2026-12-28T13:00:00+09:00"
+    }
+   ],
+   "heat": 43.5,
+   "heat_breakdown": {
+    "reach": 40,
+    "spread": 2.5,
+    "velocity": 0,
+    "substance": 6,
+    "penalty": 5
+   },
+   "opportunity": 0.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": -20,
+    "common": -5
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "entertain_five_minutes"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 21.7,
+   "momentum": "급상승",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 26.1,
+   "role": "pick",
+   "in_pool": true,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i22",
+   "rank": 22,
+   "cluster_ids": [
+    "c57"
+   ],
+   "title": "클라라, '솔로라서2'서 상하이 일상과 재혼 생각 공개",
+   "summary": "클라라가 '솔로라서2'에서 상하이 일상을 공개하며 재혼 가능성에 대한 솔직한 생각을 전했다.",
+   "key_points": [
+    "'솔로라서2' 방송에서 상하이 일상 공개",
+    "재혼 권유에 망설임을 표현"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "클라라"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "클라라"
+   ],
+   "groups": [],
+   "works": [
+    "솔로라서2"
+   ],
+   "event_types": {
+    "방송발언": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "item_count": 1,
+   "blog_count": 1,
+   "news_count": 0,
+   "news_items": 0,
+   "blog_items": 1,
+   "max_news_rank": null,
+   "channel_best_rank": {},
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T08:01:37+09:00",
+    "2026-12-29T08:01:37+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T08:01:37+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "blog",
+     "name": "트렌드 리플레이",
+     "title": "재혼 권유에 망설인 클라라, 상하이에서 꾸린 홀로의 일상",
+     "url": "https://blog.naver.com/starsports_now/224534838197",
+     "published_at": "2026-12-29T08:01:37+09:00"
+    }
+   ],
+   "heat": 19.0,
+   "heat_breakdown": {
+    "reach": 0.0,
+    "spread": 5.0,
+    "velocity": 10,
+    "substance": 9,
+    "penalty": 5
+   },
+   "opportunity": 35.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 25.0,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": -5
+   },
+   "signals": [
+    "blog"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 2.6,
+   "momentum": "신규",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 25.4,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i23",
+   "rank": 23,
+   "cluster_ids": [
+    "c59"
+   ],
+   "title": "조정민, 2026 AIFF 여우주연상 수상",
+   "summary": "트로트 가수 조정민이 영화 '곱게 죽지 못한 자들'로 2026 AIFF 여우주연상을 받았다고 소속사가 전했다.",
+   "key_points": [
+    "'곱게 죽지 못한 자들'로 여우주연상",
+    "소속사가 수상 소식을 전함"
+   ],
+   "status": "공식입장",
+   "headline_people": [
+    "조정민"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "조정민"
+   ],
+   "groups": [],
+   "works": [
+    "곱게 죽지 못한 자들"
+   ],
+   "event_types": {
+    "수상": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "item_count": 1,
+   "blog_count": 1,
+   "news_count": 0,
+   "news_items": 0,
+   "blog_items": 1,
+   "max_news_rank": null,
+   "channel_best_rank": {},
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T08:06:51+09:00",
+    "2026-12-29T08:06:51+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T08:06:51+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "blog",
+     "name": "트렌드 리플레이",
+     "title": "피아노 전공 가수 조정민, 해외 영화제 여우주연상 수상",
+     "url": "https://blog.naver.com/starsports_now/224534842775",
+     "published_at": "2026-12-29T08:06:51+09:00"
+    }
+   ],
+   "heat": 19.0,
+   "heat_breakdown": {
+    "reach": 0.0,
+    "spread": 5.0,
+    "velocity": 10,
+    "substance": 9,
+    "penalty": 5
+   },
+   "opportunity": 35.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 25.0,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": -5
+   },
+   "signals": [
+    "blog"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 2.6,
+   "momentum": "신규",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 25.4,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i24",
+   "rank": 24,
+   "cluster_ids": [
+    "c56"
+   ],
+   "title": "지드래곤, 산타 복장으로 스태프에 직접 선물 전달",
+   "summary": "지드래곤이 산타 복장으로 스태프들에게 자신의 데이지 문양이 들어간 무선 이어폰을 선물했다.",
+   "key_points": [
+    "산타 복장으로 스태프에 선물 전달",
+    "데이지 문양 무선 이어폰 선물"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "지드래곤"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "지드래곤"
+   ],
+   "groups": [
+    "빅뱅"
+   ],
+   "works": [],
+   "event_types": {
+    "기부선행": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "item_count": 1,
+   "blog_count": 1,
+   "news_count": 0,
+   "news_items": 0,
+   "blog_items": 1,
+   "max_news_rank": null,
+   "channel_best_rank": {},
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T07:59:31+09:00",
+    "2026-12-29T07:59:31+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T07:59:31+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "blog",
+     "name": "트렌드 리플레이",
+     "title": "지드래곤이 직접 산타로 변신해 건넨 70만원대 선물",
+     "url": "https://blog.naver.com/starsports_now/224534836481",
+     "published_at": "2026-12-29T07:59:31+09:00"
+    }
+   ],
+   "heat": 19.0,
+   "heat_breakdown": {
+    "reach": 0.0,
+    "spread": 5.0,
+    "velocity": 10,
+    "substance": 9,
+    "penalty": 5
+   },
+   "opportunity": 35.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 25.0,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": -5
+   },
+   "signals": [
+    "blog"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 2.7,
+   "momentum": "신규",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 25.4,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i25",
+   "rank": 25,
+   "cluster_ids": [
+    "c52"
+   ],
+   "title": "김수용, 심근경색 쓰러진 뒤 환갑 맞은 소감",
+   "summary": "김수용이 '말자쇼'에서 지난해 급성 심근경색으로 쓰러진 뒤 환갑을 맞은 소감을 밝혔다.",
+   "key_points": [
+    "지난해 급성 심근경색으로 쓰러짐",
+    "'말자쇼'에서 환갑 소감 전달"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "김수용"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "김수용"
+   ],
+   "groups": [],
+   "works": [
+    "말자쇼"
+   ],
+   "event_types": {
+    "건강": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "item_count": 1,
+   "blog_count": 1,
+   "news_count": 0,
+   "news_items": 0,
+   "blog_items": 1,
+   "max_news_rank": null,
+   "channel_best_rank": {},
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T07:41:25+09:00",
+    "2026-12-29T07:41:25+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T07:41:25+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "blog",
+     "name": "트렌드 리플레이",
+     "title": "큰 고비 넘기고 환갑 맞은 김수용, 남은 인생은 보너스",
+     "url": "https://blog.naver.com/starsports_now/224534823373",
+     "published_at": "2026-12-29T07:41:25+09:00"
+    }
+   ],
+   "heat": 19.0,
+   "heat_breakdown": {
+    "reach": 0.0,
+    "spread": 5.0,
+    "velocity": 10,
+    "substance": 9,
+    "penalty": 5
+   },
+   "opportunity": 35.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 25.0,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": -5
+   },
+   "signals": [
+    "blog"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 3.0,
+   "momentum": "신규",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 25.4,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i26",
+   "rank": 26,
+   "cluster_ids": [
+    "c54"
+   ],
+   "title": "김인권, '남겨서 뭐하게'서 어머니와 떨어져 자란 마음 고백",
+   "summary": "김인권이 tvN STORY '남겨서 뭐하게'에서 어린 시절 어머니와 떨어져 자랐던 마음을 털어놨다.",
+   "key_points": [
+    "'남겨서 뭐하게' 출연",
+    "어린 시절 어머니와 떨어져 자람"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "김인권"
+   ],
+   "importance": 1,
+   "merged_by": "llm",
+   "people": [
+    "김인권"
+   ],
+   "groups": [],
+   "works": [
+    "남겨서 뭐하게"
+   ],
+   "event_types": {
+    "방송발언": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "item_count": 1,
+   "blog_count": 1,
+   "news_count": 0,
+   "news_items": 0,
+   "blog_items": 1,
+   "max_news_rank": null,
+   "channel_best_rank": {},
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T07:49:03+09:00",
+    "2026-12-29T07:49:03+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T07:49:03+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "blog",
+     "name": "트렌드 리플레이",
+     "title": "보고 싶던 엄마를 뒤늦게 만난 김인권, 이제 자신에게 전한 위로",
+     "url": "https://blog.naver.com/starsports_now/224534828858",
+     "published_at": "2026-12-29T07:49:03+09:00"
+    }
+   ],
+   "heat": 17.0,
+   "heat_breakdown": {
+    "reach": 0.0,
+    "spread": 5.0,
+    "velocity": 10,
+    "substance": 7,
+    "penalty": 5
+   },
+   "opportunity": 35.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 25.0,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": -5
+   },
+   "signals": [
+    "blog"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 2.8,
+   "momentum": "신규",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 24.2,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i27",
+   "rank": 27,
+   "cluster_ids": [
+    "c53"
+   ],
+   "title": "마술사 유호진, 동명이인 PD 때문에 검색 밀린 고민",
+   "summary": "마술사 유호진이 '말자쇼'에서 세계 마술대회 최고상 수상에도 동명이인 PD 때문에 이름 검색이 밀린다고 전했다.",
+   "key_points": [
+    "세계 마술대회 최고상 수상",
+    "동명이인 PD로 인한 검색 문제 고민"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "유호진"
+   ],
+   "importance": 1,
+   "merged_by": "llm",
+   "people": [
+    "유호진"
+   ],
+   "groups": [
+    "헌드레드핑거스"
+   ],
+   "works": [
+    "말자쇼",
+    "아메리카 갓 탤런트"
+   ],
+   "event_types": {
+    "예능": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "item_count": 1,
+   "blog_count": 1,
+   "news_count": 0,
+   "news_items": 0,
+   "blog_items": 1,
+   "max_news_rank": null,
+   "channel_best_rank": {},
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T07:47:08+09:00",
+    "2026-12-29T07:47:08+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T07:47:08+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "blog",
+     "name": "트렌드 리플레이",
+     "title": "세계 마술대회 최고상 받고도 이름 검색에서 밀린 유호진",
+     "url": "https://blog.naver.com/starsports_now/224534827408",
+     "published_at": "2026-12-29T07:47:08+09:00"
+    }
+   ],
+   "heat": 17.0,
+   "heat_breakdown": {
+    "reach": 0.0,
+    "spread": 5.0,
+    "velocity": 10,
+    "substance": 7,
+    "penalty": 5
+   },
+   "opportunity": 35.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 25.0,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": -5
+   },
+   "signals": [
+    "blog"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 2.9,
+   "momentum": "신규",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 24.2,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i28",
+   "rank": 28,
+   "cluster_ids": [
+    "c25"
+   ],
+   "title": "김지영, 3만원 장바구니 논란 해명 뒤 딸 명품 신발 공개",
+   "summary": "김지영이 남편 윤수영과 관련된 3만원 장바구니 논란에 직접 해명했다. 이후 딸의 명품 신발을 자랑해 다시 화제가 됐다.",
+   "key_points": [
+    "3만원 장바구니 논란에 직접 해명",
+    "딸의 명품 신발 SNS 공개"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "김지영",
+    "윤수영"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "김지영",
+    "윤수영"
+   ],
+   "groups": [],
+   "works": [],
+   "event_types": {
+    "논란": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 13,
+   "channel_best_rank": {
+    "most_viewed": 13,
+    "five_minutes": 13
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "스타뉴스",
+     "rank": 13,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "title": "김지영, 남편과 '3만원짜리 장바구니' 논란 해명 후..딸 '명품' 신발 자랑 [스타이슈]",
+     "url": "https://n.news.naver.com/article/108/0003498556",
+     "published_at": "2026-12-29T00:00:00+09:00"
+    }
+   ],
+   "heat": 39.5,
+   "heat_breakdown": {
+    "reach": 33.0,
+    "spread": 2.5,
+    "velocity": 0,
+    "substance": 9,
+    "penalty": 5
+   },
+   "opportunity": 0.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": -10,
+    "common": -5
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "entertain_five_minutes"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": null,
+   "momentum": "급상승",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 23.7,
+   "role": "pick",
+   "in_pool": true,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i29",
+   "rank": 29,
+   "cluster_ids": [
+    "c58"
+   ],
+   "title": "김희애·노상현 주연 '골드디거' 스틸·메인 포스터 공개",
+   "summary": "김희애와 노상현이 출연하는 JTBC 드라마 '골드디거'의 캐릭터 스틸과 메인 포스터가 공개됐다. 23살 차 두 배우의 조합이 화제가 됐다.",
+   "key_points": [
+    "JTBC '골드디거' 캐릭터 스틸 공개",
+    "메인 포스터 공개"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "김희애",
+    "노상현"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "김희애",
+    "노상현"
+   ],
+   "groups": [],
+   "works": [
+    "골드디거"
+   ],
+   "event_types": {
+    "작품공개": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "item_count": 1,
+   "blog_count": 1,
+   "news_count": 0,
+   "news_items": 0,
+   "blog_items": 1,
+   "max_news_rank": null,
+   "channel_best_rank": {},
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T08:05:14+09:00",
+    "2026-12-29T08:05:14+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T08:05:14+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "blog",
+     "name": "트렌드 리플레이",
+     "title": "23살 차 김희애 노상현, 골드디거에서 만난 두 사람",
+     "url": "https://blog.naver.com/starsports_now/224534841307",
+     "published_at": "2026-12-29T08:05:14+09:00"
+    }
+   ],
+   "heat": 16.0,
+   "heat_breakdown": {
+    "reach": 0.0,
+    "spread": 5.0,
+    "velocity": 10,
+    "substance": 6,
+    "penalty": 5
+   },
+   "opportunity": 35.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 25.0,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": -5
+   },
+   "signals": [
+    "blog"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 2.6,
+   "momentum": "신규",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 23.6,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i30",
+   "rank": 30,
+   "cluster_ids": [
+    "c55"
+   ],
+   "title": "'가능한 사랑', 조지아영화비평가협회 최우수 국제영화상",
+   "summary": "영화 '가능한 사랑'이 미국 조지아영화비평가협회에서 최우수 국제영화상을 받았다. 이창동 감독과 전도연의 다음 행보에도 관심이 모인다.",
+   "key_points": [
+    "조지아영화비평가협회 최우수 국제영화상 수상",
+    "이창동 감독, 전도연 출연작"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "이창동",
+    "전도연"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "이창동",
+    "전도연"
+   ],
+   "groups": [],
+   "works": [
+    "가능한 사랑"
+   ],
+   "event_types": {
+    "수상": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "item_count": 1,
+   "blog_count": 1,
+   "news_count": 0,
+   "news_items": 0,
+   "blog_items": 1,
+   "max_news_rank": null,
+   "channel_best_rank": {},
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T07:54:58+09:00",
+    "2026-12-29T07:54:58+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T07:54:58+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "blog",
+     "name": "트렌드 리플레이",
+     "title": "가능한 사랑 또 국제영화상, 이창동과 전도연의 다음 무대",
+     "url": "https://blog.naver.com/starsports_now/224534833130",
+     "published_at": "2026-12-29T07:54:58+09:00"
+    }
+   ],
+   "heat": 16.0,
+   "heat_breakdown": {
+    "reach": 0.0,
+    "spread": 5.0,
+    "velocity": 10,
+    "substance": 6,
+    "penalty": 5
+   },
+   "opportunity": 35.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 25.0,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": -5
+   },
+   "signals": [
+    "blog"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 2.7,
+   "momentum": "신규",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 23.6,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i31",
+   "rank": 31,
+   "cluster_ids": [
+    "c24"
+   ],
+   "title": "'천천히 강렬하게', 펀덱스 화제성 2주 연속 1위",
+   "summary": "송혜교·공유 주연 '천천히 강렬하게'가 펀덱스 집계에서 2주 연속 TV-OTT 드라마 화제성 1위를 차지했다. 같은 기간 '굿파트너2'의 시청률 17.5%를 넘어섰다는 보도다.",
+   "key_points": [
+    "펀덱스 TV-OTT 드라마 화제성 2주 연속 1위",
+    "'굿파트너2' 화제성 순위 앞섬"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "송혜교",
+    "공유"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "송혜교",
+    "공유"
+   ],
+   "groups": [],
+   "works": [
+    "천천히 강렬하게",
+    "굿파트너2"
+   ],
+   "event_types": {
+    "시청률": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 12,
+   "channel_best_rank": {
+    "most_viewed": 12,
+    "five_minutes": 12
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "아이즈 ize",
+     "rank": 12,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "title": "'천천히 강렬하게', 시청률 17.5% '굿파트너2' 또 제쳤다...2주 연속 화제성 1위 [공식]",
+     "url": "https://n.news.naver.com/article/465/0000021968",
+     "published_at": "2026-12-29T00:00:00+09:00"
+    }
+   ],
+   "heat": 38.3,
+   "heat_breakdown": {
+    "reach": 34.8,
+    "spread": 2.5,
+    "velocity": 0,
+    "substance": 6,
+    "penalty": 5
+   },
+   "opportunity": 0.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": -10,
+    "common": -5
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "entertain_five_minutes"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": null,
+   "momentum": "급상승",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 23.0,
+   "role": "pick",
+   "in_pool": true,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i32",
+   "rank": 32,
+   "cluster_ids": [
+    "c51"
+   ],
+   "title": "현봉식, 설치기사 경험이 배우로 이끈 계기 공개",
+   "summary": "현봉식이 '남겨서 뭐하게'에서 삼성전자 설치기사 연수 경험으로 연기에 눈뜬 과정을 전했다.",
+   "key_points": [
+    "'남겨서 뭐하게' 출연 중 과거 이야기 공개",
+    "설치기사에서 배우로의 전환 계기 설명"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "현봉식"
+   ],
+   "importance": 1,
+   "merged_by": "llm",
+   "people": [
+    "현봉식"
+   ],
+   "groups": [],
+   "works": [
+    "국제시장",
+    "남겨서 뭐하게"
+   ],
+   "event_types": {
+    "방송발언": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "item_count": 1,
+   "blog_count": 1,
+   "news_count": 0,
+   "news_items": 0,
+   "blog_items": 1,
+   "max_news_rank": null,
+   "channel_best_rank": {},
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T07:39:43+09:00",
+    "2026-12-29T07:39:43+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T07:39:43+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "blog",
+     "name": "트렌드 리플레이",
+     "title": "삼성전자 설치기사에서 배우로…현봉식의 첫 대사",
+     "url": "https://blog.naver.com/starsports_now/224534822226",
+     "published_at": "2026-12-29T07:39:43+09:00"
+    }
+   ],
+   "heat": 15.0,
+   "heat_breakdown": {
+    "reach": 0.0,
+    "spread": 5.0,
+    "velocity": 8,
+    "substance": 7,
+    "penalty": 5
+   },
+   "opportunity": 35.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 25.0,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": -5
+   },
+   "signals": [
+    "blog"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 3.0,
+   "momentum": "신규",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 23.0,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i33",
+   "rank": 33,
+   "cluster_ids": [
+    "c21"
+   ],
+   "title": "성동일 딸 성빈, 중앙대·동덕여대 무용학과 합격",
+   "summary": "배우 성동일의 딸 성빈이 성대에 이어 중앙대와 동덕여대 무용학과에도 합격했다.",
+   "key_points": [
+    "중앙대 무용학과 합격",
+    "동덕여대 무용학과 합격"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "성빈"
+   ],
+   "importance": 1,
+   "merged_by": "llm",
+   "people": [
+    "성빈"
+   ],
+   "groups": [],
+   "works": [],
+   "event_types": {
+    "기타": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 11,
+   "channel_best_rank": {
+    "most_viewed": 11,
+    "five_minutes": 11
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "뉴시스",
+     "rank": 11,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "title": "성동일 딸 성빈, 성대가 끝 아니었다…합격증 싹쓸이",
+     "url": "https://n.news.naver.com/article/003/0014410666",
+     "published_at": "2026-12-29T00:00:00+09:00"
+    }
+   ],
+   "heat": 38.2,
+   "heat_breakdown": {
+    "reach": 36.7,
+    "spread": 2.5,
+    "velocity": 0,
+    "substance": 4,
+    "penalty": 5
+   },
+   "opportunity": 0.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": -10,
+    "common": -5
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "entertain_five_minutes"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": null,
+   "momentum": "급상승",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 22.9,
+   "role": "pick",
+   "in_pool": true,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i34",
+   "rank": 34,
+   "cluster_ids": [
+    "c27"
+   ],
+   "title": "미나 시누이 박수지, 야윈 근황 사진 공개",
+   "summary": "가수 미나의 시누이 박수지가 SNS에 핼쑥해진 근황 사진을 게재했다.",
+   "key_points": [
+    "SNS에 근황 사진 게시",
+    "야윈 모습이 화제"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "박수지"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "박수지"
+   ],
+   "groups": [],
+   "works": [],
+   "event_types": {
+    "SNS": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 14,
+   "channel_best_rank": {
+    "most_viewed": 14,
+    "five_minutes": 14
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "스포츠조선",
+     "rank": 14,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "title": "'150kg→78kg' 미나 시누이, 비보 전하더니..몰라보게 야윈 얼굴 '깜짝'",
+     "url": "https://n.news.naver.com/article/076/0004478969",
+     "published_at": "2026-12-29T00:00:00+09:00"
+    }
+   ],
+   "heat": 37.7,
+   "heat_breakdown": {
+    "reach": 31.2,
+    "spread": 2.5,
+    "velocity": 0,
+    "substance": 9,
+    "penalty": 5
+   },
+   "opportunity": 0.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": -10,
+    "common": -5
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "entertain_five_minutes"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": null,
+   "momentum": "급상승",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 22.6,
+   "role": "pick",
+   "in_pool": true,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i35",
+   "rank": 35,
+   "cluster_ids": [
+    "c50"
+   ],
+   "title": "'사랑이 온다' 51부작 연장 가능성과 44회 방송일 정리",
+   "summary": "'사랑이 온다'의 51부작 연장 가능성과 44회 방송일, 예상 종영일을 정리한 글이다. 연장은 예상 수준이며 공식 확정 내용은 확인되지 않았다.",
+   "key_points": [
+    "51부작 연장 가능성 언급",
+    "44회 방송일과 예상 종영일 정리"
+   ],
+   "status": "의견/분석",
+   "headline_people": [
+    "사랑이 온다"
+   ],
+   "importance": 1,
+   "merged_by": "llm",
+   "people": [],
+   "groups": [],
+   "works": [
+    "사랑이 온다",
+    "학교 다녀왔습니다"
+   ],
+   "event_types": {
+    "작품공개": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "item_count": 1,
+   "blog_count": 1,
+   "news_count": 0,
+   "news_items": 0,
+   "blog_items": 1,
+   "max_news_rank": null,
+   "channel_best_rank": {},
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T06:40:00+09:00",
+    "2026-12-29T06:40:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T06:40:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "blog",
+     "name": "자몽꾸의 연예소식zip",
+     "title": "50부작인 줄 알았는데 51부작? 종영일 바뀐 '사랑이 온다' 44회는 언제?",
+     "url": "https://blog.naver.com/zzamong_meow/224534668703",
+     "published_at": "2026-12-29T06:40:00+09:00"
+    }
+   ],
+   "heat": 12.0,
+   "heat_breakdown": {
+    "reach": 0.0,
+    "spread": 5.0,
+    "velocity": 8,
+    "substance": 4,
+    "penalty": 5
+   },
+   "opportunity": 35.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 25.0,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": -5
+   },
+   "signals": [
+    "blog"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 4.0,
+   "momentum": "신규",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 21.2,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i36",
+   "rank": 36,
+   "cluster_ids": [
+    "c07"
+   ],
+   "title": "'무명전설2' 심사단에 손태진·신유·성리 합류",
+   "summary": "무명전설2 측이 손태진, 신유, 성리가 탑프로단 심사위원으로 합류했다고 밝혔다. 허영지 등 참여진이 공개되며 1월 26일 첫 방송을 확정했다.",
+   "key_points": [
+    "손태진·신유·성리 탑프로단 심사위원 합류",
+    "제작진 측이 공식 발표",
+    "1월 26일 첫 방송 확정"
+   ],
+   "status": "공식입장",
+   "headline_people": [
+    "손태진",
+    "신유",
+    "성리"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "성리",
+    "손태진",
+    "신유",
+    "허영지"
+   ],
+   "groups": [
+    "카라"
+   ],
+   "works": [
+    "무명전설2",
+    "프리티 걸"
+   ],
+   "event_types": {
+    "캐스팅": 2,
+    "작품공개": 1
+   },
+   "statuses": {
+    "공식입장": 3
+   },
+   "item_count": 3,
+   "blog_count": 0,
+   "news_count": 3,
+   "news_items": 3,
+   "blog_items": 0,
+   "max_news_rank": 19,
+   "channel_best_rank": {
+    "sympathy": 19
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-28T08:31:00+09:00",
+    "2026-12-28T22:47:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-28T08:31:00+09:00",
+    "2026-12-28T17:02:00+09:00",
+    "2026-12-28T22:47:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "스포츠경향",
+     "rank": 19,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "‘무명전설2’ 손태진·신유·성리에 허영지도 가세",
+     "url": "https://n.news.naver.com/article/144/0001156993",
+     "published_at": "2026-12-28T08:31:00+09:00"
+    },
+    {
+     "type": "news",
+     "press": "일간스포츠",
+     "rank": 20,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "‘1대 전설’ 성리, 이젠 어엿한 선배…손태진·신유 함께 ‘무명전설2’ 심사단 합류",
+     "url": "https://n.news.naver.com/article/241/0003548656",
+     "published_at": "2026-12-28T17:02:00+09:00"
+    },
+    {
+     "type": "news",
+     "press": "스포티비뉴스",
+     "rank": 27,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "'무명전설2' 1월 26일 첫방송 확정..성리x허영지, '프리티걸' 챌린지로 붐업",
+     "url": "https://n.news.naver.com/article/477/0000645679",
+     "published_at": "2026-12-28T22:47:00+09:00"
+    }
+   ],
+   "heat": 28.5,
+   "heat_breakdown": {
+    "reach": 8.0,
+    "spread": 7.5,
+    "velocity": 4,
+    "substance": 9,
+    "penalty": 0
+   },
+   "opportunity": 10.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": 0
+   },
+   "signals": [
+    "entertain_sympathy"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 11.9,
+   "momentum": "신규",
+   "flags": [],
+   "pick_score": 21.1,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i37",
+   "rank": 37,
+   "cluster_ids": [
+    "c28"
+   ],
+   "title": "김영희, 축의금 남동생 준 어머니에 서운함 토로",
+   "summary": "김영희가 KBS '말자쇼'에서 결혼식 축의금을 남동생에게 준 어머니를 향해 서러움을 토로했다.",
+   "key_points": [
+    "'말자쇼' 방송에서 발언",
+    "결혼식 축의금을 남동생에게 준 일에 서운함 표현"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "김영희"
+   ],
+   "importance": 1,
+   "merged_by": "llm",
+   "people": [
+    "김영희"
+   ],
+   "groups": [],
+   "works": [
+    "말자쇼"
+   ],
+   "event_types": {
+    "방송발언": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 14,
+   "channel_best_rank": {
+    "five_minutes": 14
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T07:16:00+09:00",
+    "2026-12-29T07:16:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T07:16:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "스포츠서울",
+     "rank": 14,
+     "channels": [
+      "five_minutes"
+     ],
+     "title": "“내가 버는 돈은 종이냐”…김영희, 축의금까지 남동생 준 엄마에 눈물 폭발",
+     "url": "https://n.news.naver.com/article/468/0001290439",
+     "published_at": "2026-12-29T07:16:00+09:00"
+    }
+   ],
+   "heat": 21.0,
+   "heat_breakdown": {
+    "reach": 8.5,
+    "spread": 2.5,
+    "velocity": 8,
+    "substance": 7,
+    "penalty": 5
+   },
+   "opportunity": 21.3,
+   "opportunity_breakdown": {
+    "early": 11.3,
+    "blog_edge": 0.0,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": -5
+   },
+   "signals": [
+    "entertain_five_minutes"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 3.4,
+   "momentum": "급상승",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 21.1,
+   "role": "rising",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i38",
+   "rank": 38,
+   "cluster_ids": [
+    "c30"
+   ],
+   "title": "이수근 아들, 한림예고 졸업 소식 전해",
+   "summary": "이수근 아내 박지연이 SNS에 첫째 아들의 고등학교 졸업 소식을 전했다.",
+   "key_points": [
+    "첫째 아들 한림예고 졸업",
+    "박지연이 SNS로 소식 전달"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "이수근",
+    "박지연"
+   ],
+   "importance": 1,
+   "merged_by": "llm",
+   "people": [
+    "이수근",
+    "박지연"
+   ],
+   "groups": [],
+   "works": [],
+   "event_types": {
+    "SNS": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 15,
+   "channel_best_rank": {
+    "five_minutes": 15
+   },
+   "max_key_facts": 2,
+   "time_range": [
+    "2026-12-29T07:10:00+09:00",
+    "2026-12-29T07:10:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T07:10:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "OSEN",
+     "rank": 15,
+     "channels": [
+      "five_minutes"
+     ],
+     "title": "이수근 첫째 아들, 오늘(29일) 한림예고 졸업 “일박이라 부르던 아이가 어느덧 졸업”[핫피플]",
+     "url": "https://n.news.naver.com/article/109/0005659143",
+     "published_at": "2026-12-29T07:10:00+09:00"
+    }
+   ],
+   "heat": 20.5,
+   "heat_breakdown": {
+    "reach": 8.0,
+    "spread": 2.5,
+    "velocity": 8,
+    "substance": 7,
+    "penalty": 5
+   },
+   "opportunity": 20.7,
+   "opportunity_breakdown": {
+    "early": 10.7,
+    "blog_edge": 0.0,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": -5
+   },
+   "signals": [
+    "entertain_five_minutes"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 3.5,
+   "momentum": "급상승",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 20.6,
+   "role": "rising",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i39",
+   "rank": 39,
+   "cluster_ids": [
+    "c32"
+   ],
+   "title": "AKB48 출신 미나미, 둘째 임신 발표",
+   "summary": "AKB48 출신 미네기시 미나미가 개인 계정을 통해 둘째 임신 소식을 전했다.",
+   "key_points": [
+    "개인 계정으로 둘째 임신 발표",
+    "득녀 2년 만의 둘째 소식"
+   ],
+   "status": "공식입장",
+   "headline_people": [
+    "미네기시 미나미"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "미네기시미나미"
+   ],
+   "groups": [
+    "AKB48"
+   ],
+   "works": [],
+   "event_types": {
+    "임신출산": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 16,
+   "channel_best_rank": {
+    "most_viewed": 16,
+    "five_minutes": 16
+   },
+   "max_key_facts": 2,
+   "time_range": [
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "MHN스포츠",
+     "rank": 16,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "title": "미나미, 득녀 2년만 '둘째 임신' 발표…연말에 전한 경사 [MHN:글로벌]",
+     "url": "https://n.news.naver.com/article/445/0000502461",
+     "published_at": "2026-12-29T00:00:00+09:00"
+    }
+   ],
+   "heat": 34.0,
+   "heat_breakdown": {
+    "reach": 27.5,
+    "spread": 2.5,
+    "velocity": 0,
+    "substance": 9,
+    "penalty": 5
+   },
+   "opportunity": 0.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": -10,
+    "common": -5
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "entertain_five_minutes"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": null,
+   "momentum": "급상승",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 20.4,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i40",
+   "rank": 40,
+   "cluster_ids": [
+    "c20"
+   ],
+   "title": "김소연, 이상우와 결혼 생활 일상 사진 공개",
+   "summary": "김소연이 SNS에 새해 인사와 함께 결혼 생활이 담긴 일상 사진을 공개했다.",
+   "key_points": [
+    "SNS에 새해 인사와 일상 사진 게시",
+    "배우 이상우와의 결혼 생활 공개"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "김소연",
+    "이상우"
+   ],
+   "importance": 1,
+   "merged_by": "llm",
+   "people": [
+    "김소연",
+    "이상우"
+   ],
+   "groups": [],
+   "works": [],
+   "event_types": {
+    "SNS": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 10,
+   "channel_best_rank": {
+    "most_viewed": 10
+   },
+   "max_key_facts": 2,
+   "time_range": [
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "헤럴드뮤즈",
+     "rank": 10,
+     "channels": [
+      "most_viewed"
+     ],
+     "title": "김소연, ♥이상우와 이렇게 사는구나…결혼생활 고스란히 공개",
+     "url": "https://n.news.naver.com/article/112/0003816536",
+     "published_at": "2026-12-29T00:00:00+09:00"
+    }
+   ],
+   "heat": 32.5,
+   "heat_breakdown": {
+    "reach": 28.0,
+    "spread": 2.5,
+    "velocity": 0,
+    "substance": 7,
+    "penalty": 5
+   },
+   "opportunity": 0.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": -20,
+    "common": -5
+   },
+   "signals": [
+    "entertain_most_viewed"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": null,
+   "momentum": "신규",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 19.5,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i41",
+   "rank": 41,
+   "cluster_ids": [
+    "c44",
+    "c47"
+   ],
+   "title": "성형 의혹 오나라, 화장기 없는 근황 사진 공개",
+   "summary": "성형 의혹에 휩싸인 배우 오나라가 SNS에 화장기 없는 근황 사진을 올렸다. 해당 사진이 공개되며 앞서 제기된 성형 의혹이 다시 주목받았다.",
+   "key_points": [
+    "SNS에 눈 내리던 날 찍은 근황 사진 게시",
+    "성형 의혹이 다시 주목받음"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "오나라"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "오나라"
+   ],
+   "groups": [],
+   "works": [],
+   "event_types": {
+    "SNS": 1,
+    "논란": 1
+   },
+   "statuses": {
+    "공식입장": 1,
+    "의견/분석": 1
+   },
+   "item_count": 2,
+   "blog_count": 1,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 1,
+   "max_news_rank": 29,
+   "channel_best_rank": {
+    "most_viewed": 29
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T00:33:23+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T00:33:23+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "헤럴드뮤즈",
+     "rank": 29,
+     "channels": [
+      "most_viewed"
+     ],
+     "title": "“너무 손대지 마세요” 성형 의혹 휩싸인 오나라, 화장기 덜어낸 얼굴 공개했는데…반응 어떻길래 [뮤즈이슈]",
+     "url": "https://n.news.naver.com/article/112/0003816512",
+     "published_at": "2026-12-29T00:00:00+09:00"
+    },
+    {
+     "type": "blog",
+     "name": "♡ 순이네 ♡",
+     "title": "오나라, 성형 의혹 후 청초 미모 화장기 없는 수수한 모습",
+     "url": "https://blog.naver.com/woaltaa/224534619591",
+     "published_at": "2026-12-29T00:33:23+09:00"
+    }
+   ],
+   "heat": 23.2,
+   "heat_breakdown": {
+    "reach": 2.7,
+    "spread": 7.5,
+    "velocity": 4,
+    "substance": 9,
+    "penalty": 0
+   },
+   "opportunity": 12.5,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 12.5,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": -10,
+    "common": 0
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "blog"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 10.1,
+   "momentum": "신규",
+   "flags": [],
+   "pick_score": 18.9,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i42",
+   "rank": 42,
+   "cluster_ids": [
+    "c29"
+   ],
+   "title": "이경규, 압구정 김밥집 창업 근황 방송",
+   "summary": "이경규가 TV CHOSUN '어른왕자' 연말 특집에서 압구정 김밥집 창업 등 사업가 면모를 보였다.",
+   "key_points": [
+    "'어른왕자' 연말 특집 출연",
+    "압구정 김밥집 창업 소개"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "이경규"
+   ],
+   "importance": 1,
+   "merged_by": "llm",
+   "people": [
+    "이경규"
+   ],
+   "groups": [],
+   "works": [
+    "어른왕자"
+   ],
+   "event_types": {
+    "예능": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 15,
+   "channel_best_rank": {
+    "most_viewed": 15,
+    "five_minutes": 15
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "스포츠조선",
+     "rank": 15,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "title": "이경규, 꼬꼬면 로열티 평생 받는다더니..압구정에 김밥집도 창업 \"역사공부까지 해\"(어른왕자)",
+     "url": "https://n.news.naver.com/article/076/0004478963",
+     "published_at": "2026-12-29T00:00:00+09:00"
+    }
+   ],
+   "heat": 30.8,
+   "heat_breakdown": {
+    "reach": 29.3,
+    "spread": 2.5,
+    "velocity": 0,
+    "substance": 4,
+    "penalty": 5
+   },
+   "opportunity": 0.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": -10,
+    "common": -5
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "entertain_five_minutes"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": null,
+   "momentum": "급상승",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 18.5,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i43",
+   "rank": 43,
+   "cluster_ids": [
+    "c48"
+   ],
+   "title": "클라라 부친 이승규, 당뇨 합병증 초기 소견",
+   "summary": "배우 클라라의 아버지 이승규가 당뇨 합병증 초기 소견을 받았다는 소식이 전해졌다. 건강 상태에 대한 추가 공식 설명은 확인되지 않았다.",
+   "key_points": [
+    "당뇨 합병증 초기 소견",
+    "클라라 부친, 코리아나 출신 이승규"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "클라라",
+    "이승규"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "이승규",
+    "클라라"
+   ],
+   "groups": [
+    "코리아나"
+   ],
+   "works": [],
+   "event_types": {
+    "건강": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "item_count": 1,
+   "blog_count": 1,
+   "news_count": 0,
+   "news_items": 0,
+   "blog_items": 1,
+   "max_news_rank": null,
+   "channel_best_rank": {},
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T00:40:42+09:00",
+    "2026-12-29T00:40:42+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T00:40:42+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "blog",
+     "name": "♡ 순이네 ♡",
+     "title": "클라라 父, 당뇨 합병증 진단 코리아나 이승규 건강 상태 걱정",
+     "url": "https://blog.naver.com/woaltaa/224534625827",
+     "published_at": "2026-12-29T00:40:42+09:00"
+    }
+   ],
+   "heat": 10.0,
+   "heat_breakdown": {
+    "reach": 0.0,
+    "spread": 5.0,
+    "velocity": 4,
+    "substance": 6,
+    "penalty": 5
+   },
+   "opportunity": 30.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 25.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": -5
+   },
+   "signals": [
+    "blog"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 10.0,
+   "momentum": "신규",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 18.0,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i44",
+   "rank": 44,
+   "cluster_ids": [
+    "c33"
+   ],
+   "title": "'천천히 강렬하게' 22부작 서사 완급 조절 아쉬움 지적",
+   "summary": "넷플릭스 '천천히 강렬하게'의 22부작 종영을 두고 후반부로 갈수록 서사가 느슨해졌다는 평가가 나왔다. 제작비 대비 완성도에 대한 리뷰 성격의 글이다.",
+   "key_points": [
+    "800억 대작 평가와 달리 서사 완급 아쉬움 지적",
+    "후반부 전개가 느슨하다는 리뷰"
+   ],
+   "status": "의견/분석",
+   "headline_people": [
+    "천천히 강렬하게"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [],
+   "groups": [],
+   "works": [
+    "천천히 강렬하게"
+   ],
+   "event_types": {
+    "작품공개": 1
+   },
+   "statuses": {
+    "의견/분석": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 17,
+   "channel_best_rank": {
+    "most_viewed": 17,
+    "five_minutes": 17
+   },
+   "max_key_facts": 2,
+   "time_range": [
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "텐아시아",
+     "rank": 17,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "title": "800억 대작 돈값 못한 '천천히 강렬하게'…뒤로 갈수록 '천천히 느슨하게'가 된 이유[TEN리뷰]",
+     "url": "https://n.news.naver.com/article/312/0000790795",
+     "published_at": "2026-12-29T00:00:00+09:00"
+    }
+   ],
+   "heat": 29.2,
+   "heat_breakdown": {
+    "reach": 25.7,
+    "spread": 2.5,
+    "velocity": 0,
+    "substance": 6,
+    "penalty": 5
+   },
+   "opportunity": 0.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": -10,
+    "common": -5
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "entertain_five_minutes"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": null,
+   "momentum": "급상승",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 17.5,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i45",
+   "rank": 45,
+   "cluster_ids": [
+    "c34"
+   ],
+   "title": "민도희, 캐나다 유학 중 성숙해진 근황 공개",
+   "summary": "배우 민도희가 SNS에 캐나다 유학 중 겨울 일상 사진을 공개했다.",
+   "key_points": [
+    "SNS에 겨울 일상 사진 게시",
+    "성숙해진 미모가 화제"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "민도희"
+   ],
+   "importance": 1,
+   "merged_by": "llm",
+   "people": [
+    "민도희"
+   ],
+   "groups": [],
+   "works": [],
+   "event_types": {
+    "SNS": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 18,
+   "channel_best_rank": {
+    "most_viewed": 18,
+    "five_minutes": 18
+   },
+   "max_key_facts": 2,
+   "time_range": [
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "일간스포츠",
+     "rank": 18,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "title": "‘응사’ 윤진이 맞아?...민도희, 캐나다 유학 중 물오른 미모 [IS하이컷]",
+     "url": "https://n.news.naver.com/article/241/0003548681",
+     "published_at": "2026-12-29T00:00:00+09:00"
+    }
+   ],
+   "heat": 28.3,
+   "heat_breakdown": {
+    "reach": 23.8,
+    "spread": 2.5,
+    "velocity": 0,
+    "substance": 7,
+    "penalty": 5
+   },
+   "opportunity": 0.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": -10,
+    "common": -5
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "entertain_five_minutes"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": null,
+   "momentum": "급상승",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 17.0,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i46",
+   "rank": 46,
+   "cluster_ids": [
+    "c49"
+   ],
+   "title": "이병헌·차인표·김윤진 등 놓친 명작 캐스팅 비화 정리",
+   "summary": "이병헌, 차인표, 김윤진 등이 명작 작품의 출연 제안을 거절했던 캐스팅 비화를 정리한 글이다. 새로운 사실 발표가 아닌 과거 정보 정리 기사다.",
+   "key_points": [
+    "'올드보이', '기생충' 등 작품 캐스팅 비화 정리",
+    "출연 제안을 거절한 배우들 소개"
+   ],
+   "status": "의견/분석",
+   "headline_people": [
+    "이병헌",
+    "차인표",
+    "김윤진"
+   ],
+   "importance": 1,
+   "merged_by": "llm",
+   "people": [
+    "이병헌",
+    "차인표",
+    "김윤진"
+   ],
+   "groups": [],
+   "works": [
+    "올드보이",
+    "기생충",
+    "헤어질 결심",
+    "쉬리",
+    "친구",
+    "싸이렌",
+    "해운대",
+    "과속스캔들",
+    "게이샤의 추억",
+    "아이리스"
+   ],
+   "event_types": {
+    "캐스팅": 1
+   },
+   "statuses": {
+    "의견/분석": 1
+   },
+   "item_count": 1,
+   "blog_count": 1,
+   "news_count": 0,
+   "news_items": 0,
+   "blog_items": 1,
+   "max_news_rank": null,
+   "channel_best_rank": {},
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T01:03:15+09:00",
+    "2026-12-29T01:03:15+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T01:03:15+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "blog",
+     "name": "자몽꾸의 연예소식zip",
+     "title": "이병헌 '올드보이'부터 김태희 '아이리스'까지...놓친 인생작 TOP 5",
+     "url": "https://blog.naver.com/zzamong_meow/224534643178",
+     "published_at": "2026-12-29T01:03:15+09:00"
+    }
+   ],
+   "heat": 8.0,
+   "heat_breakdown": {
+    "reach": 0.0,
+    "spread": 5.0,
+    "velocity": 4,
+    "substance": 4,
+    "penalty": 5
+   },
+   "opportunity": 30.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 25.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": -5
+   },
+   "signals": [
+    "blog"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 9.6,
+   "momentum": "신규",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 16.8,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i47",
+   "rank": 47,
+   "cluster_ids": [
+    "c38"
+   ],
+   "title": "'그것이 알고 싶다', 마크툽 사진 오사용 사과",
+   "summary": "SBS '그알'이 방송에서 마크툽의 어린 시절 사진을 가해자 사진으로 잘못 사용한 데 대해 사과했다.",
+   "key_points": [
+    "방송에서 마크툽 사진 오사용",
+    "제작진이 '이미지 오사용'이라며 사과"
+   ],
+   "status": "공식입장",
+   "headline_people": [
+    "마크툽"
+   ],
+   "importance": 3,
+   "merged_by": "llm",
+   "people": [
+    "마크툽"
+   ],
+   "groups": [],
+   "works": [
+    "그것이 알고 싶다"
+   ],
+   "event_types": {
+    "논란": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 21,
+   "channel_best_rank": {
+    "most_viewed": 21,
+    "five_minutes": 21
+   },
+   "max_key_facts": 2,
+   "time_range": [
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "텐아시아",
+     "rank": 21,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "title": "[공식] 역대급 방송 사고 터졌다…연예인을 범죄자로 둔갑, \"이미지 오사용\" 사과 ('그알')",
+     "url": "https://n.news.naver.com/article/312/0000790769",
+     "published_at": "2026-12-29T00:00:00+09:00"
+    }
+   ],
+   "heat": 26.8,
+   "heat_breakdown": {
+    "reach": 18.3,
+    "spread": 2.5,
+    "velocity": 0,
+    "substance": 11,
+    "penalty": 5
+   },
+   "opportunity": 0.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": -10,
+    "common": -5
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "entertain_five_minutes"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": null,
+   "momentum": "급상승",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 16.1,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i48",
+   "rank": 48,
+   "cluster_ids": [
+    "c35"
+   ],
+   "title": "화사, 대만 기업 송년회 출연료 4억설 제기",
+   "summary": "화사가 대만 기업 송년회에서 약 30분 공연했다는 가운데 출연료가 4억 원대라는 현지 보도가 나왔다. 해당 금액은 보도로만 전해진 상태로 소속사의 공식 확인은 확인되지 않았다.",
+   "key_points": [
+    "대만 기업 송년회 약 30분 공연",
+    "출연료 4억 원대라는 현지 보도",
+    "공식 확인 없음"
+   ],
+   "status": "루머",
+   "headline_people": [
+    "화사"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "화사"
+   ],
+   "groups": [],
+   "works": [],
+   "event_types": {
+    "행사": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 19,
+   "channel_best_rank": {
+    "most_viewed": 19,
+    "five_minutes": 19
+   },
+   "max_key_facts": 2,
+   "time_range": [
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "OSEN",
+     "rank": 19,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "title": "화사, 30분 노래하고 '4억' 받았다? 대만 기업 송년회 출연료설에 현지 '들썩' [핫피플]",
+     "url": "https://n.news.naver.com/article/109/0005659014",
+     "published_at": "2026-12-29T00:00:00+09:00"
+    }
+   ],
+   "heat": 25.5,
+   "heat_breakdown": {
+    "reach": 22.0,
+    "spread": 2.5,
+    "velocity": 0,
+    "substance": 6,
+    "penalty": 5
+   },
+   "opportunity": 0.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": -10,
+    "common": -5
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "entertain_five_minutes"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": null,
+   "momentum": "급상승",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 15.3,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i49",
+   "rank": 49,
+   "cluster_ids": [
+    "c36"
+   ],
+   "title": "한그루, 쌍둥이 남매 사진 공개로 화제",
+   "summary": "배우 한그루가 SNS에 쌍둥이 남매의 근황과 사진을 공개해 화제가 됐다.",
+   "key_points": [
+    "SNS에 쌍둥이 남매 사진 공개",
+    "아이들 비주얼이 화제"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "한그루"
+   ],
+   "importance": 1,
+   "merged_by": "llm",
+   "people": [
+    "한그루"
+   ],
+   "groups": [],
+   "works": [],
+   "event_types": {
+    "SNS": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 20,
+   "channel_best_rank": {
+    "most_viewed": 20,
+    "five_minutes": 20
+   },
+   "max_key_facts": 2,
+   "time_range": [
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "스포츠조선",
+     "rank": 20,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "title": "한그루, 쌍둥이 남매 얼굴 공개하고 난리..키즈모델보다 예쁜 비주얼 깜짝",
+     "url": "https://n.news.naver.com/article/076/0004479108",
+     "published_at": "2026-12-29T00:00:00+09:00"
+    }
+   ],
+   "heat": 24.7,
+   "heat_breakdown": {
+    "reach": 20.2,
+    "spread": 2.5,
+    "velocity": 0,
+    "substance": 7,
+    "penalty": 5
+   },
+   "opportunity": 0.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": -10,
+    "common": -5
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "entertain_five_minutes"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": null,
+   "momentum": "급상승",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 14.8,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i50",
+   "rank": 50,
+   "cluster_ids": [
+    "c43"
+   ],
+   "title": "사미자, 집 구입 후 건강보험료 두 배 인상 고충",
+   "summary": "배우 사미자가 유튜브에서 집을 산 뒤 건강보험료가 두 배로 뛰어 부담이라고 털어놨다.",
+   "key_points": [
+    "집 구입 후 건보료 두 배 인상",
+    "유튜브에서 고충 토로"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "사미자"
+   ],
+   "importance": 1,
+   "merged_by": "llm",
+   "people": [
+    "사미자"
+   ],
+   "groups": [],
+   "works": [],
+   "event_types": {
+    "방송발언": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 28,
+   "channel_best_rank": {
+    "five_minutes": 28
+   },
+   "max_key_facts": 2,
+   "time_range": [
+    "2026-12-29T08:01:00+09:00",
+    "2026-12-29T08:01:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T08:01:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "스포츠서울",
+     "rank": 28,
+     "channels": [
+      "five_minutes"
+     ],
+     "title": "“수입 없는데 이게 말이 돼?”…80대 사미자, 집 때문에 건보료 2배 뛴 날벼락",
+     "url": "https://n.news.naver.com/article/468/0001290448",
+     "published_at": "2026-12-29T08:01:00+09:00"
+    }
+   ],
+   "heat": 16.0,
+   "heat_breakdown": {
+    "reach": 1.5,
+    "spread": 2.5,
+    "velocity": 10,
+    "substance": 7,
+    "penalty": 5
+   },
+   "opportunity": 12.0,
+   "opportunity_breakdown": {
+    "early": 2.0,
+    "blog_edge": 0.0,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": -5
+   },
+   "signals": [
+    "entertain_five_minutes"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 2.6,
+   "momentum": "급상승",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 14.4,
+   "role": "rising",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i51",
+   "rank": 51,
+   "cluster_ids": [
+    "c37"
+   ],
+   "title": "윤남기, 재혼 후 입양한 딸 리은 향한 마음 고백",
+   "summary": "윤남기가 유튜브 채널 '남다리맥' 영상에서 첫째 딸 리은 양을 향한 애틋한 마음을 드러냈다.",
+   "key_points": [
+    "'남다리맥' 영상 출연",
+    "딸 리은 양을 향한 마음 공개"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "윤남기",
+    "이다은"
+   ],
+   "importance": 1,
+   "merged_by": "llm",
+   "people": [
+    "윤남기",
+    "이다은"
+   ],
+   "groups": [],
+   "works": [
+    "남다리맥"
+   ],
+   "event_types": {
+    "예능": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 20,
+   "channel_best_rank": {
+    "most_viewed": 20,
+    "five_minutes": 20
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "OSEN",
+     "rank": 20,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "title": "'이다은♥' 윤남기, 재혼 후 가슴으로 낳은 8세 딸 리은..생각만해도 눈물(남다리맥)",
+     "url": "https://n.news.naver.com/article/109/0005659063",
+     "published_at": "2026-12-29T00:00:00+09:00"
+    }
+   ],
+   "heat": 21.7,
+   "heat_breakdown": {
+    "reach": 20.2,
+    "spread": 2.5,
+    "velocity": 0,
+    "substance": 4,
+    "penalty": 5
+   },
+   "opportunity": 0.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": -10,
+    "common": -5
+   },
+   "signals": [
+    "entertain_most_viewed",
+    "entertain_five_minutes"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": null,
+   "momentum": "급상승",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 13.0,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i52",
+   "rank": 52,
+   "cluster_ids": [
+    "c45"
+   ],
+   "title": "이대호, 런닝맨서 지민 팬이라고 밝혀",
+   "summary": "이대호가 런닝맨 방송에서 방탄소년단 지민의 팬이라고 밝혔다는 보도다.",
+   "key_points": [
+    "'런닝맨' 방송에서 발언",
+    "지민 팬임을 공개"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "지민",
+    "이대호"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "지민",
+    "이대호"
+   ],
+   "groups": [
+    "방탄소년단"
+   ],
+   "works": [
+    "런닝맨"
+   ],
+   "event_types": {
+    "예능": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 29,
+   "channel_best_rank": {
+    "sympathy": 29
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T07:54:00+09:00",
+    "2026-12-29T07:54:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T07:54:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "스포츠동아",
+     "rank": 29,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "BTS 지민, ‘조선의 4번 타자’ 이대호도 반했다…“저는 지민이 팬”",
+     "url": "https://n.news.naver.com/article/382/0001312925",
+     "published_at": "2026-12-29T07:54:00+09:00"
+    }
+   ],
+   "heat": 14.8,
+   "heat_breakdown": {
+    "reach": 1.3,
+    "spread": 2.5,
+    "velocity": 10,
+    "substance": 6,
+    "penalty": 5
+   },
+   "opportunity": 10.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 15,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": -5
+   },
+   "signals": [
+    "entertain_sympathy"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 2.8,
+   "momentum": "신규",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 12.9,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i53",
+   "rank": 53,
+   "cluster_ids": [
+    "c23"
+   ],
+   "title": "장한별, '알토란' 마지막 방송서 이연복과 투샷 공개",
+   "summary": "가수 장한별이 요리 예능 '알토란' 마지막 방송에서 이연복 셰프와 함께한 사진을 SNS에 공개했다.",
+   "key_points": [
+    "'알토란' 마지막 방송 출연",
+    "이연복 셰프와 함께한 사진 SNS 공개"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "장한별",
+    "이연복"
+   ],
+   "importance": 1,
+   "merged_by": "llm",
+   "people": [
+    "장한별",
+    "이연복"
+   ],
+   "groups": [
+    "레드애플"
+   ],
+   "works": [
+    "알토란"
+   ],
+   "event_types": {
+    "예능": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 12,
+   "channel_best_rank": {
+    "sympathy": 12
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-28T18:28:00+09:00",
+    "2026-12-28T18:28:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-28T18:28:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "마이데일리",
+     "rank": 12,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "장한별, 이제 요리 예능까지 섭렵 ‘팔방미인’…이연복 셰프와 다정 투샷",
+     "url": "https://n.news.naver.com/article/117/0004136626",
+     "published_at": "2026-12-28T18:28:00+09:00"
+    }
+   ],
+   "heat": 17.2,
+   "heat_breakdown": {
+    "reach": 12.7,
+    "spread": 2.5,
+    "velocity": 0,
+    "substance": 7,
+    "penalty": 5
+   },
+   "opportunity": 5.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": -5
+   },
+   "signals": [
+    "entertain_sympathy"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 16.2,
+   "momentum": "신규",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 12.3,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i54",
+   "rank": 54,
+   "cluster_ids": [
+    "c26"
+   ],
+   "title": "KBS 연예대상 유료 문자투표 공개 청원, KBS 답변 나서",
+   "summary": "2026 KBS 연예대상의 유료 문자투표 반영 방식을 공개하라는 청원이 1000명의 동의를 넘었다. 이에 KBS가 답변에 나서게 됐다.",
+   "key_points": [
+    "유료 문자투표 반영 방식 공개 청원",
+    "청원 1000명 동의 돌파",
+    "KBS가 답변에 나설 예정"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "KBS"
+   ],
+   "importance": 3,
+   "merged_by": "llm",
+   "people": [],
+   "groups": [],
+   "works": [
+    "살림하는 남자들 시즌2"
+   ],
+   "event_types": {
+    "논란": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 14,
+   "channel_best_rank": {
+    "sympathy": 14
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-28T16:26:00+09:00",
+    "2026-12-28T16:26:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-28T16:26:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "스포츠경향",
+     "rank": 14,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "[속보] “너무 무책임” 유료 투표 분노 폭발···KBS, 결국 답변대 선다",
+     "url": "https://n.news.naver.com/article/144/0001157115",
+     "published_at": "2026-12-28T16:26:00+09:00"
+    }
+   ],
+   "heat": 16.8,
+   "heat_breakdown": {
+    "reach": 11.3,
+    "spread": 2.5,
+    "velocity": 0,
+    "substance": 8,
+    "penalty": 5
+   },
+   "opportunity": 5.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": -5
+   },
+   "signals": [
+    "entertain_sympathy"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 18.2,
+   "momentum": "신규",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 12.1,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i55",
+   "rank": 55,
+   "cluster_ids": [
+    "c42"
+   ],
+   "title": "김송, 거상수술 공개 후 악플러에 일침",
+   "summary": "가수 김송이 SNS에 얼굴·목 거상수술 사실을 공개했다. 외모를 비난한 악플러들에게 일침을 가했다.",
+   "key_points": [
+    "얼굴·목 거상수술 사실 공개",
+    "악플에 대한 직접 반박"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "김송"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "김송"
+   ],
+   "groups": [],
+   "works": [],
+   "event_types": {
+    "SNS": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 26,
+   "channel_best_rank": {
+    "most_viewed": 26
+   },
+   "max_key_facts": 2,
+   "time_range": [
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "뉴시스",
+     "rank": 26,
+     "channels": [
+      "most_viewed"
+     ],
+     "title": "54세 김송, 거상수술 후 쏟아진 악플에 \"그 시간에 돈 좀 모아라\"",
+     "url": "https://n.news.naver.com/article/003/0014409291",
+     "published_at": "2026-12-29T00:00:00+09:00"
+    }
+   ],
+   "heat": 13.2,
+   "heat_breakdown": {
+    "reach": 6.7,
+    "spread": 2.5,
+    "velocity": 0,
+    "substance": 9,
+    "penalty": 5
+   },
+   "opportunity": 0.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": -10,
+    "common": -5
+   },
+   "signals": [
+    "entertain_most_viewed"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": null,
+   "momentum": "신규",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 7.9,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i56",
+   "rank": 56,
+   "cluster_ids": [
+    "c40"
+   ],
+   "title": "장한별, K탑스타 최고의 트로트 2주 연속 1위",
+   "summary": "장한별이 K탑스타 129차 '최고의 트로트(남)' 부문에서 2주 연속 1위에 올랐다. 성리의 추격에도 순위를 지켰다는 보도다.",
+   "key_points": [
+    "K탑스타 129차 최고의 트로트(남) 2주 연속 1위",
+    "성리 추격을 따돌림"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "장한별",
+    "성리"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "장한별",
+    "성리",
+    "김호중"
+   ],
+   "groups": [],
+   "works": [
+    "무명전설",
+    "미야"
+   ],
+   "event_types": {
+    "차트기록": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 23,
+   "channel_best_rank": {
+    "sympathy": 23
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-28T12:02:00+09:00",
+    "2026-12-28T12:02:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-28T12:02:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "MK스포츠",
+     "rank": 23,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "장한별, 성리의 추격에도 굳건…2주 연속 ‘K탑스타’ 최고의 트로트 등극",
+     "url": "https://n.news.naver.com/article/410/0001151568",
+     "published_at": "2026-12-28T12:02:00+09:00"
+    }
+   ],
+   "heat": 8.8,
+   "heat_breakdown": {
+    "reach": 5.3,
+    "spread": 2.5,
+    "velocity": 0,
+    "substance": 6,
+    "penalty": 5
+   },
+   "opportunity": 5.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": -5
+   },
+   "signals": [
+    "entertain_sympathy"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 22.6,
+   "momentum": "신규",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 7.3,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i57",
+   "rank": 57,
+   "cluster_ids": [
+    "c46"
+   ],
+   "title": "황재균, 장발 정리 후 달라진 얼굴 공개",
+   "summary": "황재균이 SNS에 크리스마스 인사와 함께 달라진 근황 사진을 게재했다.",
+   "key_points": [
+    "SNS에 크리스마스 인사와 근황 사진 게시",
+    "장발 정리 후 달라진 모습"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "황재균"
+   ],
+   "importance": 1,
+   "merged_by": "llm",
+   "people": [
+    "황재균"
+   ],
+   "groups": [],
+   "works": [],
+   "event_types": {
+    "SNS": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 30,
+   "channel_best_rank": {
+    "most_viewed": 30
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-29T00:00:00+09:00",
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-29T00:00:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "스포츠조선",
+     "rank": 30,
+     "channels": [
+      "most_viewed"
+     ],
+     "title": "'고속 노화' 황재균, 장발 탈출+살 찌우니 확 달라진 얼굴..\"연예인 같아\"",
+     "url": "https://n.news.naver.com/article/076/0004478991",
+     "published_at": "2026-12-29T00:00:00+09:00"
+    }
+   ],
+   "heat": 5.8,
+   "heat_breakdown": {
+    "reach": 1.3,
+    "spread": 2.5,
+    "velocity": 0,
+    "substance": 7,
+    "penalty": 5
+   },
+   "opportunity": 0.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": -10,
+    "common": -5
+   },
+   "signals": [
+    "entertain_most_viewed"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": null,
+   "momentum": "신규",
+   "flags": [
+    "single_source"
+   ],
+   "pick_score": 3.5,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i58",
+   "rank": 58,
+   "cluster_ids": [
+    "c39"
+   ],
+   "title": "허경환, 9세 연하 예비 신부와 결혼 소식 공개",
+   "summary": "허경환이 '미운 우리 새끼'에서 9세 연하 예비 신부 소식과 결혼 소식을 직접 알렸다.",
+   "key_points": [
+    "9세 연하 예비 신부 공개",
+    "'미운 우리 새끼'에서 결혼 소식 직접 전함"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "허경환"
+   ],
+   "importance": 3,
+   "merged_by": "llm",
+   "people": [
+    "허경환"
+   ],
+   "groups": [],
+   "works": [
+    "미운 우리 새끼"
+   ],
+   "event_types": {
+    "결혼": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 22,
+   "channel_best_rank": {
+    "five_minutes": 22
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-28T09:32:00+09:00",
+    "2026-12-28T09:32:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-28T09:32:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "헤럴드경제",
+     "rank": 22,
+     "channels": [
+      "five_minutes"
+     ],
+     "title": "‘결혼·임신’ 허경환, 9세 연하 예비 신부 공개…알고보니 배우 닮은꼴",
+     "url": "https://n.news.naver.com/article/016/0002742124",
+     "published_at": "2026-12-28T09:32:00+09:00"
+    }
+   ],
+   "heat": 3.0,
+   "heat_breakdown": {
+    "reach": 4.5,
+    "spread": 2.5,
+    "velocity": 0,
+    "substance": 11,
+    "penalty": 15
+   },
+   "opportunity": 1.0,
+   "opportunity_breakdown": {
+    "early": 6.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": -15
+   },
+   "signals": [
+    "entertain_five_minutes"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 25.1,
+   "momentum": "급상승",
+   "flags": [
+    "single_source",
+    "stale"
+   ],
+   "pick_score": 2.2,
+   "role": "rising",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  },
+  {
+   "id": "i59",
+   "rank": 59,
+   "cluster_ids": [
+    "c41"
+   ],
+   "title": "김용빈, 대구 콘서트 후 2026 KBS 연예대상 시상자로 나서",
+   "summary": "김용빈이 대구 전국투어 콘서트를 마친 뒤 2026 KBS 연예대상에서 시상자로 나섰다.",
+   "key_points": [
+    "대구 전국투어 콘서트 진행",
+    "2026 KBS 연예대상 시상자 출연"
+   ],
+   "status": "보도",
+   "headline_people": [
+    "김용빈"
+   ],
+   "importance": 2,
+   "merged_by": "llm",
+   "people": [
+    "김용빈",
+    "이연복",
+    "김종국"
+   ],
+   "groups": [],
+   "works": [
+    "2026 KBS 연예대상",
+    "사장님 귀는 당나귀 귀",
+    "동행"
+   ],
+   "event_types": {
+    "행사": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "item_count": 1,
+   "blog_count": 0,
+   "news_count": 1,
+   "news_items": 1,
+   "blog_items": 0,
+   "max_news_rank": 24,
+   "channel_best_rank": {
+    "sympathy": 24
+   },
+   "max_key_facts": 3,
+   "time_range": [
+    "2026-12-28T09:02:00+09:00",
+    "2026-12-28T09:02:00+09:00"
+   ],
+   "item_times": [
+    "2026-12-28T09:02:00+09:00"
+   ],
+   "tone": "normal",
+   "sources": [
+    {
+     "type": "news",
+     "press": "스포츠서울",
+     "rank": 24,
+     "channels": [
+      "sympathy"
+     ],
+     "title": "김용빈, 노래도 예능도 전성시대…낮에는 ‘2초 매진’ 콘서트, 밤에는 ‘KBS 연예대상’ 품격",
+     "url": "https://n.news.naver.com/article/468/0001290240",
+     "published_at": "2026-12-28T09:02:00+09:00"
+    }
+   ],
+   "heat": 0.0,
+   "heat_breakdown": {
+    "reach": 4.7,
+    "spread": 2.5,
+    "velocity": 0,
+    "substance": 6,
+    "penalty": 15
+   },
+   "opportunity": 0.0,
+   "opportunity_breakdown": {
+    "early": 0.0,
+    "blog_edge": 0.0,
+    "fresh": 10,
+    "rise": 0.0,
+    "saturation": 0,
+    "common": -15
+   },
+   "signals": [
+    "entertain_sympathy"
+   ],
+   "trend_keyword": null,
+   "first_seen": true,
+   "latest_age_hours": 25.6,
+   "momentum": "신규",
+   "flags": [
+    "single_source",
+    "stale"
+   ],
+   "pick_score": 0.0,
+   "role": "pick",
+   "in_pool": false,
+   "selected": false,
+   "post_order": null
+  }
+ ]
+}

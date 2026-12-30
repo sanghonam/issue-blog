@@ -1,0 +1,520 @@
+{
+ "posts": {
+  "i01": {
+   "draft_dir": "<ROOT>\\out\\2026-12-30\\drafts",
+   "status": "published",
+   "title": "오랜만에 SNS 근황 올린 김민경, 신기루가 남긴 댓글 뭐길래?",
+   "draft": "01_i01.json",
+   "at": "2026-12-30T01:13:19+09:00",
+   "blog": "https://blog.naver.com/blog-b",
+   "chars": 859,
+   "images": 10,
+   "check": {
+    "title": "오랜만에 SNS 근황 올린 김민경, 신기루가 남긴 댓글 뭐길래?",
+    "kinds": [
+     "image",
+     "quotation",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sticker",
+     "image",
+     "text",
+     "horizontalLine",
+     "text"
+    ],
+    "notCenter": [],
+    "marks": [
+     "\"너무 오랜만의 피드라",
+     "어떻게 올리는지 몰라",
+     "한참을 헤맸다\"",
+     "\"다들 나랑 놀아달라",
+     "사진도 많이 찍고 싶다\"",
+     "\"뼈말라 다 됐네. 뭐야?\"",
+     "\"바람 불면 날겠다\"",
+     "\"언니 너무 예쁘다\"",
+     "\"혹시 다이어트 중이냐\""
+    ],
+    "headings": [
+     {
+      "text": "몰라보게 달라진 모습",
+      "bold": true
+     }
+    ],
+    "boldBody": [],
+    "stickers": [
+     "se-section-align-center"
+    ],
+    "captions": [
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요."
+    ]
+   },
+   "error": null,
+   "dir": "acc_b_i01_010844",
+   "mode": "now",
+   "tags": [
+    "김민경",
+    "신기루",
+    "박준형",
+    "김민경근황"
+   ],
+   "label": "김민경, 첫눈 인증샷으로 전한 슬림 근황",
+   "publish_at": null,
+   "post_url": "https://blog.naver.com/blog-b/224536033504",
+   "mood": "놀람",
+   "related": [],
+   "related_cards": null,
+   "related_ok": null
+  },
+  "i03": {
+   "draft_dir": "<ROOT>\\out\\2026-12-30\\drafts",
+   "status": "error",
+   "title": "5관왕 신인감독 김연경2, 김연경 MBC 방송연예대상 생애 첫 대상",
+   "draft": "02_i03.json",
+   "at": "2026-12-30T03:56:27+09:00",
+   "blog": "https://blog.naver.com/blog-b",
+   "chars": 1009,
+   "images": 10,
+   "check": null,
+   "error": "A browser permission prompt for clipboard access has appeared.\nThe user now controls this task space. Wait for the user to handle the prompt.\nResume only after the user confirms, using takeOverTaskSpace(name).",
+   "dir": "acc_b_i03_035152",
+   "mode": "now",
+   "tags": [
+    "김연경",
+    "MBC방송연예대상",
+    "신인감독김연경2",
+    "원더독스"
+   ],
+   "label": "2026 MBC 방송연예대상 : 김연경 편",
+   "publish_at": null,
+   "post_url": null,
+   "mood": "감동",
+   "related": [
+    "https://blog.naver.com/blog-b/224536033504",
+    "https://blog.naver.com/blog-b/224535912729"
+   ],
+   "related_cards": null,
+   "related_ok": null
+  },
+  "i01@091934": {
+   "draft_dir": "<ROOT>\\out\\2026-12-30\\drafts",
+   "status": "layer_ok",
+   "title": "5관왕 신인감독 김연경2, 김연경 MBC 연예대상 대상까지 품었다",
+   "draft": "01_i01.json",
+   "at": "2026-12-30T09:23:33+09:00",
+   "blog": "https://blog.naver.com/blog-b",
+   "chars": 941,
+   "images": 5,
+   "check": {
+    "title": "5관왕 신인감독 김연경2, 김연경 MBC 연예대상 대상까지 품었다",
+    "kinds": [
+     "image",
+     "quotation",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sticker",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "horizontalLine",
+     "text",
+     "sectionTitle",
+     "oglink",
+     "oglink",
+     "text"
+    ],
+    "notCenter": [],
+    "marks": [
+     "무려 5관왕을 차지했습니다",
+     "\"이제 함께 축하해줄",
+     "두 명이 있다\"",
+     "\"무언의 수상 소감이냐?",
+     "파격적이다\"",
+     "\"제가 아니라면 김연경",
+     "감독님이 아닐까 생각한다\"",
+     "\"말이 안 돼\""
+    ],
+    "headings": [
+     {
+      "text": "대상 후보들의 예측",
+      "bold": true
+     },
+     {
+      "text": "같이 보면 좋은 글 👀",
+      "bold": true
+     }
+    ],
+    "boldBody": [],
+    "stickers": [
+     "se-section-align-center"
+    ],
+    "captions": [
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요."
+    ]
+   },
+   "error": null,
+   "dir": "acc_b_i01_091934",
+   "mode": "now",
+   "tags": [
+    "김연경",
+    "유재석",
+    "허경환",
+    "2026MBC방송연예대상",
+    "신인감독김연경2"
+   ],
+   "label": "2026 MBC 방송연예대상 : 김연경 대상 편",
+   "publish_at": null,
+   "post_url": null,
+   "mood": "감동",
+   "related": [
+    "https://blog.naver.com/blog-b/224536033504",
+    "https://blog.naver.com/blog-b/224535912729"
+   ],
+   "related_cards": 2,
+   "related_ok": true
+  },
+  "i02": {
+   "draft_dir": "<ROOT>\\out\\2026-12-30\\drafts",
+   "status": "published",
+   "title": "역시 클래스.. 김연경, 2026 MBC 방송연예대상 생애 첫 대상",
+   "draft": "01_i02.json",
+   "at": "2026-12-30T09:39:21+09:00",
+   "blog": "https://blog.naver.com/blog-b",
+   "chars": 1157,
+   "images": 9,
+   "check": {
+    "title": "역시 클래스.. 김연경, 2026 MBC 방송연예대상 생애 첫 대상",
+    "kinds": [
+     "image",
+     "quotation",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sticker",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "horizontalLine",
+     "text",
+     "sectionTitle",
+     "oglink",
+     "oglink",
+     "text"
+    ],
+    "notCenter": [],
+    "marks": [
+     "\"말이 안 되는 순간이 온 것 같다\"",
+     "\"연예대상에서의 대상은",
+     "믿기지 않고 말도 안 된다\"",
+     "\"아직 주춤하면서 본인의 꿈에",
+     "가지 못하신 분들께는",
+     "용기를 드리고 싶다\""
+    ],
+    "headings": [
+     {
+      "text": "말도 안 된다는 대상 소감",
+      "bold": true
+     },
+     {
+      "text": "18년 만에 나온 기록",
+      "bold": true
+     },
+     {
+      "text": "같이 보면 좋은 글 👀",
+      "bold": true
+     }
+    ],
+    "boldBody": [],
+    "stickers": [
+     "se-section-align-center"
+    ],
+    "captions": [
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요."
+    ]
+   },
+   "error": null,
+   "dir": "acc_b_i02_093358",
+   "mode": "now",
+   "tags": [
+    "김연경",
+    "유재석",
+    "신인감독김연경2",
+    "2026MBC방송연예대상"
+   ],
+   "label": "2026 MBC 방송연예대상 : 김연경 대상 편",
+   "publish_at": null,
+   "post_url": "https://blog.naver.com/blog-b/224536304758",
+   "mood": "감동",
+   "related": [
+    "https://blog.naver.com/blog-b/224536033504",
+    "https://blog.naver.com/blog-b/224535912729"
+   ],
+   "related_cards": 2,
+   "related_ok": true
+  },
+  "i09": {
+   "draft_dir": "out\\2026-12-30\\drafts.claude-opus-5-5",
+   "status": "layer_ok",
+   "title": "이건 몰랐네.. 서인영, 6세 연상 CEO 남편 최지훈 얼굴 공개",
+   "draft": "02_i09.json",
+   "at": "2026-12-30T10:26:36+09:00",
+   "blog": "https://blog.naver.com/blog-b",
+   "chars": 922,
+   "images": 8,
+   "check": {
+    "title": "이건 몰랐네.. 서인영, 6세 연상 CEO 남편 최지훈 얼굴 공개",
+    "kinds": [
+     "image",
+     "quotation",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "horizontalLine",
+     "text",
+     "sticker",
+     "text",
+     "sectionTitle",
+     "oglink",
+     "oglink",
+     "text"
+    ],
+    "notCenter": [],
+    "marks": [
+     "\"울 언니 행복해야 돼,",
+     "건강하고 행복하기만 하자\"",
+     "\"아름다운 가정 이루소서\"",
+     "\"결혼 진심으로 축하드려요\""
+    ],
+    "headings": [
+     {
+      "text": "베일 벗은 CEO 남편",
+      "bold": true
+     },
+     {
+      "text": "같이 보면 좋은 글 👀",
+      "bold": true
+     }
+    ],
+    "boldBody": [],
+    "stickers": [
+     "se-section-align-center"
+    ],
+    "captions": [
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요."
+    ],
+    "relatedGap": {
+     "inside": [
+      "같이 보면 좋은 글 👀"
+     ],
+     "prevKind": "text",
+     "prevParas": [
+      ""
+     ]
+    }
+   },
+   "error": null,
+   "dir": "acc_b_i09_102232",
+   "mode": "now",
+   "tags": [
+    "서인영",
+    "최지훈",
+    "서인영재혼",
+    "서인영결혼식"
+   ],
+   "label": "서인영, 재혼식 본식 사진 공개",
+   "publish_at": null,
+   "post_url": null,
+   "mood": "감동",
+   "related": [
+    "https://blog.naver.com/blog-b/224536304758",
+    "https://blog.naver.com/blog-b/224536033504"
+   ],
+   "related_cards": 2,
+   "related_ok": true
+  },
+  "i06": {
+   "draft_dir": "<ROOT>\\out\\2026-12-30\\drafts",
+   "status": "published",
+   "title": "박술녀, 하정우·차정원 결혼식 하객 사진 SNS에 공개했다",
+   "draft": "01_i06.json",
+   "at": "2026-12-30T10:32:16+09:00",
+   "blog": "https://blog.naver.com/blog-b",
+   "chars": 978,
+   "images": 5,
+   "check": {
+    "title": "박술녀, 하정우·차정원 결혼식 하객 사진 SNS에 공개했다",
+    "kinds": [
+     "image",
+     "quotation",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "sticker",
+     "text",
+     "horizontalLine",
+     "text",
+     "sectionTitle",
+     "oglink",
+     "oglink",
+     "text"
+    ],
+    "notCenter": [],
+    "marks": [
+     "\"박술녀가 많이 존경하는 국민배우",
+     "김용건 선생님 소중한 하정우 배우님이",
+     "혼인 잔치를 했습니다\"",
+     "\"멀리서도 한 걸음에 달려와",
+     "반갑게 인사해 준 고현정 배우님\"",
+     "청첩장에 미리 부탁을 남겼습니다",
+     "\"사진과 영상의 SNS 업로드는",
+     "삼가 주시기를 정중히 부탁드립니다\""
+    ],
+    "headings": [
+     {
+      "text": "축하 글과 함께 올린 사진",
+      "bold": true
+     },
+     {
+      "text": "청첩장 속 한 줄",
+      "bold": true
+     },
+     {
+      "text": "같이 보면 좋은 글 👀",
+      "bold": true
+     }
+    ],
+    "boldBody": [],
+    "stickers": [
+     "se-section-align-center"
+    ],
+    "captions": [
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요."
+    ],
+    "relatedGap": {
+     "inside": [
+      "같이 보면 좋은 글 👀"
+     ],
+     "prevKind": "text",
+     "prevParas": [
+      "청첩장 한 줄이",
+      "더 크게 보이네요",
+      ""
+     ]
+    }
+   },
+   "error": null,
+   "dir": "acc_b_i06_102732",
+   "mode": "now",
+   "tags": [
+    "하정우",
+    "차정원",
+    "박술녀",
+    "김용건",
+    "임영웅"
+   ],
+   "label": "박술녀, 하정우·차정원 결혼식 사진 SNS 공개",
+   "publish_at": null,
+   "post_url": "https://blog.naver.com/blog-b/224536378476",
+   "mood": "놀람",
+   "related": [
+    "https://blog.naver.com/blog-b/224536304758",
+    "https://blog.naver.com/blog-b/224536033504"
+   ],
+   "related_cards": 2,
+   "related_ok": true
+  }
+ }
+}
