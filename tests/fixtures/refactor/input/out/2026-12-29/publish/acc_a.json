@@ -1,0 +1,122 @@
+{
+ "posts": {
+  "i01": {
+   "draft_dir": "<HOME>\\AppData\\Local\\Temp\\claude\\s\\639529671953\\scratchpad\\run2\\2026-12-29\\drafts",
+   "status": "error",
+   "title": "5년 협업 끝낸 최준희, 1.3만 계정서 다시 시작하는 이유는?",
+   "draft": "01_i01.json",
+   "at": "2026-12-29T22:57:13+09:00",
+   "blog": "https://blog.naver.com/blog-a",
+   "chars": 0,
+   "images": 0,
+   "check": null,
+   "error": "page.click timed out after 3004ms: Locator css:div[class^=popup_content] button[class^=article_button]:has-text(\"XXXX\") >> nth=0 matched 0 elements",
+   "dir": "acc_a_i01_225706",
+   "mode": "now",
+   "tags": [
+    "최준희",
+    "최준희새출발",
+    "최준희SNS",
+    "슬림버니"
+   ],
+   "label": "최준희, 5년 협업 마무리하고 새 출발",
+   "publish_at": null,
+   "post_url": null
+  },
+  "i02": {
+   "draft_dir": "<HOME>/AppData/Local/Temp/claude/s/639529671953/scratchpad/run2/2026-12-29/drafts",
+   "status": "published",
+   "title": "자매문추파 출연 대만 배우 임옥서, 27일 자택서 숨진 채 발견",
+   "tags": [
+    "임옥서",
+    "린위수",
+    "자매문추파",
+    "대만배우"
+   ],
+   "label": "임옥서, 타이베이 자택서 숨진 채 발견",
+   "mode": "now",
+   "at": "2026-12-29T23:02:00+09:00",
+   "dir": "acc_a_i02_225941",
+   "note": "발행 확인은 블로그 목록으로(결과 파일 쓰기 전에 실행을 멈춤)",
+   "mood": "무거움"
+  },
+  "i03": {
+   "draft_dir": "<HOME>\\AppData\\Local\\Temp\\claude\\s\\639529671953\\scratchpad\\run2\\2026-12-29\\drafts",
+   "status": "published",
+   "title": "어딜 봐도 유재석.. 놀면 뭐하니 최고 시청률 찍고 MBC 연예대상 후보",
+   "draft": "03_i03.json",
+   "at": "2026-12-29T23:09:00+09:00",
+   "blog": "https://blog.naver.com/blog-a",
+   "chars": 953,
+   "images": 6,
+   "check": {
+    "title": "어딜 봐도 유재석.. 놀면 뭐하니 최고 시청률 찍고 MBC 연예대상 후보",
+    "kinds": [
+     "image",
+     "quotation",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "image",
+     "text",
+     "sectionTitle",
+     "text",
+     "image",
+     "text",
+     "horizontalLine",
+     "text",
+     "sticker",
+     "text"
+    ],
+    "notCenter": [],
+    "marks": [
+     "\"아직 끝이 아니다\"",
+     "\"저도 마찬가지다.",
+     "저도 발버둥 치는 거다\""
+    ],
+    "headings": [
+     {
+      "text": "어딜 봐도 유재석",
+      "bold": true
+     },
+     {
+      "text": "18년 만의 새 기록",
+      "bold": true
+     }
+    ],
+    "boldBody": [],
+    "stickers": [
+     "se-section-align-center"
+    ],
+    "captions": [
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요.",
+     "사진 설명을 입력하세요."
+    ]
+   },
+   "error": null,
+   "dir": "acc_a_i03_230441",
+   "mode": "now",
+   "tags": [
+    "유재석",
+    "김연경",
+    "기안84",
+    "MBC방송연예대상",
+    "놀면뭐하니"
+   ],
+   "label": "2026 MBC 방송연예대상 : 유재석·김연경·기안84 편",
+   "publish_at": null,
+   "post_url": "https://blog.naver.com/blog-a/224535926101",
+   "mood": "응원"
+  }
+ }
+}

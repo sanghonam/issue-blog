@@ -1,0 +1,5869 @@
+{
+ "date": "2026-12-30",
+ "input": "extracted.jsonl",
+ "window_hours": 72.0,
+ "clusters": [
+  {
+   "id": "c01",
+   "size": 10,
+   "news_count": 10,
+   "blog_count": 0,
+   "event_types": {
+    "기부선행": 10
+   },
+   "statuses": {
+    "공식입장": 5,
+    "보도": 4,
+    "의견/분석": 1
+   },
+   "subjects": [
+    "임영웅",
+    "박진영",
+    "아이유"
+   ],
+   "people": [
+    "임영웅",
+    "박진영",
+    "아이유",
+    "신민아"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": 1,
+   "channels": [
+    "sympathy"
+   ],
+   "max_importance": 3,
+   "item_ids": [
+    "news_445_0000502532",
+    "news_009_0005784097",
+    "news_609_0001201049",
+    "news_076_0004479181",
+    "news_468_0001290465",
+    "news_108_0003498578",
+    "news_108_0003498576",
+    "news_629_0000566053",
+    "news_108_0003498847",
+    "news_108_0003498848"
+   ],
+   "sources": [
+    "MHN스포츠",
+    "매일경제",
+    "뉴스엔",
+    "스포츠조선",
+    "스포츠서울",
+    "스타뉴스",
+    "더팩트"
+   ],
+   "time_range": [
+    "2026-12-29T08:01:00+09:00",
+    "2026-12-30T08:30:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_445_0000502532",
+     "source_type": "news",
+     "title": "박진영·아이유·임영웅·신민아, 22억 나눴다…2026년 밝힌 ★들의 '통 큰 나눔' [종합]",
+     "url": "https://n.news.naver.com/article/445/0000502532",
+     "source": "MHN스포츠",
+     "published_at": "2026-12-29T08:01:00+09:00",
+     "rank": 1,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "기부선행",
+     "status": "보도",
+     "importance": 3,
+     "summary": "박진영·아이유·임영웅·신민아가 2026년 기부로 합산 22억 6000만 원을 나눴다는 연말 정리 보도.",
+     "key_facts": [
+      "네 사람의 올해 기부금을 단순 합산하면 22억 6000만 원에 달한다.",
+      "박진영은 지난 4일 사재 10억 원을 취약계층 소아청소년 치료비로 기부했다.",
+      "신민아는 지난 24일 한림화상재단 등에 총 2억 6000만 원을 전달했다."
+     ]
+    },
+    {
+     "id": "news_009_0005784097",
+     "source_type": "news",
+     "title": "임영웅이 직접 인증했다…‘47억 기부’ 영웅시대, 장관 표창 받았다",
+     "url": "https://n.news.naver.com/article/009/0005784097",
+     "source": "매일경제",
+     "published_at": "2026-12-29T14:26:00+09:00",
+     "rank": 3,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "기부선행",
+     "status": "공식입장",
+     "importance": 3,
+     "summary": "임영웅이 공식 SNS로 영웅시대의 보건복지부 장관 표창장을 공개하며 감사 인사를 전했다.",
+     "key_facts": [
+      "임영웅은 28일 공식 SNS에 반려견 시월이와 함께 표창장을 든 사진을 공개했다.",
+      "이번 표창은 임영웅 개인이 아닌 팬클럽 영웅시대에 수여된 것이다.",
+      "임영웅은 올해 소속사 물고기뮤직과 함께 총 4억 원을 기부했다."
+     ]
+    },
+    {
+     "id": "news_609_0001201049",
+     "source_type": "news",
+     "title": "임영웅, 장관상 받은 영웅시대 축하 “늘 선한 영향력 보내주는 가족”",
+     "url": "https://n.news.naver.com/article/609/0001201049",
+     "source": "뉴스엔",
+     "published_at": "2026-12-29T13:52:00+09:00",
+     "rank": 4,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "기부선행",
+     "status": "공식입장",
+     "importance": 3,
+     "summary": "임영웅이 팬클럽 영웅시대의 보건복지부 장관 표창 수상을 SNS에 공개하며 축하했다.",
+     "key_facts": [
+      "임영웅은 공식 소셜미디어에 보건복지부 장관 표창장을 든 사진을 게재했다.",
+      "표창장의 수상자는 임영웅이 아닌 팬클럽 영웅시대다.",
+      "영웅시대의 누적 기부액은 47억 원을 넘는 것으로 전해졌다."
+     ]
+    },
+    {
+     "id": "news_076_0004479181",
+     "source_type": "news",
+     "title": "\"누적기부 70억\" 임영웅-영웅시대, 장관상 받았다…독보적 선한영향력",
+     "url": "https://n.news.naver.com/article/076/0004479181",
+     "source": "스포츠조선",
+     "published_at": "2026-12-29T09:05:00+09:00",
+     "rank": 5,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "기부선행",
+     "status": "공식입장",
+     "importance": 3,
+     "summary": "임영웅 팬클럽 영웅시대가 나눔국민대상 보건복지부 장관상을 받았다는 소식이 공식 계정을 통해 알려졌다.",
+     "key_facts": [
+      "영웅시대는 '2026 제15회 대한민국 나눔국민대상' 물적나눔 부문에서 보건복지부 장관상을 받았다.",
+      "영웅시대는 2020년부터 기부한 금액이 47억원을 넘는다고 전해졌다.",
+      "팬들의 투표 참여형 '선한스타'에서 임영웅 이름으로 집계된 누적 기부금은 1억 3955만 원이다."
+     ]
+    },
+    {
+     "id": "news_468_0001290465",
+     "source_type": "news",
+     "title": "임영웅이 들고 있는 보건복지부 장관 표창장…그런데 수상자가 임영웅 아니다",
+     "url": "https://n.news.naver.com/article/468/0001290465",
+     "source": "스포츠서울",
+     "published_at": "2026-12-29T09:04:00+09:00",
+     "rank": 6,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "기부선행",
+     "status": "공식입장",
+     "importance": 3,
+     "summary": "임영웅이 SNS에 영웅시대의 장관 표창 수상을 축하하는 글과 사진을 올렸다.",
+     "key_facts": [
+      "영웅시대는 2026 대한민국 나눔국민대상에서 보건복지부 장관 표창을 받았다.",
+      "영웅시시대 팬클럽 새내기 모임 영웅사랑방은 임영웅의 생일을 맞아 소아암 환자 지원 단체에 616만 원을 전달했다.",
+      "영웅시대의 누적 기부액은 47억 원을 넘어섰다."
+     ]
+    },
+    {
+     "id": "news_108_0003498578",
+     "source_type": "news",
+     "title": "어린이들의 꿈 따뜻한 손길로 응원..임영웅 팬클럽 서울 동북부 영웅시대, '칭찬 저금통 계수 봉사' 동참",
+     "url": "https://n.news.naver.com/article/108/0003498578",
+     "source": "스타뉴스",
+     "published_at": "2026-12-29T08:30:00+09:00",
+     "rank": 9,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "기부선행",
+     "status": "보도",
+     "importance": 2,
+     "summary": "임영웅 팬클럽 서울 동북부 영웅시대 회원들이 노원구 어린이집 '칭찬 저금통' 모금액 집계 봉사에 참여했다.",
+     "key_facts": [
+      "12월 17일 노원교육복지재단 회의실에서 회원 15명이 저금통 모금액 집계 봉사를 했다.",
+      "올해 모금액은 987만 3690원으로, 노원구 내 도움이 필요한 아동·청소년의 의료비·생계비·교육비 등에 쓰인다.",
+      "칭찬 저금통'은 2013년부터 매년 운영되고 있다."
+     ]
+    },
+    {
+     "id": "news_108_0003498576",
+     "source_type": "news",
+     "title": "임영웅·영웅시대, 6년간 47억원 기부..보건복지부 장관 표창 '선한 영향력 아름다운 결실'",
+     "url": "https://n.news.naver.com/article/108/0003498576",
+     "source": "스타뉴스",
+     "published_at": "2026-12-29T08:30:00+09:00",
+     "rank": 10,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "기부선행",
+     "status": "공식입장",
+     "importance": 3,
+     "summary": "임영웅이 팬클럽 영웅시대의 보건복지부 장관 표창 수상을 축하하는 인스타그램 게시물을 올렸다.",
+     "key_facts": [
+      "영웅시대는 2020년부터 6년 이상 기부와 봉사활동을 이어왔다.",
+      "표창장에는 이웃을 위한 나눔 실천과 나눔문화 확산 공로가 담겼다.",
+      "임영웅은 '영웅시대 축하합니다'라는 글과 함께 표창장 사진을 게시했다."
+     ]
+    },
+    {
+     "id": "news_629_0000566053",
+     "source_type": "news",
+     "title": "[강일홍의 오늘연예] 임영웅과 영웅시대 '47억 나눔'…빛나는 장관표창",
+     "url": "https://n.news.naver.com/article/629/0000566053",
+     "source": "더팩트",
+     "published_at": "2026-12-29T11:56:00+09:00",
+     "rank": 17,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "기부선행",
+     "status": "의견/분석",
+     "importance": 2,
+     "summary": "글쓴이는 임영웅과 팬클럽 영웅시대의 47억 원 나눔과 장관 표창을 팬덤 영향력의 사례로 평가했다.",
+     "key_facts": [
+      "임영웅은 공식 SNS로 장관 표창을 받은 영웅시대를 축하했다.",
+      "영웅시대는 2020년부터 취약계층 지원, 장학, 장애인 지원 등을 이어왔다.",
+      "영웅시대의 누적 기부액은 47억 원을 넘어섰다."
+     ]
+    },
+    {
+     "id": "news_108_0003498847",
+     "source_type": "news",
+     "title": "임영웅 데뷔 10주년 기념 '영웅시대 영사모', 농인 수어교육 후원금 500만원 전달",
+     "url": "https://n.news.naver.com/article/108/0003498847",
+     "source": "스타뉴스",
+     "published_at": "2026-12-30T08:30:00+09:00",
+     "rank": 20,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "기부선행",
+     "status": "보도",
+     "importance": 2,
+     "summary": "임영웅 팬클럽 영웅시대 영사모가 농인 수어교육 지원을 위해 고창군지회에 후원금 500만원을 전달했다.",
+     "key_facts": [
+      "영웅시대 영사모는 2026년 송년을 맞아 한국농아인협회 전북특별자치도협회 고창군지회에 후원금 500만원을 전달했다.",
+      "후원금은 지역 농인의 수어 교육과 지회 운영에 사용될 예정이다.",
+      "영사모는 임영웅 데뷔 10주년을 기념해 이번 지원을 기획했다."
+     ]
+    },
+    {
+     "id": "news_108_0003498848",
+     "source_type": "news",
+     "title": "임영웅 팬클럽 '영웅시대 창원', 희망2027나눔캠페인에 성금 310만원 쾌척",
+     "url": "https://n.news.naver.com/article/108/0003498848",
+     "source": "스타뉴스",
+     "published_at": "2026-12-30T08:30:00+09:00",
+     "rank": 24,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "기부선행",
+     "status": "보도",
+     "importance": 2,
+     "summary": "임영웅 팬클럽 영웅시대 창원이 경남사회복지공동모금회에 이웃돕기 성금 310만원을 전달했다.",
+     "key_facts": [
+      "영웅시대 창원은 12월 28일 경남사회복지공동모금회에 성금 310만원을 전달하며 '희망2027나눔캠페인'에 동참했다.",
+      "성금은 2027년 경남 도내 경제적으로 어려운 이웃을 위한 복지사업에 사용될 예정이다.",
+      "전달식에는 임태화 방장과 회원 6명, 박은덕 사무처장이 참석했다."
+     ]
+    }
+   ],
+   "evidence": [
+    {
+     "pair": [
+      "news_445_0000502532",
+      "news_009_0005784097"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_445_0000502532",
+      "news_609_0001201049"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_445_0000502532",
+      "news_076_0004479181"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_445_0000502532",
+      "news_468_0001290465"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_445_0000502532",
+      "news_108_0003498578"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_445_0000502532",
+      "news_108_0003498576"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_445_0000502532",
+      "news_629_0000566053"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_445_0000502532",
+      "news_108_0003498847"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_445_0000502532",
+      "news_108_0003498848"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_009_0005784097",
+      "news_609_0001201049"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_009_0005784097",
+      "news_076_0004479181"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_009_0005784097",
+      "news_468_0001290465"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_009_0005784097",
+      "news_108_0003498578"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_009_0005784097",
+      "news_108_0003498576"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_009_0005784097",
+      "news_629_0000566053"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_009_0005784097",
+      "news_108_0003498847"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_009_0005784097",
+      "news_108_0003498848"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_609_0001201049",
+      "news_076_0004479181"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_609_0001201049",
+      "news_468_0001290465"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_609_0001201049",
+      "news_108_0003498578"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_609_0001201049",
+      "news_108_0003498576"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_609_0001201049",
+      "news_629_0000566053"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_609_0001201049",
+      "news_108_0003498847"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_609_0001201049",
+      "news_108_0003498848"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_076_0004479181",
+      "news_468_0001290465"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_076_0004479181",
+      "news_108_0003498578"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_076_0004479181",
+      "news_108_0003498576"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_076_0004479181",
+      "news_629_0000566053"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_076_0004479181",
+      "news_108_0003498847"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_076_0004479181",
+      "news_108_0003498848"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_468_0001290465",
+      "news_108_0003498578"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_468_0001290465",
+      "news_108_0003498576"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_468_0001290465",
+      "news_629_0000566053"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_468_0001290465",
+      "news_108_0003498847"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_468_0001290465",
+      "news_108_0003498848"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_108_0003498578",
+      "news_108_0003498576"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_108_0003498578",
+      "news_629_0000566053"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_108_0003498578",
+      "news_108_0003498847"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_108_0003498578",
+      "news_108_0003498848"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_108_0003498576",
+      "news_629_0000566053"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_108_0003498576",
+      "news_108_0003498847"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_108_0003498576",
+      "news_108_0003498848"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_629_0000566053",
+      "news_108_0003498847"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_629_0000566053",
+      "news_108_0003498848"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_108_0003498847",
+      "news_108_0003498848"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c02",
+   "size": 7,
+   "news_count": 2,
+   "blog_count": 5,
+   "event_types": {
+    "수상": 7
+   },
+   "statuses": {
+    "보도": 7
+   },
+   "subjects": [
+    "김연경"
+   ],
+   "people": [
+    "김연경"
+   ],
+   "groups": [],
+   "works": [
+    "신인감독 김연경2",
+    "2026 MBC 방송연예대상"
+   ],
+   "best_rank": 16,
+   "channels": [
+    "most_viewed",
+    "sympathy"
+   ],
+   "max_importance": 4,
+   "item_ids": [
+    "news_311_0002094382",
+    "news_312_0000790999",
+    "bang_talk_224536288767",
+    "bang_talk_224536251128",
+    "bang_talk_224536240624",
+    "bang_talk_224536221472",
+    "starsports_now_224536240021"
+   ],
+   "sources": [
+    "엑스포츠뉴스",
+    "텐아시아",
+    "연예 INSIDE",
+    "트렌드 리플레이"
+   ],
+   "time_range": [
+    "2026-12-30T00:00:00+09:00",
+    "2026-12-30T09:26:55+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_311_0002094382",
+     "source_type": "news",
+     "title": "유재석 '10번째 대상' 막아섰다…김연경, MBC '연예대상' 트로피 \"말도 안 된다\"",
+     "url": "https://n.news.naver.com/article/311/0002094382",
+     "source": "엑스포츠뉴스",
+     "published_at": "2026-12-30T00:00:00+09:00",
+     "rank": 16,
+     "channels": [
+      "most_viewed",
+      "sympathy"
+     ],
+     "event_type": "수상",
+     "status": "보도",
+     "importance": 4,
+     "summary": "김연경이 MBC 방송연예대상에서 대상 트로피를 받으며 소감을 전했다.",
+     "key_facts": [
+      "김연경이 2026 MBC 방송연예대상 대상 트로피를 품에 안았다.",
+      "김연경은 트로피 수상 후 \"말도 안 된다\"는 반응을 보였다.",
+      "시상식은 29일 상암 MBC 미디어센터 공개홀에서 열렸다."
+     ]
+    },
+    {
+     "id": "news_312_0000790999",
+     "source_type": "news",
+     "title": "[속보] '배구 여제' 김연경, 생애 첫 연예대상…유재석·전현무 제쳤다 ('MBC방송연예대상')",
+     "url": "https://n.news.naver.com/article/312/0000790999",
+     "source": "텐아시아",
+     "published_at": "2026-12-30T01:25:00+09:00",
+     "rank": 18,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "수상",
+     "status": "보도",
+     "importance": 4,
+     "summary": "배구 선수 출신 김연경이 2026 MBC 방송연예대상에서 생애 첫 대상을 받았다.",
+     "key_facts": [
+      "29일 서울 상암동 MBC 미디어센터 공개홀에서 2026 MBC 방송연예대상이 열렸다.",
+      "대상은 '신인감독 김연경2'에서 활약한 김연경에게 돌아갔다.",
+      "김연경은 예능을 해보니 많은 사람에게 웃음과 감동을 주는 게 어렵다고 말했다."
+     ]
+    },
+    {
+     "id": "bang_talk_224536288767",
+     "source_type": "blog",
+     "title": "유재석 김연경 신인상 대상.. 김연경이 대상 수상 소감에서 밝힌 예능인들에 대한 생각은?",
+     "url": "https://blog.naver.com/bang_talk/224536288767",
+     "source": "연예 INSIDE",
+     "published_at": "2026-12-30T09:26:55+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "수상",
+     "status": "보도",
+     "importance": 4,
+     "summary": "김연경이 2026 MBC 방송연예대상에서 신인감독 김연경2로 대상을 받았다.",
+     "key_facts": [
+      "김연경은 신인감독 김연경2로 2026 MBC 방송연예대상 대상을 받았으며, 여성 운동선수 출신의 MBC 연예대상 대상 수상은 처음이다.",
+      "2008년 강호동 이후 18년 만에 운동선수 출신이 대상을 받은 사례다.",
+      "신인감독 김연경2는 올해의 예능 프로그램상과 베스트 팀워크상도 함께 받아 다관왕에 올랐다."
+     ]
+    },
+    {
+     "id": "bang_talk_224536251128",
+     "source_type": "blog",
+     "title": "김연경, MBC 연예대상 5관왕.. 대상 수상 소감과 함께 언급한 '도전'의 의미는?",
+     "url": "https://blog.naver.com/bang_talk/224536251128",
+     "source": "연예 INSIDE",
+     "published_at": "2026-12-30T08:53:57+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "수상",
+     "status": "보도",
+     "importance": 4,
+     "summary": "김연경이 2026 MBC 방송연예대상에서 대상을 받았다는 소식이다.",
+     "key_facts": [
+      "김연경은 2026 MBC 방송연예대상에서 대상을 수상했다.",
+      "여성 운동선수 출신 최초의 대상 수상이며 2019년 박나래 이후 7년 만의 여성 대상 수상이다.",
+      "김연경이 출연한 신인감독 김연경2는 총 5관왕을 차지했다."
+     ]
+    },
+    {
+     "id": "bang_talk_224536240624",
+     "source_type": "blog",
+     "title": "김연경, MBC 연예대상 대상.. 강호동 이후 18년 만에 운동선수 출신으로 대상을 받은 김연경의 수상 소감과 당시 상황은?",
+     "url": "https://blog.naver.com/bang_talk/224536240624",
+     "source": "연예 INSIDE",
+     "published_at": "2026-12-30T08:42:46+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "수상",
+     "status": "보도",
+     "importance": 4,
+     "summary": "김연경이 MBC 방송연예대상에서 운동선수 출신으로 18년 만에 대상을 받았다는 소식이다.",
+     "key_facts": [
+      "김연경은 2026 MBC 방송연예대상에서 대상 트로피를 받았다.",
+      "2008년 강호동 이후 18년 만에 나온 운동선수 출신 대상이다.",
+      "수상 직후 믿기지 않는다는 소감과 도전의 의미를 전했다."
+     ]
+    },
+    {
+     "id": "bang_talk_224536221472",
+     "source_type": "blog",
+     "title": "김연경, 2026 MBC 방송연예대상 대상 수상…여성 운동선수 최초의 기록",
+     "url": "https://blog.naver.com/bang_talk/224536221472",
+     "source": "연예 INSIDE",
+     "published_at": "2026-12-30T08:21:05+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "수상",
+     "status": "보도",
+     "importance": 4,
+     "summary": "김연경이 2026 MBC 방송연예대상 대상을 받아 여성 운동선수 출신 최초의 기록을 세웠다는 소식이다.",
+     "key_facts": [
+      "김연경은 기안84, 전현무, 유재석, 하하 등 후보를 제치고 대상을 받았다.",
+      "운동선수 출신으로는 2008년 강호동 이후 18년 만이다.",
+      "신인감독 김연경2는 대상과 올해의 예능인상 등 5관왕을 달성했다."
+     ]
+    },
+    {
+     "id": "starsports_now_224536240021",
+     "source_type": "blog",
+     "title": "김연경 연예대상, 배구 은퇴 뒤 새 도전이 만든 기록",
+     "url": "https://blog.naver.com/starsports_now/224536240021",
+     "source": "트렌드 리플레이",
+     "published_at": "2026-12-30T08:42:05+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "수상",
+     "status": "보도",
+     "importance": 4,
+     "summary": "김연경이 2026 MBC 방송연예대상에서 대상을 받았다.",
+     "key_facts": [
+      "여성 운동선수 출신으로는 처음으로 방송연예대상 대상을 받았다.",
+      "운동선수 출신 연예대상 수상은 2008년 강호동 이후 18년 만이다.",
+      "수상작은 MBC 예능 신인감독 김연경2이며 프로그램은 올해의 예능 프로그램상도 받았다."
+     ]
+    }
+   ],
+   "evidence": [
+    {
+     "pair": [
+      "news_311_0002094382",
+      "news_312_0000790999"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김연경"
+     ]
+    },
+    {
+     "pair": [
+      "news_311_0002094382",
+      "bang_talk_224536288767"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김연경"
+     ]
+    },
+    {
+     "pair": [
+      "news_311_0002094382",
+      "bang_talk_224536251128"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김연경"
+     ]
+    },
+    {
+     "pair": [
+      "news_311_0002094382",
+      "bang_talk_224536240624"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김연경"
+     ]
+    },
+    {
+     "pair": [
+      "news_311_0002094382",
+      "bang_talk_224536221472"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김연경"
+     ]
+    },
+    {
+     "pair": [
+      "news_311_0002094382",
+      "starsports_now_224536240021"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김연경"
+     ]
+    },
+    {
+     "pair": [
+      "news_312_0000790999",
+      "bang_talk_224536288767"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김연경"
+     ]
+    },
+    {
+     "pair": [
+      "news_312_0000790999",
+      "bang_talk_224536251128"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김연경"
+     ]
+    },
+    {
+     "pair": [
+      "news_312_0000790999",
+      "bang_talk_224536240624"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김연경"
+     ]
+    },
+    {
+     "pair": [
+      "news_312_0000790999",
+      "bang_talk_224536221472"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김연경"
+     ]
+    },
+    {
+     "pair": [
+      "news_312_0000790999",
+      "starsports_now_224536240021"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김연경"
+     ]
+    },
+    {
+     "pair": [
+      "bang_talk_224536288767",
+      "bang_talk_224536251128"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김연경"
+     ]
+    },
+    {
+     "pair": [
+      "bang_talk_224536288767",
+      "bang_talk_224536240624"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김연경"
+     ]
+    },
+    {
+     "pair": [
+      "bang_talk_224536288767",
+      "bang_talk_224536221472"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김연경"
+     ]
+    },
+    {
+     "pair": [
+      "bang_talk_224536288767",
+      "starsports_now_224536240021"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김연경"
+     ]
+    },
+    {
+     "pair": [
+      "bang_talk_224536251128",
+      "bang_talk_224536240624"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김연경"
+     ]
+    },
+    {
+     "pair": [
+      "bang_talk_224536251128",
+      "bang_talk_224536221472"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김연경"
+     ]
+    },
+    {
+     "pair": [
+      "bang_talk_224536251128",
+      "starsports_now_224536240021"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김연경"
+     ]
+    },
+    {
+     "pair": [
+      "bang_talk_224536240624",
+      "bang_talk_224536221472"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김연경"
+     ]
+    },
+    {
+     "pair": [
+      "bang_talk_224536240624",
+      "starsports_now_224536240021"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김연경"
+     ]
+    },
+    {
+     "pair": [
+      "bang_talk_224536221472",
+      "starsports_now_224536240021"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김연경"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c03",
+   "size": 6,
+   "news_count": 2,
+   "blog_count": 4,
+   "event_types": {
+    "수상": 3,
+    "예능": 2,
+    "기부선행": 1
+   },
+   "statuses": {
+    "보도": 5,
+    "공식입장": 1
+   },
+   "subjects": [
+    "김민"
+   ],
+   "people": [
+    "김민"
+   ],
+   "groups": [],
+   "works": [
+    "나 혼자 산다",
+    "라디오스타"
+   ],
+   "best_rank": 7,
+   "channels": [
+    "most_viewed",
+    "five_minutes",
+    "sympathy"
+   ],
+   "max_importance": 3,
+   "item_ids": [
+    "news_468_0001290767",
+    "news_311_0002094161",
+    "bang_talk_224536262380",
+    "bang_talk_224536168062",
+    "woaltaa_224536030383",
+    "starsports_now_224536233757"
+   ],
+   "sources": [
+    "스포츠서울",
+    "엑스포츠뉴스",
+    "연예 INSIDE",
+    "♡ 순이네 ♡",
+    "트렌드 리플레이"
+   ],
+   "time_range": [
+    "2026-12-30T00:00:00+09:00",
+    "2026-12-30T09:04:43+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_468_0001290767",
+     "source_type": "news",
+     "title": "‘시청자가 우습나’ vs ‘구구절절 안해서 좋다’…김민 0초 수상소감, 알고보니 최민수 오마주",
+     "url": "https://n.news.naver.com/article/468/0001290767",
+     "source": "스포츠서울",
+     "published_at": "2026-12-30T05:35:00+09:00",
+     "rank": 7,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "event_type": "수상",
+     "status": "보도",
+     "importance": 3,
+     "summary": "김민이 2026 MBC 방송연예대상 신인상 수상 후 말 없이 트로피만 보여 화제가 됐다.",
+     "key_facts": [
+      "예능 부문 남자 신인상 수상 후 두 차례 말없이 트로피를 들어 보이고 무대를 내려갔다.",
+      "무대 뒤 최민수를 따라 한 것이라고 밝혔다.",
+      "같은 날 오전 방송 출연 수익 1000만원을 전액 기부했다."
+     ]
+    },
+    {
+     "id": "news_311_0002094161",
+     "source_type": "news",
+     "title": "[공식] 김민, '나혼산' 출연료 한 푼도 안 챙겼다…방송 출연 수익 1천만 원 기부",
+     "url": "https://n.news.naver.com/article/311/0002094161",
+     "source": "엑스포츠뉴스",
+     "published_at": "2026-12-30T00:00:00+09:00",
+     "rank": 8,
+     "channels": [
+      "most_viewed",
+      "five_minutes",
+      "sympathy"
+     ],
+     "event_type": "기부선행",
+     "status": "보도",
+     "importance": 3,
+     "summary": "김민이 방송 출연 수익을 전액 기부했다는 소식이 사랑의열매를 통해 전해졌다.",
+     "key_facts": [
+      "김민은 사랑의열매 사회복지공동모금회에 성금 1000만 원을 전달했다.",
+      "기부는 방송 출연으로 얻은 수익 전액을 기부한 것이다.",
+      "김민은 개인 기부자 모임인 '나눔리더 골드'에 이름을 올렸다."
+     ]
+    },
+    {
+     "id": "bang_talk_224536262380",
+     "source_type": "blog",
+     "title": "김민 신인상 묵언 퇴장 논란.. 수상 소감 없이 무대 내려간 진짜 이유는?",
+     "url": "https://blog.naver.com/bang_talk/224536262380",
+     "source": "연예 INSIDE",
+     "published_at": "2026-12-30T09:04:43+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "예능",
+     "status": "보도",
+     "importance": 3,
+     "summary": "김민이 방송연예대상 신인상 수상 후 소감 없이 퇴장했다가 뒤늦게 최민수를 오마주한 것이라고 밝혔다.",
+     "key_facts": [
+      "김민은 남자 신인상을 받고 트로피만 들어 보인 채 소감 없이 무대를 내려갔다.",
+      "이후 시상자로 다시 무대에 올라 수상 소감을 깜빡했다고 해명했다.",
+      "김민은 평소 좋아하는 최민수 선배를 과거에 본 모습을 따라 해 본 것이라고 설명했다."
+     ]
+    },
+    {
+     "id": "bang_talk_224536168062",
+     "source_type": "blog",
+     "title": "김민 0초 수상소감 최민수 오마주.. 침묵했던 진짜 이유는?",
+     "url": "https://blog.naver.com/bang_talk/224536168062",
+     "source": "연예 INSIDE",
+     "published_at": "2026-12-30T07:01:35+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "예능",
+     "status": "보도",
+     "importance": 3,
+     "summary": "김민이 신인상 수상 때 침묵한 이유가 최민수 오마주 퍼포먼스였다고 밝혀졌다는 소식이다.",
+     "key_facts": [
+      "김민은 신인상 수상 후 트로피만 들어 보이고 아무 소감 없이 무대를 내려갔다.",
+      "김민은 시상자로 다시 나와 류혜영과의 대화에서 최민수를 따라 한 것이라고 밝혔다.",
+      "김민은 시상식 당일 오전 방송 출연 수익금 1000만원을 사랑의열매에 전액 기부했다."
+     ]
+    },
+    {
+     "id": "woaltaa_224536030383",
+     "source_type": "blog",
+     "title": "김민, 출연료 1000만 기부 신인상 받고 침묵 이유는? 최민수 콘셉트 화제",
+     "url": "https://blog.naver.com/woaltaa/224536030383",
+     "source": "♡ 순이네 ♡",
+     "published_at": "2026-12-30T01:07:56+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "수상",
+     "status": "공식입장",
+     "importance": 3,
+     "summary": "김민이 MBC 방송연예대상 신인상 수상 때 침묵한 이유가 최민수 오마주였다고 직접 설명했다.",
+     "key_facts": [
+      "김민은 MBC 방송연예대상에서 신인상을 받았다.",
+      "김민은 수상 소감 없이 침묵한 것이 존경하는 배우 최민수를 따라 한 퍼포먼스였다고 설명했다.",
+      "김민은 출연료 1000만 원을 기부했다고 전해졌다."
+     ]
+    },
+    {
+     "id": "starsports_now_224536233757",
+     "source_type": "blog",
+     "title": "나혼산 김민 신인상, 수상 소감 대신 선택한 행동",
+     "url": "https://blog.naver.com/starsports_now/224536233757",
+     "source": "트렌드 리플레이",
+     "published_at": "2026-12-30T08:35:19+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "수상",
+     "status": "보도",
+     "importance": 3,
+     "summary": "배우 김민이 MBC 방송연예대상 남자 신인상을 받고 말없이 트로피만 든 채 퇴장했다.",
+     "key_facts": [
+      "시상식에서 김민은 별다른 말 없이 트로피를 들어 보인 뒤 무대를 내려왔다.",
+      "12월 29일 방송 출연료 1,000만 원 전액을 기부했다는 소식이 전해졌다.",
+      "지난 가을 나 혼자 산다에서 동두천에서 혼자 생활하는 일상이 소개됐다."
+     ]
+    }
+   ],
+   "evidence": [
+    {
+     "pair": [
+      "news_468_0001290767",
+      "woaltaa_224536030383"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김민"
+     ]
+    },
+    {
+     "pair": [
+      "news_468_0001290767",
+      "starsports_now_224536233757"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김민"
+     ]
+    },
+    {
+     "pair": [
+      "news_311_0002094161",
+      "bang_talk_224536262380"
+     ],
+     "rule": "person_work",
+     "shared": [
+      "김민",
+      "나혼자산다"
+     ]
+    },
+    {
+     "pair": [
+      "news_311_0002094161",
+      "starsports_now_224536233757"
+     ],
+     "rule": "person_work",
+     "shared": [
+      "김민",
+      "나혼자산다"
+     ]
+    },
+    {
+     "pair": [
+      "bang_talk_224536262380",
+      "bang_talk_224536168062"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김민"
+     ]
+    },
+    {
+     "pair": [
+      "bang_talk_224536262380",
+      "starsports_now_224536233757"
+     ],
+     "rule": "person_work",
+     "shared": [
+      "김민",
+      "나혼자산다"
+     ]
+    },
+    {
+     "pair": [
+      "woaltaa_224536030383",
+      "starsports_now_224536233757"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김민"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c04",
+   "size": 6,
+   "news_count": 5,
+   "blog_count": 1,
+   "event_types": {
+    "차트기록": 6
+   },
+   "statuses": {
+    "보도": 6
+   },
+   "subjects": [
+    "임영웅"
+   ],
+   "people": [
+    "임영웅"
+   ],
+   "groups": [],
+   "works": [
+    "사랑은 늘 도망가",
+    "또또",
+    "IM HERO 10"
+   ],
+   "best_rank": 8,
+   "channels": [
+    "sympathy"
+   ],
+   "max_importance": 3,
+   "item_ids": [
+    "news_108_0003498577",
+    "news_468_0001290468",
+    "news_117_0004136594",
+    "news_445_0000502429",
+    "news_609_0001200854",
+    "bang_talk_224536303428"
+   ],
+   "sources": [
+    "스타뉴스",
+    "스포츠서울",
+    "마이데일리",
+    "MHN스포츠",
+    "뉴스엔",
+    "연예 INSIDE"
+   ],
+   "time_range": [
+    "2026-12-28T13:58:00+09:00",
+    "2026-12-30T09:37:51+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_108_0003498577",
+     "source_type": "news",
+     "title": "임영웅, 새 역사! 아이돌차트 평점랭킹 300주 연속 1위 '大기록'",
+     "url": "https://n.news.naver.com/article/108/0003498577",
+     "source": "스타뉴스",
+     "published_at": "2026-12-29T08:30:00+09:00",
+     "rank": 8,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "차트기록",
+     "status": "보도",
+     "importance": 3,
+     "summary": "임영웅이 아이돌차트 평점랭킹에서 300주 연속 1위를 기록했다는 보도.",
+     "key_facts": [
+      "2026년 12월 3주 차 아이돌차트 평점랭킹에서 300주 연속 1위를 기록했다.",
+      "총 30만 7786명이 참여했고, 좋아요 3만 1444개, 별점 4.99점을 얻었다.",
+      "팬클럽 영웅시대는 전국 각지에서 기부와 봉사활동을 펼치고 있다."
+     ]
+    },
+    {
+     "id": "news_468_0001290468",
+     "source_type": "news",
+     "title": "강다니엘 157주 독주 끝낸 임영웅…300주째 안 내려온다 ‘2위 이찬원의 5배’",
+     "url": "https://n.news.naver.com/article/468/0001290468",
+     "source": "스포츠서울",
+     "published_at": "2026-12-29T09:12:00+09:00",
+     "rank": 14,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "차트기록",
+     "status": "보도",
+     "importance": 3,
+     "summary": "임영웅이 아이돌차트 평점랭킹에서 300주 연속 1위를 기록했다는 보도.",
+     "key_facts": [
+      "임영웅은 2026년 12월 3주차 평점랭킹에서 30만7786표로 300주 연속 1위에 올랐다.",
+      "2위 이찬원은 5만8523표로 임영웅과 24만9263표 차이가 난다.",
+      "임영웅은 좋아요 3만1444개로 1위를 기록했다."
+     ]
+    },
+    {
+     "id": "news_117_0004136594",
+     "source_type": "news",
+     "title": "임영웅 대기록 세웠다, 아이돌차트 300주 연속 1위",
+     "url": "https://n.news.naver.com/article/117/0004136594",
+     "source": "마이데일리",
+     "published_at": "2026-12-28T16:28:00+09:00",
+     "rank": 19,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "차트기록",
+     "status": "보도",
+     "importance": 3,
+     "summary": "임영웅이 아이돌차트 평점랭킹에서 300주 연속 1위를 기록했다",
+     "key_facts": [
+      "12월 3주차 평점랭킹에서 임영웅은 30만 7,786표로 최다득표를 얻었다.",
+      "2위는 이찬원(5만 8,523표)이 차지했다.",
+      "좋아요' 부문에서도 임영웅이 3만 1,444개로 1위를 기록했다."
+     ]
+    },
+    {
+     "id": "news_445_0000502429",
+     "source_type": "news",
+     "title": "'데뷔 10주년' 임영웅, 빌보드코리아 차트인→'킬링보이스'도 나흘만에 200만뷰 '대박'",
+     "url": "https://n.news.naver.com/article/445/0000502429",
+     "source": "MHN스포츠",
+     "published_at": "2026-12-28T15:51:00+09:00",
+     "rank": 22,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "차트기록",
+     "status": "보도",
+     "importance": 3,
+     "summary": "임영웅이 빌보드 코리아 글로벌 K송 차트에 10곡을 올렸고 킬링보이스 영상 조회수가 243만 회를 넘었다.",
+     "key_facts": [
+      "12월 26일 자 글로벌 K송 차트에 임영웅 곡 10곡이 진입했다.",
+      "사랑은 늘 도망가'가 24위, 신곡 '또또'가 27위에 올랐다.",
+      "킬링보이스 영상은 공개 나흘 만에 조회수 200만 회를 넘었다."
+     ]
+    },
+    {
+     "id": "news_609_0001200854",
+     "source_type": "news",
+     "title": "임영웅, 빌보드 코리아 차트 점령…10곡 진입",
+     "url": "https://n.news.naver.com/article/609/0001200854",
+     "source": "뉴스엔",
+     "published_at": "2026-12-28T13:58:00+09:00",
+     "rank": 29,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "차트기록",
+     "status": "보도",
+     "importance": 3,
+     "summary": "임영웅이 빌보드 코리아 12월 26일자 글로벌 K송 차트에 10곡을 진입시켰다.",
+     "key_facts": [
+      "사랑은 늘 도망가'는 전주 대비 여섯 계단 오른 24위를 기록하며 48주간 차트에 진입했다.",
+      "신곡 '또또'는 27위를 기록했다.",
+      "올해 데뷔 10주년을 맞아 새 앨범 'IM HERO 10'을 발매했다."
+     ]
+    },
+    {
+     "id": "bang_talk_224536303428",
+     "source_type": "blog",
+     "title": "임영웅 12월 스타브랜드 톱3.. 지난달 대비 브랜드평판지수가 115% 이상 급등한 구체적인 수치는?",
+     "url": "https://blog.naver.com/bang_talk/224536303428",
+     "source": "연예 INSIDE",
+     "published_at": "2026-12-30T09:37:51+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "차트기록",
+     "status": "보도",
+     "importance": 3,
+     "summary": "임영웅이 2026년 12월 스타 브랜드평판 3위에 올랐고, 브랜드평판지수가 전월 대비 약 115.93% 상승했다는 분석이 나왔다.",
+     "key_facts": [
+      "한국기업평판연구소 발표에서 임영웅은 12월 스타 브랜드평판 3위를 기록했으며 1위는 방탄소년단, 2위는 유재석이다.",
+      "임영웅의 12월 브랜드평판지수는 715만 561로, 11월 511만 7540보다 약 115.93% 상승했다.",
+      "분석은 2026년 11월 30일부터 12월 30일까지 측정된 빅데이터를 바탕으로 했다."
+     ]
+    }
+   ],
+   "evidence": [
+    {
+     "pair": [
+      "news_108_0003498577",
+      "news_468_0001290468"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_108_0003498577",
+      "news_117_0004136594"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_108_0003498577",
+      "news_445_0000502429"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_108_0003498577",
+      "news_609_0001200854"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_108_0003498577",
+      "bang_talk_224536303428"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_468_0001290468",
+      "news_117_0004136594"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_468_0001290468",
+      "news_445_0000502429"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_468_0001290468",
+      "news_609_0001200854"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_468_0001290468",
+      "bang_talk_224536303428"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_117_0004136594",
+      "news_445_0000502429"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_117_0004136594",
+      "news_609_0001200854"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_117_0004136594",
+      "bang_talk_224536303428"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_445_0000502429",
+      "news_609_0001200854"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_445_0000502429",
+      "bang_talk_224536303428"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    },
+    {
+     "pair": [
+      "news_609_0001200854",
+      "bang_talk_224536303428"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c05",
+   "size": 4,
+   "news_count": 3,
+   "blog_count": 1,
+   "event_types": {
+    "결혼": 2,
+    "논란": 2
+   },
+   "statuses": {
+    "보도": 4
+   },
+   "subjects": [
+    "하정우",
+    "차정원",
+    "박술녀"
+   ],
+   "people": [
+    "하정우",
+    "차정원",
+    "박술녀"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": 12,
+   "channels": [
+    "five_minutes",
+    "most_viewed",
+    "sympathy"
+   ],
+   "max_importance": 5,
+   "item_ids": [
+    "news_241_0003548943",
+    "news_117_0004136958",
+    "news_382_0001313162",
+    "woaltaa_224536025644"
+   ],
+   "sources": [
+    "일간스포츠",
+    "마이데일리",
+    "스포츠동아",
+    "♡ 순이네 ♡"
+   ],
+   "time_range": [
+    "2026-12-30T00:00:00+09:00",
+    "2026-12-30T08:54:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_241_0003548943",
+     "source_type": "news",
+     "title": "반쪽 된 정경호, 두 손 모은 임영웅 …하정우♥차정원 결혼식 내부 사진 공개 [IS하이컷]",
+     "url": "https://n.news.naver.com/article/241/0003548943",
+     "source": "일간스포츠",
+     "published_at": "2026-12-30T08:54:00+09:00",
+     "rank": 12,
+     "channels": [
+      "five_minutes"
+     ],
+     "event_type": "결혼",
+     "status": "보도",
+     "importance": 5,
+     "summary": "하정우와 차정원의 결혼식에 참석한 하객들의 비하인드 사진이 공개됐다.",
+     "key_facts": [
+      "한복 디자이너 박술녀가 29일 자신의 SNS에 결혼식 관련 글을 올렸다.",
+      "박술녀는 김용건을 언급하며 결혼식 하객 사진을 소개했다.",
+      "결혼식에는 정경호, 임영웅 등 화려한 하객 라인업이 참석했다."
+     ]
+    },
+    {
+     "id": "news_117_0004136958",
+     "source_type": "news",
+     "title": "하정우♥차정원 청첩장 당부 잊었나 못 봤나…박술녀, 김용건 부자 사진 버젓이 공개 '눈살'",
+     "url": "https://n.news.naver.com/article/117/0004136958",
+     "source": "마이데일리",
+     "published_at": "2026-12-30T00:00:00+09:00",
+     "rank": 22,
+     "channels": [
+      "most_viewed"
+     ],
+     "event_type": "논란",
+     "status": "보도",
+     "importance": 4,
+     "summary": "한복 디자이너 박술녀가 하정우·차정원 결혼식 사진을 SNS에 공개해 청첩장 당부와 어긋난다는 지적이 나왔다.",
+     "key_facts": [
+      "하정우와 차정원은 결혼식 하객들에게 청첩장을 통해 당부한 내용이 있었다.",
+      "한복 디자이너 박술녀가 두 사람의 결혼식 사진을 소셜미디어에 공개했다.",
+      "공개된 사진에는 김용건 부자의 모습도 포함됐다."
+     ]
+    },
+    {
+     "id": "news_382_0001313162",
+     "source_type": "news",
+     "title": "임영웅은 두 손 꼭, 고현정은 한걸음에…하정우♥차정원 결혼식 뒷이야기",
+     "url": "https://n.news.naver.com/article/382/0001313162",
+     "source": "스포츠동아",
+     "published_at": "2026-12-30T08:01:00+09:00",
+     "rank": 23,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "결혼",
+     "status": "보도",
+     "importance": 5,
+     "summary": "하정우와 차정원의 비공개 결혼식에 참석한 임영웅·고현정의 모습이 한복 디자이너 박술녀의 SNS로 공개됐다.",
+     "key_facts": [
+      "한복 디자이너 박술녀는 29일 자신의 SNS에 하정우와 차정원의 결혼식에서 찍은 사진 여러 장을 게재했다.",
+      "사진에는 임영웅과 고현정이 박술녀와 함께 담겼다.",
+      "박술녀는 배우 염정아와의 20여 년 전 인연도 함께 소개했다."
+     ]
+    },
+    {
+     "id": "woaltaa_224536025644",
+     "source_type": "blog",
+     "title": "하정우 차정원 청첩장 논란 박술녀, 김용건 부자 사진 공개",
+     "url": "https://blog.naver.com/woaltaa/224536025644",
+     "source": "♡ 순이네 ♡",
+     "published_at": "2026-12-30T01:00:36+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "논란",
+     "status": "보도",
+     "importance": 4,
+     "summary": "하정우·차정원 결혼식 사진을 박술녀가 SNS에 공개해 업로드 자제 당부를 둘러싼 논란이 불거졌다는 보도다.",
+     "key_facts": [
+      "하정우와 차정원은 지난 13일 비공개 결혼식을 올렸다.",
+      "청첩장에 결혼식 사진과 영상의 SNS 업로드 자제를 당부했다고 알려졌다.",
+      "박술녀가 29일 SNS에 하정우·김용건 부자와 찍은 사진을 공개했다."
+     ]
+    }
+   ],
+   "evidence": [
+    {
+     "pair": [
+      "news_241_0003548943",
+      "news_117_0004136958"
+     ],
+     "rule": "people_2plus",
+     "shared": [
+      "차정원",
+      "하정우"
+     ]
+    },
+    {
+     "pair": [
+      "news_241_0003548943",
+      "news_382_0001313162"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "차정원",
+      "하정우"
+     ]
+    },
+    {
+     "pair": [
+      "news_241_0003548943",
+      "woaltaa_224536025644"
+     ],
+     "rule": "people_2plus",
+     "shared": [
+      "차정원",
+      "하정우"
+     ]
+    },
+    {
+     "pair": [
+      "news_117_0004136958",
+      "news_382_0001313162"
+     ],
+     "rule": "people_2plus",
+     "shared": [
+      "차정원",
+      "하정우"
+     ]
+    },
+    {
+     "pair": [
+      "news_117_0004136958",
+      "woaltaa_224536025644"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "차정원",
+      "하정우"
+     ]
+    },
+    {
+     "pair": [
+      "news_382_0001313162",
+      "woaltaa_224536025644"
+     ],
+     "rule": "people_2plus",
+     "shared": [
+      "차정원",
+      "하정우"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c06",
+   "size": 3,
+   "news_count": 3,
+   "blog_count": 0,
+   "event_types": {
+    "SNS": 3
+   },
+   "statuses": {
+    "공식입장": 2,
+    "보도": 1
+   },
+   "subjects": [
+    "이민정",
+    "이병헌"
+   ],
+   "people": [
+    "이민정",
+    "이병헌"
+   ],
+   "groups": [],
+   "works": [
+    "어쩔수가없다"
+   ],
+   "best_rank": 7,
+   "channels": [
+    "five_minutes",
+    "most_viewed"
+   ],
+   "max_importance": 3,
+   "item_ids": [
+    "news_410_0001151787",
+    "news_312_0000791001",
+    "news_468_0001290750"
+   ],
+   "sources": [
+    "MK스포츠",
+    "텐아시아",
+    "스포츠서울"
+   ],
+   "time_range": [
+    "2026-12-30T00:00:00+09:00",
+    "2026-12-30T07:56:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_410_0001151787",
+     "source_type": "news",
+     "title": "이민정이 기껏 모자이크 풀어줬는데…日 라멘집서 ‘이병헌 닮은꼴’ 된 이병헌",
+     "url": "https://n.news.naver.com/article/410/0001151787",
+     "source": "MK스포츠",
+     "published_at": "2026-12-30T07:56:00+09:00",
+     "rank": 7,
+     "channels": [
+      "five_minutes"
+     ],
+     "event_type": "SNS",
+     "status": "보도",
+     "importance": 2,
+     "summary": "이민정이 유튜브 도쿄 여행 영상에서 라멘집 직원이 이병헌을 닮았다고 말한 장면이 공개됐다.",
+     "key_facts": [
+      "지난 29일 유튜브 채널 '이민정 MJ'에 도쿄 여행 영상이 공개됐다.",
+      "영상에서 이병헌의 얼굴이 블러 없이 공개됐고, 라멘집 직원의 얼굴이 모자이크 처리됐다.",
+      "지난해 12월 15일 구독자 50만 명 돌파 축하 영상에서 이병헌의 블러가 해제됐다."
+     ]
+    },
+    {
+     "id": "news_312_0000791001",
+     "source_type": "news",
+     "title": "'177cm' 이병헌, 11살 子 키 따라잡히겠네…이민정 \"곧 아빠랑 맞먹을 듯\" ('MJ')",
+     "url": "https://n.news.naver.com/article/312/0000791001",
+     "source": "텐아시아",
+     "published_at": "2026-12-30T00:00:00+09:00",
+     "rank": 17,
+     "channels": [
+      "most_viewed"
+     ],
+     "event_type": "SNS",
+     "status": "공식입장",
+     "importance": 3,
+     "summary": "이민정이 유튜브에서 11살 아들 준후의 근황과 도쿄 디즈니랜드 가족 여행을 공개했다.",
+     "key_facts": [
+      "이민정은 유튜브 채널 '이민정 MJ'에 가족 해외여행 영상을 올렸다.",
+      "11세 아들 준후가 아빠 이병헌의 키를 따라잡을 만큼 자랐다고 전했다.",
+      "영상은 도쿄 디즈니랜드 방문을 담고 있다."
+     ]
+    },
+    {
+     "id": "news_468_0001290750",
+     "source_type": "news",
+     "title": "“이병헌이 이코노미를?” 이민정, 가족여행 영상 속 비행기 좌석 등급 화제",
+     "url": "https://n.news.naver.com/article/468/0001290750",
+     "source": "스포츠서울",
+     "published_at": "2026-12-30T00:00:00+09:00",
+     "rank": 28,
+     "channels": [
+      "most_viewed"
+     ],
+     "event_type": "SNS",
+     "status": "공식입장",
+     "importance": 2,
+     "summary": "이민정이 유튜브에 가족 해외여행 영상을 공개했고, 가족이 이코노미석에 탄 모습이 화제가 됐다.",
+     "key_facts": [
+      "29일 이민정의 유튜브 채널에 가족과 함께한 해외여행 영상이 공개됐다.",
+      "남편 이병헌을 비롯한 가족들이 비행기 이코노미석에 탑승한 모습이 담겼다.",
+      "해당 장면이 누리꾼들의 관심을 끌고 있다."
+     ]
+    }
+   ],
+   "evidence": [
+    {
+     "pair": [
+      "news_410_0001151787",
+      "news_312_0000791001"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "이민정"
+     ]
+    },
+    {
+     "pair": [
+      "news_410_0001151787",
+      "news_468_0001290750"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "이민정",
+      "이병헌"
+     ]
+    },
+    {
+     "pair": [
+      "news_312_0000791001",
+      "news_468_0001290750"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "이민정"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c07",
+   "size": 3,
+   "news_count": 1,
+   "blog_count": 2,
+   "event_types": {
+    "방송발언": 3
+   },
+   "statuses": {
+    "공식입장": 2,
+    "보도": 1
+   },
+   "subjects": [
+    "전현무",
+    "유재석"
+   ],
+   "people": [
+    "전현무",
+    "유재석"
+   ],
+   "groups": [],
+   "works": [
+    "2026 MBC 방송연예대상"
+   ],
+   "best_rank": 23,
+   "channels": [
+    "five_minutes"
+   ],
+   "max_importance": 4,
+   "item_ids": [
+    "news_311_0002094393",
+    "woaltaa_224536021559",
+    "starsports_now_224536234716"
+   ],
+   "sources": [
+    "엑스포츠뉴스",
+    "♡ 순이네 ♡",
+    "트렌드 리플레이"
+   ],
+   "time_range": [
+    "2026-12-30T00:54:38+09:00",
+    "2026-12-30T08:36:24+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_311_0002094393",
+     "source_type": "news",
+     "title": "유재석, '90도 사과' 전현무에 박수 보냈다…객석 숙연해진 소감 (MBC 연예대상)",
+     "url": "https://n.news.naver.com/article/311/0002094393",
+     "source": "엑스포츠뉴스",
+     "published_at": "2026-12-30T05:02:00+09:00",
+     "rank": 23,
+     "channels": [
+      "five_minutes"
+     ],
+     "event_type": "방송발언",
+     "status": "보도",
+     "importance": 3,
+     "summary": "전현무가 MBC 연예대상 수상 소감에서 공개 사과를 했고, 객석의 유재석이 박수를 보냈다.",
+     "key_facts": [
+      "29일 MBC 미디어센터 공개홀에서 '2026 MBC 방송연예대상'이 열렸다.",
+      "전현무가 수상 소감을 통해 공개 사과에 나섰다.",
+      "객석에서 유재석이 박수를 보내는 모습이 포착됐다."
+     ]
+    },
+    {
+     "id": "woaltaa_224536021559",
+     "source_type": "blog",
+     "title": "전현무, MBC서 공개사과 고개숙여 반성 겸손한 예능인 다짐과 순무에게 전한 애정",
+     "url": "https://blog.naver.com/woaltaa/224536021559",
+     "source": "♡ 순이네 ♡",
+     "published_at": "2026-12-30T00:54:38+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "방송발언",
+     "status": "공식입장",
+     "importance": 4,
+     "summary": "전현무가 MBC 방송연예대상 수상 소감에서 좋은 예능인이 아니었다며 고개 숙여 사과했다고 전해졌다.",
+     "key_facts": [
+      "올해의 예능인상을 수상한 뒤 \"눈살을 찌푸리게 한 일이 많았다\"며 사과했다.",
+      "열심히 하는 예능인은 맞지만 좋은 예능인은 아니었던 것 같다\"고 말했다.",
+      "14년 전 자신에게 걸그룹 무대에 함부로 끼지 말라고 조언하겠다는 유머도 전했다."
+     ]
+    },
+    {
+     "id": "starsports_now_224536234716",
+     "source_type": "blog",
+     "title": "아나운서 떠난 지 15년째, 전현무가 수상 무대서 고개 숙인 이유",
+     "url": "https://blog.naver.com/starsports_now/224536234716",
+     "source": "트렌드 리플레이",
+     "published_at": "2026-12-30T08:36:24+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "방송발언",
+     "status": "공식입장",
+     "importance": 4,
+     "summary": "전현무가 MBC 방송연예대상 올해의 예능인상 수상 소감에서 시청자에게 고개 숙여 사과했다.",
+     "key_facts": [
+      "2012년 가을 아나운서를 그만두고 예능인으로 15년째 활동 중이라고 말했다.",
+      "웃기려다 불편하게 한 일도 있었다며 자신의 책임이라고 밝혔다.",
+      "앞으로는 필요 없는 말은 한 번 더 생각하고 줄이겠다는 다짐을 전했다."
+     ]
+    }
+   ],
+   "evidence": [
+    {
+     "pair": [
+      "news_311_0002094393",
+      "woaltaa_224536021559"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "전현무"
+     ]
+    },
+    {
+     "pair": [
+      "news_311_0002094393",
+      "starsports_now_224536234716"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "전현무"
+     ]
+    },
+    {
+     "pair": [
+      "woaltaa_224536021559",
+      "starsports_now_224536234716"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "전현무"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c08",
+   "size": 2,
+   "news_count": 1,
+   "blog_count": 1,
+   "event_types": {
+    "임신출산": 2
+   },
+   "statuses": {
+    "공식입장": 2
+   },
+   "subjects": [
+    "미네기시미나미"
+   ],
+   "people": [
+    "미네기시미나미"
+   ],
+   "groups": [
+    "AKB48"
+   ],
+   "works": [],
+   "best_rank": 2,
+   "channels": [
+    "most_viewed",
+    "five_minutes"
+   ],
+   "max_importance": 3,
+   "item_ids": [
+    "news_382_0001312976",
+    "starsports_now_224536219898"
+   ],
+   "sources": [
+    "스포츠동아",
+    "트렌드 리플레이"
+   ],
+   "time_range": [
+    "2026-12-29T09:54:00+09:00",
+    "2026-12-30T08:19:09+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_382_0001312976",
+     "source_type": "news",
+     "title": "미나미 임신, SNS 직접 발표…향후 활동 계획도 전해",
+     "url": "https://n.news.naver.com/article/382/0001312976",
+     "source": "스포츠동아",
+     "published_at": "2026-12-29T09:54:00+09:00",
+     "rank": 2,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "event_type": "임신출산",
+     "status": "공식입장",
+     "importance": 3,
+     "summary": "미네기시 미나미가 SNS 공식 발표문으로 둘째 임신 소식을 알리고 임신 중에도 활동을 이어간다고 밝혔다.",
+     "key_facts": [
+      "미네기시 미나미는 27일자 공식 발표문을 28일 자신의 소셜미디어에 게재하며 둘째 아이 임신을 알렸다.",
+      "임신 중에도 몸 상태를 살피며 무리하지 않는 범위에서 활동을 이어갈 계획이라고 밝혔다.",
+      "2022년 유튜버 테츠야와 결혼했으며 2024년 7월 첫딸을 품에 안았다."
+     ]
+    },
+    {
+     "id": "starsports_now_224536219898",
+     "source_type": "blog",
+     "title": "미네기시 미나미 둘째 임신, AKB48 출신 근황",
+     "url": "https://blog.naver.com/starsports_now/224536219898",
+     "source": "트렌드 리플레이",
+     "published_at": "2026-12-30T08:19:09+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "임신출산",
+     "status": "공식입장",
+     "importance": 3,
+     "summary": "AKB48 출신 미네기시 미나미가 SNS를 통해 둘째 임신 소식을 직접 알렸다.",
+     "key_facts": [
+      "미네기시 미나미는 12월 27일 SNS로 둘째를 임신했다고 발표했다.",
+      "2022년 8월 유튜버 데쓰야와 결혼했고 2024년 7월 첫딸을 출산했다.",
+      "본인은 몸 상태를 살피며 부담되지 않는 범위에서 활동을 이어가겠다고 전했다."
+     ]
+    }
+   ],
+   "evidence": [
+    {
+     "pair": [
+      "news_382_0001312976",
+      "starsports_now_224536219898"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "미네기시미나미"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c09",
+   "size": 2,
+   "news_count": 1,
+   "blog_count": 1,
+   "event_types": {
+    "SNS": 2
+   },
+   "statuses": {
+    "공식입장": 2
+   },
+   "subjects": [
+    "최준희"
+   ],
+   "people": [
+    "최준희"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": 6,
+   "channels": [
+    "most_viewed",
+    "five_minutes"
+   ],
+   "max_importance": 3,
+   "item_ids": [
+    "news_311_0002094163",
+    "starsports_now_224536235775"
+   ],
+   "sources": [
+    "엑스포츠뉴스",
+    "트렌드 리플레이"
+   ],
+   "time_range": [
+    "2026-12-29T15:00:00+09:00",
+    "2026-12-30T08:37:33+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_311_0002094163",
+     "source_type": "news",
+     "title": "[전문] '결혼 7개월 차' 최준희, 결국 새 출발 알렸다…\"오랜 고민 끝, 날 지키는 선택 필요\"",
+     "url": "https://n.news.naver.com/article/311/0002094163",
+     "source": "엑스포츠뉴스",
+     "published_at": "2026-12-29T15:00:00+09:00",
+     "rank": 6,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "event_type": "SNS",
+     "status": "공식입장",
+     "importance": 3,
+     "summary": "최준희가 SNS를 통해 약 5년간 이어온 기존 회사와의 협업을 마무리하고 새 출발을 알렸다.",
+     "key_facts": [
+      "최준희는 슬림버니, 블랑디바 등 기존 회사와의 협업을 마무리하기로 결정했다고 밝혔다.",
+      "수년간 운영한 SNS 계정을 잃고 현재 팔로워 1.3만 명 계정에서 다시 시작한다고 전했다.",
+      "최준희는 지난 5월 11살 연상의 비연예인과 결혼했다."
+     ]
+    },
+    {
+     "id": "starsports_now_224536235775",
+     "source_type": "blog",
+     "title": "최준희, 5년 가까운 협업 끝내고 1만 3천 명부터 다시 시작",
+     "url": "https://blog.naver.com/starsports_now/224536235775",
+     "source": "트렌드 리플레이",
+     "published_at": "2026-12-30T08:37:33+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "SNS",
+     "status": "공식입장",
+     "importance": 3,
+     "summary": "최준희가 SNS에서 약 5년간 이어온 회사와의 협업을 끝내고 새로 활동을 시작한다고 밝혔다.",
+     "key_facts": [
+      "2025년 12월 29일 SNS에 남긴 글에서 기존 협업 종료를 설명했다.",
+      "새로 시작한 계정에서 자신을 찾아준 사람은 약 1만 3천 명이라고 전했다.",
+      "새로운 제품과 마켓 일정은 아직 공개되지 않았다."
+     ]
+    }
+   ],
+   "evidence": [
+    {
+     "pair": [
+      "news_311_0002094163",
+      "starsports_now_224536235775"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "최준희"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c10",
+   "size": 2,
+   "news_count": 2,
+   "blog_count": 0,
+   "event_types": {
+    "결혼": 2
+   },
+   "statuses": {
+    "공식입장": 2
+   },
+   "subjects": [
+    "서인영",
+    "최지훈"
+   ],
+   "people": [
+    "서인영",
+    "최지훈"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": 9,
+   "channels": [
+    "most_viewed",
+    "five_minutes"
+   ],
+   "max_importance": 4,
+   "item_ids": [
+    "news_117_0004137005",
+    "news_109_0005659624"
+   ],
+   "sources": [
+    "마이데일리",
+    "OSEN"
+   ],
+   "time_range": [
+    "2026-12-30T00:00:00+09:00",
+    "2026-12-30T07:39:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_117_0004137005",
+     "source_type": "news",
+     "title": "'재혼' 서인영, CEO 남편 얼굴 전격 공개...본식 사진 속 간절한 기도",
+     "url": "https://n.news.naver.com/article/117/0004137005",
+     "source": "마이데일리",
+     "published_at": "2026-12-30T00:00:00+09:00",
+     "rank": 9,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "event_type": "결혼",
+     "status": "공식입장",
+     "importance": 4,
+     "summary": "서인영이 SNS를 통해 재혼식 본식 사진을 공개하며 CEO 남편의 얼굴을 함께 드러냈다.",
+     "key_facts": [
+      "서인영은 30일 자신의 SNS를 통해 재혼식 본식 사진을 공개했다.",
+      "공개된 사진에는 웨딩드레스와 베일을 착용한 서인영의 모습이 담겼다.",
+      "그동안 베일에 싸여 있던 CEO 남편의 얼굴이 이번 사진으로 공개됐다."
+     ]
+    },
+    {
+     "id": "news_109_0005659624",
+     "source_type": "news",
+     "title": "\"남편 최지훈 얼굴 공개\" 서인영, 십자가 앞 '경건 그 자체' 결혼식 현장 공개 [순간포착]",
+     "url": "https://n.news.naver.com/article/109/0005659624",
+     "source": "OSEN",
+     "published_at": "2026-12-30T07:39:00+09:00",
+     "rank": 19,
+     "channels": [
+      "five_minutes"
+     ],
+     "event_type": "결혼",
+     "status": "공식입장",
+     "importance": 4,
+     "summary": "서인영이 인스타그램에 십자가 앞에서 진행된 결혼식 본식 사진을 올리며 새 출발을 알렸다.",
+     "key_facts": [
+      "서인영은 30일 오전 자신의 인스타그램에 결혼식 본식 현장이 담긴 사진을 게재했다.",
+      "공개된 사진에는 커다란 나무 십자가 아래 경건한 분위기의 결혼식 현장이 담겼다.",
+      "남편 최지훈의 얼굴이 함께 공개됐다."
+     ]
+    }
+   ],
+   "evidence": [
+    {
+     "pair": [
+      "news_117_0004137005",
+      "news_109_0005659624"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "서인영"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c11",
+   "size": 2,
+   "news_count": 1,
+   "blog_count": 1,
+   "event_types": {
+    "방송발언": 2
+   },
+   "statuses": {
+    "공식입장": 2
+   },
+   "subjects": [
+    "이경실",
+    "손보승",
+    "손수아"
+   ],
+   "people": [
+    "이경실",
+    "손보승",
+    "손수아"
+   ],
+   "groups": [],
+   "works": [
+    "신여성",
+    "사랑해 엄마"
+   ],
+   "best_rank": 11,
+   "channels": [
+    "most_viewed",
+    "five_minutes"
+   ],
+   "max_importance": 2,
+   "item_ids": [
+    "news_109_0005659431",
+    "starsports_now_224536232681"
+   ],
+   "sources": [
+    "OSEN",
+    "트렌드 리플레이"
+   ],
+   "time_range": [
+    "2026-12-30T00:00:00+09:00",
+    "2026-12-30T08:34:10+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_109_0005659431",
+     "source_type": "news",
+     "title": "이경실 “저희 애들 두 명 다 대학 안 나왔어요”…아들 손보승은 중2 때부터 대학로서 연극 ('롤링썬더')",
+     "url": "https://n.news.naver.com/article/109/0005659431",
+     "source": "OSEN",
+     "published_at": "2026-12-30T00:00:00+09:00",
+     "rank": 11,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "event_type": "방송발언",
+     "status": "공식입장",
+     "importance": 2,
+     "summary": "이경실이 유튜브 '신여성'에서 두 자녀 모두 대학을 나오지 않았다고 밝혔다.",
+     "key_facts": [
+      "이경실은 아들 손보승이 중학생 때부터 대학로에서 연극을 했다고 밝혔다.",
+      "해당 영상은 유튜브 채널 '롤링썬더'의 '신여성' 41회로 29일 공개됐다.",
+      "이경실은 서경석과 함께 자녀의 진로를 주제로 이야기했다."
+     ]
+    },
+    {
+     "id": "starsports_now_224536232681",
+     "source_type": "blog",
+     "title": "이경실 자녀 교육관, 손보승이 중2부터 연극한 이유",
+     "url": "https://blog.naver.com/starsports_now/224536232681",
+     "source": "트렌드 리플레이",
+     "published_at": "2026-12-30T08:34:10+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "방송발언",
+     "status": "공식입장",
+     "importance": 2,
+     "summary": "이경실이 유튜브 방송에서 두 자녀가 대학을 졸업하지 않고 각자 원하는 진로를 택한 과정을 이야기했다.",
+     "key_facts": [
+      "12월 29일 유튜브 채널 롤링썬더 신여성 41회에서 자녀 진로를 이야기했다.",
+      "이경실은 두 자녀 모두 대학을 졸업하지 않았다고 직접 밝혔다.",
+      "아들 손보승은 중학교 2학년 때부터 대학로에서 연극을 시작했다고 기억했다."
+     ]
+    }
+   ],
+   "evidence": [
+    {
+     "pair": [
+      "news_109_0005659431",
+      "starsports_now_224536232681"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "손보승",
+      "이경실"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c12",
+   "size": 2,
+   "news_count": 2,
+   "blog_count": 0,
+   "event_types": {
+    "기타": 2
+   },
+   "statuses": {
+    "보도": 2
+   },
+   "subjects": [
+    "임영웅"
+   ],
+   "people": [
+    "임영웅"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": 12,
+   "channels": [
+    "sympathy"
+   ],
+   "max_importance": 2,
+   "item_ids": [
+    "news_108_0003498842",
+    "news_144_0001157392"
+   ],
+   "sources": [
+    "스타뉴스",
+    "스포츠경향"
+   ],
+   "time_range": [
+    "2026-12-30T08:22:00+09:00",
+    "2026-12-30T08:34:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_108_0003498842",
+     "source_type": "news",
+     "title": "임영웅, 12월 스타 브랜드평판 톱3..영웅시대와 선한 영향력 UP",
+     "url": "https://n.news.naver.com/article/108/0003498842",
+     "source": "스타뉴스",
+     "published_at": "2026-12-30T08:22:00+09:00",
+     "rank": 12,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "기타",
+     "status": "보도",
+     "importance": 2,
+     "summary": "임영웅이 한국기업평판연구소의 2026년 12월 스타 브랜드평판에서 3위에 올랐다.",
+     "key_facts": [
+      "임영웅은 12월 스타 브랜드평판 3위를 기록했다.",
+      "브랜드평판지수는 7,150,561로 11월 대비 115.93% 상승했다.",
+      "1위는 방탄소년단, 2위는 유재석이다."
+     ]
+    },
+    {
+     "id": "news_144_0001157392",
+     "source_type": "news",
+     "title": "임영웅, 스타 브랜드평판 ‘톱3’",
+     "url": "https://n.news.naver.com/article/144/0001157392",
+     "source": "스포츠경향",
+     "published_at": "2026-12-30T08:34:00+09:00",
+     "rank": 13,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "기타",
+     "status": "보도",
+     "importance": 2,
+     "summary": "임영웅이 2026년 12월 스타 브랜드평판에서 715만여 지수로 전체 3위를 차지했다.",
+     "key_facts": [
+      "임영웅의 브랜드평판지수는 7,150,561이며 3위를 기록했다.",
+      "1위 방탄소년단은 9,690,561, 2위 유재석은 8,141,791을 기록했다.",
+      "소통지수가 전체 지수에서 가장 큰 비중을 차지했다."
+     ]
+    }
+   ],
+   "evidence": [
+    {
+     "pair": [
+      "news_108_0003498842",
+      "news_144_0001157392"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "임영웅"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c13",
+   "size": 2,
+   "news_count": 1,
+   "blog_count": 1,
+   "event_types": {
+    "수상": 2
+   },
+   "statuses": {
+    "보도": 2
+   },
+   "subjects": [
+    "허경환"
+   ],
+   "people": [
+    "허경환"
+   ],
+   "groups": [],
+   "works": [
+    "2026 MBC 방송연예대상",
+    "놀면 뭐하니?",
+    "라디오스타",
+    "진짜 사나이"
+   ],
+   "best_rank": 13,
+   "channels": [
+    "most_viewed"
+   ],
+   "max_importance": 3,
+   "item_ids": [
+    "news_477_0000645890",
+    "starsports_now_224536238746"
+   ],
+   "sources": [
+    "스포티비뉴스",
+    "트렌드 리플레이"
+   ],
+   "time_range": [
+    "2026-12-30T00:00:00+09:00",
+    "2026-12-30T08:40:42+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_477_0000645890",
+     "source_type": "news",
+     "title": "'결혼·2세 동시발표' 허경환, 수상소감도 잊고 눈물 펑펑 \"축하해줄 2명 있어\"[MBC 연예대상]",
+     "url": "https://n.news.naver.com/article/477/0000645890",
+     "source": "스포티비뉴스",
+     "published_at": "2026-12-30T00:00:00+09:00",
+     "rank": 13,
+     "channels": [
+      "most_viewed"
+     ],
+     "event_type": "수상",
+     "status": "보도",
+     "importance": 3,
+     "summary": "허경환이 MBC 연예대상 남자 쇼·버라이어티 부문 최우수상을 받으며 눈물 소감을 전했다.",
+     "key_facts": [
+      "허경환은 남자 쇼·버라이어티 부문 최우수상을 수상했다.",
+      "허경환은 예비남편·예비아빠가 된 사실을 함께 발표했다.",
+      "시상식은 2026년 12월 29일 상암 MBC 미디어센터에서 열렸다."
+     ]
+    },
+    {
+     "id": "starsports_now_224536238746",
+     "source_type": "blog",
+     "title": "MBC 연예대상 허경환, 최우수상 뒤 가족 이야기",
+     "url": "https://blog.naver.com/starsports_now/224536238746",
+     "source": "트렌드 리플레이",
+     "published_at": "2026-12-30T08:40:42+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "수상",
+     "status": "보도",
+     "importance": 3,
+     "summary": "허경환이 MBC 방송연예대상에서 쇼·버라이어티 부문 최우수상을 받았다.",
+     "key_facts": [
+      "2016년 진짜 사나이로 우수상을 받은 뒤 10년 만에 최우수상을 받았다.",
+      "수상 소감에서 상을 받고 집에 혼자 돌아가던 과거와 달리 이번에는 함께 축하할 두 사람이 있다고 말했다.",
+      "이번 수상은 놀면 뭐하니?와 라디오스타 등 올해 MBC 예능 활약이 반영된 결과로 소개됐다."
+     ]
+    }
+   ],
+   "evidence": [
+    {
+     "pair": [
+      "news_477_0000645890",
+      "starsports_now_224536238746"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "허경환"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c14",
+   "size": 2,
+   "news_count": 2,
+   "blog_count": 0,
+   "event_types": {
+    "작품출연": 2
+   },
+   "statuses": {
+    "보도": 2
+   },
+   "subjects": [
+    "김혜윤"
+   ],
+   "people": [
+    "김혜윤"
+   ],
+   "groups": [],
+   "works": [
+    "고딩형사",
+    "나미야 잡화점의 기적",
+    "이섭의 연애",
+    "랜드",
+    "굿파트너2"
+   ],
+   "best_rank": 21,
+   "channels": [
+    "sympathy",
+    "five_minutes"
+   ],
+   "max_importance": 3,
+   "item_ids": [
+    "news_312_0000791007",
+    "news_144_0001157385"
+   ],
+   "sources": [
+    "텐아시아",
+    "스포츠경향"
+   ],
+   "time_range": [
+    "2026-12-30T06:30:00+09:00",
+    "2026-12-30T08:00:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_312_0000791007",
+     "source_type": "news",
+     "title": "김혜윤, 'SKY 캐슬' 감독과 8년 만에 재회한다…문상민→황민현과 호흡, 차기작 4편 확정",
+     "url": "https://n.news.naver.com/article/312/0000791007",
+     "source": "텐아시아",
+     "published_at": "2026-12-30T06:30:00+09:00",
+     "rank": 21,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "작품출연",
+     "status": "보도",
+     "importance": 3,
+     "summary": "김혜윤이 2027년 차기작 4편 출연을 확정했다는 보도로, 'SKY 캐슬' 조현탁 감독과 8년 만에 재회한다.",
+     "key_facts": [
+      "영화 '고딩형사'는 2027년 1월 13일 개봉하며, 김혜윤은 형사 희연 역을 맡았다.",
+      "상반기 디즈니+ 오리지널 시리즈 '나미야 잡화점의 기적' 공개를 앞두고 있다.",
+      "tvN 새 드라마 '이섭의 연애'와 범죄 오락 영화 '랜드' 출연도 확정했다."
+     ]
+    },
+    {
+     "id": "news_144_0001157385",
+     "source_type": "news",
+     "title": "바쁘다 바빠, 김혜윤…쉼표 대신 변신 난, 환승연기 중",
+     "url": "https://n.news.naver.com/article/144/0001157385",
+     "source": "스포츠경향",
+     "published_at": "2026-12-30T08:00:00+09:00",
+     "rank": 25,
+     "channels": [
+      "five_minutes",
+      "sympathy"
+     ],
+     "event_type": "작품출연",
+     "status": "보도",
+     "importance": 3,
+     "summary": "배우 김혜윤이 2027년에도 영화와 OTT 작품을 이어간다는 활동 계획이 전해졌다.",
+     "key_facts": [
+      "영화 고딩형사에서 윤경호와 코믹 액션 호흡을 맞췄다.",
+      "굿파트너2에서는 똑부러진 변호사 역을 맡았다.",
+      "2026년에 이어 내년에도 영화와 온라인 플랫폼 작품 활동이 예정돼 있다."
+     ]
+    }
+   ],
+   "evidence": [
+    {
+     "pair": [
+      "news_312_0000791007",
+      "news_144_0001157385"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김혜윤"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c15",
+   "size": 2,
+   "news_count": 1,
+   "blog_count": 1,
+   "event_types": {
+    "시청률": 2
+   },
+   "statuses": {
+    "보도": 1,
+    "의견/분석": 1
+   },
+   "subjects": [
+    "유재석",
+    "김원희"
+   ],
+   "people": [
+    "유재석",
+    "김원희"
+   ],
+   "groups": [],
+   "works": [
+    "틈만나면,"
+   ],
+   "best_rank": 22,
+   "channels": [
+    "five_minutes"
+   ],
+   "max_importance": 3,
+   "item_ids": [
+    "news_465_0000022002",
+    "bang_talk_224536317956"
+   ],
+   "sources": [
+    "아이즈 ize",
+    "연예 INSIDE"
+   ],
+   "time_range": [
+    "2026-12-30T08:17:00+09:00",
+    "2026-12-30T09:48:44+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_465_0000022002",
+     "source_type": "news",
+     "title": "'틈만나면,' 유재석, 절친 김원희 만나 시청률 \"진짜 대박\"…시즌 최고 5.0% [종합]",
+     "url": "https://n.news.naver.com/article/465/0000022002",
+     "source": "아이즈 ize",
+     "published_at": "2026-12-30T08:17:00+09:00",
+     "rank": 22,
+     "channels": [
+      "five_minutes"
+     ],
+     "event_type": "시청률",
+     "status": "보도",
+     "importance": 3,
+     "summary": "유재석과 김원희가 출연한 '틈만나면,'이 시즌 자체 최고 시청률 5.0%를 기록했다.",
+     "key_facts": [
+      "지난 29일 방송된 '틈만나면,'의 전국 가구 시청률은 5.0%다.",
+      "2049 시청률은 1.7%로 2주 연속 시즌 최고치를 경신했다.",
+      "가구 기준 20주 연속 동시간대 예능·교양 프로그램 1위를 기록했다."
+     ]
+    },
+    {
+     "id": "bang_talk_224536317956",
+     "source_type": "blog",
+     "title": "유재석, MBC 대상 불발 최고 시청률.. 시청률로 증명한 화요일 예능 최강자의 저력은?",
+     "url": "https://blog.naver.com/bang_talk/224536317956",
+     "source": "연예 INSIDE",
+     "published_at": "2026-12-30T09:48:44+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "시청률",
+     "status": "의견/분석",
+     "importance": 3,
+     "summary": "블로그는 '틈만나면,'의 자체 최고 시청률을 MBC 연예대상 시청률과 비교하며 유재석의 저력을 분석했다.",
+     "key_facts": [
+      "틈만나면,'은 전국 가구 시청률 5.0%로 자체 최고 기록을 세웠다.",
+      "같은 날 2026 MBC 방송연예대상은 1부 4.1%, 2부 4.2%를 기록했다.",
+      "2026 MBC 방송연예대상의 대상은 김연경에게 돌아갔다."
+     ]
+    }
+   ],
+   "evidence": [
+    {
+     "pair": [
+      "news_465_0000022002",
+      "bang_talk_224536317956"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김원희",
+      "유재석"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c16",
+   "size": 2,
+   "news_count": 1,
+   "blog_count": 1,
+   "event_types": {
+    "작품출연": 2
+   },
+   "statuses": {
+    "보도": 2
+   },
+   "subjects": [
+    "김윤석",
+    "김선호"
+   ],
+   "people": [
+    "김윤석",
+    "김선호"
+   ],
+   "groups": [],
+   "works": [
+    "의원님이 보우하사"
+   ],
+   "best_rank": 29,
+   "channels": [
+    "most_viewed"
+   ],
+   "max_importance": 3,
+   "item_ids": [
+    "news_312_0000790914",
+    "starsports_now_224536228123"
+   ],
+   "sources": [
+    "텐아시아",
+    "트렌드 리플레이"
+   ],
+   "time_range": [
+    "2026-12-30T00:00:00+09:00",
+    "2026-12-30T08:28:59+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_312_0000790914",
+     "source_type": "news",
+     "title": "tvN 또 대작 나온다…20년 만에 복귀→회귀물 '흥행 치트키' 쓴 新 주말극 ('의원님이보우하사')",
+     "url": "https://n.news.naver.com/article/312/0000790914",
+     "source": "텐아시아",
+     "published_at": "2026-12-30T00:00:00+09:00",
+     "rank": 29,
+     "channels": [
+      "most_viewed"
+     ],
+     "event_type": "작품출연",
+     "status": "보도",
+     "importance": 3,
+     "summary": "김윤석이 20년 만에 TV 드라마로 복귀해 tvN 새 토일드라마에서 6선 국회의원 역을 맡았다는 보도다.",
+     "key_facts": [
+      "tvN 새 토일드라마 '의원님이 보우하사'에서 6선 국회의원 구영진 역을 맡았다.",
+      "20년 만에 TV 드라마로 복귀한다.",
+      "2027년 1월 16일 첫 방송될 예정이다."
+     ]
+    },
+    {
+     "id": "starsports_now_224536228123",
+     "source_type": "blog",
+     "title": "김윤석 의원님이 보우하사, 20년 만 TV 드라마 복귀",
+     "url": "https://blog.naver.com/starsports_now/224536228123",
+     "source": "트렌드 리플레이",
+     "published_at": "2026-12-30T08:28:59+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "작품출연",
+     "status": "보도",
+     "importance": 3,
+     "summary": "김윤석이 tvN 새 토일드라마 의원님이 보우하사로 약 20년 만에 TV 드라마에 복귀한다.",
+     "key_facts": [
+      "김윤석은 정치인 구영진 역을 맡았고 김선호는 9급 공무원 차재림 역을 맡았다.",
+      "김윤석은 2007년 MBC 드라마 있을 때 잘해 이후 약 20년 만에 TV 드라마에 출연한다.",
+      "2027년 1월 16일 첫 방송 예정이며 연출은 박신우, 극본은 권종관이 맡았다."
+     ]
+    }
+   ],
+   "evidence": [
+    {
+     "pair": [
+      "news_312_0000790914",
+      "starsports_now_224536228123"
+     ],
+     "rule": "same_event_person",
+     "shared": [
+      "김윤석"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c17",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "사망": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "subjects": [
+    "임옥서"
+   ],
+   "people": [
+    "임옥서"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": 1,
+   "channels": [
+    "most_viewed",
+    "five_minutes"
+   ],
+   "max_importance": 5,
+   "item_ids": [
+    "news_312_0000790934"
+   ],
+   "sources": [
+    "텐아시아"
+   ],
+   "time_range": [
+    "2026-12-29T16:00:00+09:00",
+    "2026-12-29T16:00:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_312_0000790934",
+     "source_type": "news",
+     "title": "임옥서, 자택서 숨진 채 발견…향년 33세 \"타살 정황 없어 정확한 사인 조사 중\"",
+     "url": "https://n.news.naver.com/article/312/0000790934",
+     "source": "텐아시아",
+     "published_at": "2026-12-29T16:00:00+09:00",
+     "rank": 1,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "event_type": "사망",
+     "status": "보도",
+     "importance": 5,
+     "summary": "대만 배우 임옥서가 자택에서 숨진 채 발견됐다는 현지 보도가 전해졌다.",
+     "key_facts": [
+      "현지 언론에 따르면 임옥서는 27일 타이베이 자택에서 숨진 채 발견됐다.",
+      "경찰은 현장에서 타살 혐의점을 발견하지 못했으며, 정확한 사인은 부검 등으로 확인될 예정이다.",
+      "위키백과에 사망일이 기재되면서 사망설이 온라인에서 먼저 확산됐다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c18",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "SNS": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "subjects": [
+    "이찬원"
+   ],
+   "people": [
+    "이찬원"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": 2,
+   "channels": [
+    "sympathy"
+   ],
+   "max_importance": 2,
+   "item_ids": [
+    "news_108_0003498817"
+   ],
+   "sources": [
+    "스타뉴스"
+   ],
+   "time_range": [
+    "2026-12-30T06:00:00+09:00",
+    "2026-12-30T06:00:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_108_0003498817",
+     "source_type": "news",
+     "title": "\"내 인생의 찬스, 고마워요♥\" 이찬원, '찬스감사제' 포스터 촬영 비하인드 영상 공개..설렘 UP",
+     "url": "https://n.news.naver.com/article/108/0003498817",
+     "source": "스타뉴스",
+     "published_at": "2026-12-30T06:00:00+09:00",
+     "rank": 2,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "SNS",
+     "status": "공식입장",
+     "importance": 2,
+     "summary": "이찬원이 공식 유튜브 채널에 '2026 찬스감사제' 포스터와 VCR 촬영 비하인드 영상을 공개했다.",
+     "key_facts": [
+      "지난 28일 공식 유튜브 채널을 통해 포스터와 VCR 촬영 비하인드 영상을 공개했다.",
+      "촬영 도중 친동생의 공무원 시험 합격 소식을 전했다.",
+      "오는 31일 오후 11시 명동스퀘어 '2027 카운트다운 쇼 LIGHT NOW'의 MC로 나선다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c19",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "결혼": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "subjects": [
+    "박병은"
+   ],
+   "people": [
+    "박병은"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": 2,
+   "channels": [
+    "most_viewed",
+    "five_minutes"
+   ],
+   "max_importance": 4,
+   "item_ids": [
+    "news_468_0001290788"
+   ],
+   "sources": [
+    "스포츠서울"
+   ],
+   "time_range": [
+    "2026-12-30T08:00:00+09:00",
+    "2026-12-30T08:00:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_468_0001290788",
+     "source_type": "news",
+     "title": "[단독] 박병은 장가 간다…♥비연예인 연하와 내년 3월 결혼",
+     "url": "https://n.news.naver.com/article/468/0001290788",
+     "source": "스포츠서울",
+     "published_at": "2026-12-30T08:00:00+09:00",
+     "rank": 2,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "event_type": "결혼",
+     "status": "보도",
+     "importance": 4,
+     "summary": "박병은이 2027년 3월 비연예인 연하의 연인과 결혼식을 올린다는 보도.",
+     "key_facts": [
+      "스포츠서울 취재 결과 2027년 3월 비연예인 연하의 연인과 결혼식을 올린다.",
+      "두 사람은 오랜 기간 교제해온 것으로 알려졌다.",
+      "최근 결혼을 결심하고 예식을 차근차근 준비 중이다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c20",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "열애": 1
+   },
+   "statuses": {
+    "루머": 1
+   },
+   "subjects": [
+    "오상욱",
+    "토요다하루카"
+   ],
+   "people": [
+    "오상욱",
+    "토요다하루카"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": 3,
+   "channels": [
+    "most_viewed",
+    "five_minutes"
+   ],
+   "max_importance": 3,
+   "item_ids": [
+    "news_312_0000790884"
+   ],
+   "sources": [
+    "텐아시아"
+   ],
+   "time_range": [
+    "2026-12-29T11:31:00+09:00",
+    "2026-12-29T11:31:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_312_0000790884",
+     "source_type": "news",
+     "title": "'아빠'라 부르더니 입맞춤 영상까지…오상욱, 4살 연하 日 모델과 또 열애설 불거졌다",
+     "url": "https://n.news.naver.com/article/312/0000790884",
+     "source": "텐아시아",
+     "published_at": "2026-12-29T11:31:00+09:00",
+     "rank": 3,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "event_type": "열애",
+     "status": "루머",
+     "importance": 3,
+     "summary": "모델 토요다 하루카가 공개한 영상 속 입맞춤 남성이 오상욱이 아니냐는 열애설이 다시 불거졌다.",
+     "key_facts": [
+      "하루카는 2026년 회고 영상에서 해변에서 흰색 패딩 남성과 입맞춤하는 장면을 공개했다.",
+      "남성의 얼굴은 공개되지 않았으며 일각에서 오상욱이라는 추측이 나오고 있다.",
+      "두 사람은 현재까지 열애를 공식적으로 인정한 바 없다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c21",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "방송발언": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "subjects": [
+    "이민정"
+   ],
+   "people": [
+    "이민정"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": 3,
+   "channels": [
+    "most_viewed",
+    "five_minutes"
+   ],
+   "max_importance": 2,
+   "item_ids": [
+    "news_477_0000645779"
+   ],
+   "sources": [
+    "스포티비뉴스"
+   ],
+   "time_range": [
+    "2026-12-29T18:51:00+09:00",
+    "2026-12-29T18:51:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_477_0000645779",
+     "source_type": "news",
+     "title": "'이병헌♥' 이민정, 딸 서이 울어 도쿄행 기내 승객들에 사과 \"피해 드려 죄송\"",
+     "url": "https://n.news.naver.com/article/477/0000645779",
+     "source": "스포티비뉴스",
+     "published_at": "2026-12-29T18:51:00+09:00",
+     "rank": 3,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "event_type": "방송발언",
+     "status": "공식입장",
+     "importance": 2,
+     "summary": "이민정이 유튜브 영상에서 딸 서이가 기내에서 울어 승객들에게 피해를 줘 사과했다고 밝혔다.",
+     "key_facts": [
+      "이민정은 도쿄행 비행기 안에서 딸 서이가 울어 힘들었다고 영상에서 말했다.",
+      "이민정은 서이에게 비행기 승객들에게 죄송하다고 말하라고 했다.",
+      "영상은 가족 넷이 떠난 첫 해외여행 도쿄 디즈니랜드 방문을 담았다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c22",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "방송발언": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "subjects": [
+    "고소영"
+   ],
+   "people": [
+    "고소영"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": 4,
+   "channels": [
+    "most_viewed",
+    "five_minutes"
+   ],
+   "max_importance": 2,
+   "item_ids": [
+    "news_076_0004479437"
+   ],
+   "sources": [
+    "스포츠조선"
+   ],
+   "time_range": [
+    "2026-12-30T06:25:00+09:00",
+    "2026-12-30T06:25:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_076_0004479437",
+     "source_type": "news",
+     "title": "고소영, 지드래곤과 새벽 5시까지 놀고 시댁 직행…\"♥장동건은 못 견디고 귀가\"",
+     "url": "https://n.news.naver.com/article/076/0004479437",
+     "source": "스포츠조선",
+     "published_at": "2026-12-30T06:25:00+09:00",
+     "rank": 4,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "event_type": "방송발언",
+     "status": "공식입장",
+     "importance": 2,
+     "summary": "고소영이 유튜브 채널에서 연말 지인들과 새벽까지 이어진 송년회 일화를 전했다.",
+     "key_facts": [
+      "매년 12월 31일 배우 친구들과 가수 친구들이 모여 송년회를 한다고 밝혔다.",
+      "카운트다운 후 새벽 5시까지 놀다가 시댁에 아침 8시 반쯤 도착했다고 말했다.",
+      "맥주는 술이 아니라고 생각한다며 주량에 대한 생각을 밝혔다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c23",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "수상": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "subjects": [
+    "임영웅"
+   ],
+   "people": [
+    "임영웅"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": 7,
+   "channels": [
+    "sympathy"
+   ],
+   "max_importance": 3,
+   "item_ids": [
+    "news_144_0001157170"
+   ],
+   "sources": [
+    "스포츠경향"
+   ],
+   "time_range": [
+    "2026-12-29T07:27:00+09:00",
+    "2026-12-29T07:27:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_144_0001157170",
+     "source_type": "news",
+     "title": "임영웅 “영웅시대, 감사합니다”…장관표창 동반 축하",
+     "url": "https://n.news.naver.com/article/144/0001157170",
+     "source": "스포츠경향",
+     "published_at": "2026-12-29T07:27:00+09:00",
+     "rank": 7,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "수상",
+     "status": "공식입장",
+     "importance": 3,
+     "summary": "임영웅이 팬클럽 영웅시대의 보건복지부 장관 표창 소식을 인스타그램으로 축하했다.",
+     "key_facts": [
+      "임영웅은 공식 인스타그램에 표창장을 든 사진과 \"영웅시대 축하합니다\"라는 글을 올렸다.",
+      "표창장은 이웃을 위한 나눔과 나눔문화 확산에 기여한 공로를 인정한 것이다.",
+      "영웅시대는 2020년부터 사회공헌 활동을 이어왔다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c24",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "행사": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "subjects": [
+    "이상민",
+    "이혜영"
+   ],
+   "people": [
+    "이상민",
+    "이혜영"
+   ],
+   "groups": [],
+   "works": [
+    "2026 SBS 연예대상"
+   ],
+   "best_rank": 8,
+   "channels": [
+    "most_viewed",
+    "five_minutes"
+   ],
+   "max_importance": 4,
+   "item_ids": [
+    "news_108_0003498824"
+   ],
+   "sources": [
+    "스타뉴스"
+   ],
+   "time_range": [
+    "2026-12-30T00:00:00+09:00",
+    "2026-12-30T00:00:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_108_0003498824",
+     "source_type": "news",
+     "title": "이상민, 오늘(30일) 이혜영과 '40억 공방' 후 첫 공식석상..'SBS 연예대상' 참석 [스타이슈]",
+     "url": "https://n.news.naver.com/article/108/0003498824",
+     "source": "스타뉴스",
+     "published_at": "2026-12-30T00:00:00+09:00",
+     "rank": 8,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "event_type": "행사",
+     "status": "보도",
+     "importance": 4,
+     "summary": "이상민이 이혜영과의 40억 원대 채무 대위 변제 공방 이후 SBS 연예대상에 참석할 예정이다.",
+     "key_facts": [
+      "이상민은 30일 오후 생방송되는 '2026 SBS 연예대상'에 참석할 예정이다.",
+      "이상민과 이혜영은 40억 원대 채무 대위 변제를 두고 공방을 벌였다.",
+      "이번 참석은 공방 이후 첫 공식석상이다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c25",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "수상": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "subjects": [
+    "기안84",
+    "전현무"
+   ],
+   "people": [
+    "기안84",
+    "전현무"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": 10,
+   "channels": [
+    "most_viewed",
+    "five_minutes"
+   ],
+   "max_importance": 3,
+   "item_ids": [
+    "news_076_0004479384"
+   ],
+   "sources": [
+    "스포츠조선"
+   ],
+   "time_range": [
+    "2026-12-30T00:00:00+09:00",
+    "2026-12-30T00:00:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_076_0004479384",
+     "source_type": "news",
+     "title": "기안84, '태도 논란' 전현무에 일침 \"올해 대상 못 받을 듯\" [MBC연예대상]",
+     "url": "https://n.news.naver.com/article/076/0004479384",
+     "source": "스포츠조선",
+     "published_at": "2026-12-30T00:00:00+09:00",
+     "rank": 10,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "event_type": "수상",
+     "status": "보도",
+     "importance": 3,
+     "summary": "기안84가 MBC 방송연예대상에서 전현무의 태도 논란을 언급하며 김연경의 대상 수상을 바란다고 말했다는 보도다.",
+     "key_facts": [
+      "2026 MBC 방송연예대상은 29일 상암동 MBC 미디어센터에서 열렸다.",
+      "기안84는 올해의 예능인상 수상자로 소개됐다.",
+      "기안84는 전현무에게 올해 대상을 받지 못할 것 같다는 취지로 일침을 했다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c26",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "예능": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "subjects": [
+    "이찬원"
+   ],
+   "people": [
+    "이찬원"
+   ],
+   "groups": [],
+   "works": [
+    "전국노래자랑"
+   ],
+   "best_rank": 11,
+   "channels": [
+    "sympathy"
+   ],
+   "max_importance": 2,
+   "item_ids": [
+    "news_410_0001151652"
+   ],
+   "sources": [
+    "MK스포츠"
+   ],
+   "time_range": [
+    "2026-12-29T05:06:00+09:00",
+    "2026-12-29T05:06:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_410_0001151652",
+     "source_type": "news",
+     "title": "18년 전 오늘 ‘전국노래자랑’ 인기상 탄 초등학생 이찬원…이젠 장윤정이 섰던 자리에",
+     "url": "https://n.news.naver.com/article/410/0001151652",
+     "source": "MK스포츠",
+     "published_at": "2026-12-29T05:06:00+09:00",
+     "rank": 11,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "예능",
+     "status": "보도",
+     "importance": 2,
+     "summary": "이찬원이 전국노래자랑 연말결선 초대가수로 나와 18년 전 인기상 수상 당시를 떠올리게 했다.",
+     "key_facts": [
+      "27일 방송된 KBS1 전국노래자랑 2026 연말결선에 이찬원이 초대가수로 출연해 세 곡을 불렀다.",
+      "2008년 연말결선에서 이찬원은 '정말 진짜로'로 인기상을 받았다.",
+      "2023년 연말결선에는 장윤정이 섰던 초대가수 자리에 이찬원이 섰다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c27",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "SNS": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "subjects": [
+    "최시훈",
+    "에일리"
+   ],
+   "people": [
+    "최시훈",
+    "에일리"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": 12,
+   "channels": [
+    "most_viewed",
+    "five_minutes"
+   ],
+   "max_importance": 3,
+   "item_ids": [
+    "news_076_0004479391"
+   ],
+   "sources": [
+    "스포츠조선"
+   ],
+   "time_range": [
+    "2026-12-30T00:00:00+09:00",
+    "2026-12-30T00:00:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_076_0004479391",
+     "source_type": "news",
+     "title": "'에일리 이혼' 최시훈, 파격 변신 근황..\"빡빡이\" 확 짧아진 머리",
+     "url": "https://n.news.naver.com/article/076/0004479391",
+     "source": "스포츠조선",
+     "published_at": "2026-12-30T00:00:00+09:00",
+     "rank": 12,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "event_type": "SNS",
+     "status": "공식입장",
+     "importance": 3,
+     "summary": "에일리와 합의 이혼을 발표했던 최시훈이 SNS에 짧은 머리 사진을 올리며 이혼 후 첫 근황을 공개했다.",
+     "key_facts": [
+      "최시훈은 29일 자신의 SNS에 \"빡빡이\"라는 글과 사진 한 장을 게재했다.",
+      "사진 속 최시훈은 머리를 짧게 자른 모습이다.",
+      "최시훈은 가수 에일리와 합의 이혼을 발표한 배우 출신 사업가다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c28",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "작품출연": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "subjects": [
+    "송두학"
+   ],
+   "people": [
+    "송두학"
+   ],
+   "groups": [],
+   "works": [
+    "고딩엄빠",
+    "서장훈의 이웃집 백만장자"
+   ],
+   "best_rank": 13,
+   "channels": [
+    "five_minutes"
+   ],
+   "max_importance": 2,
+   "item_ids": [
+    "news_415_0000055373"
+   ],
+   "sources": [
+    "앳스타일"
+   ],
+   "time_range": [
+    "2026-12-30T08:29:00+09:00",
+    "2026-12-30T08:29:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_415_0000055373",
+     "source_type": "news",
+     "title": "\"고딩엄빠 중 가장 성공\"…PC방 알바에서 24채 건물주됐다",
+     "url": "https://n.news.naver.com/article/415/0000055373",
+     "source": "앳스타일",
+     "published_at": "2026-12-30T08:29:00+09:00",
+     "rank": 13,
+     "channels": [
+      "five_minutes"
+     ],
+     "event_type": "작품출연",
+     "status": "공식입장",
+     "importance": 2,
+     "summary": "'고딩엄빠' 출연자 송두학이 건물 24채를 보유하게 된 인생사로 EBS 예능에 출연한다.",
+     "key_facts": [
+      "EBS '서장훈의 이웃집 백만장자' 측에 따르면 송두학이 출연한다.",
+      "송두학은 건물 24채를 보유하고 있다.",
+      "송두학은 17세 때 여자친구가 임신했던 일을 언급했다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c29",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "SNS": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "subjects": [
+    "안재현"
+   ],
+   "people": [
+    "안재현"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": 14,
+   "channels": [
+    "most_viewed",
+    "five_minutes"
+   ],
+   "max_importance": 2,
+   "item_ids": [
+    "news_415_0000055368"
+   ],
+   "sources": [
+    "앳스타일"
+   ],
+   "time_range": [
+    "2026-12-30T00:00:00+09:00",
+    "2026-12-30T00:00:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_415_0000055368",
+     "source_type": "news",
+     "title": "안재현 화면발이었나…실물 코앞 목격담 \"얼굴 안 작아, 키도 안 커\"",
+     "url": "https://n.news.naver.com/article/415/0000055368",
+     "source": "앳스타일",
+     "published_at": "2026-12-30T00:00:00+09:00",
+     "rank": 14,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "event_type": "SNS",
+     "status": "공식입장",
+     "importance": 2,
+     "summary": "안재현이 본인 채널에 찜질방 방문 영상을 올리자 실물 목격담이 공개됐다.",
+     "key_facts": [
+      "안재현은 지난 28일 본인 채널에 찜질방을 찾아간 영상을 업로드했다.",
+      "찜질방에서 만난 중년 여성은 안재현에게 아이돌이 온 줄 알았다고 반색했다.",
+      "목격담에서 '얼굴 안 작아, 키도 안 커'라는 반응이 나왔다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c30",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "수상": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "subjects": [
+    "장한별"
+   ],
+   "people": [
+    "장한별"
+   ],
+   "groups": [],
+   "works": [
+    "미야",
+    "드라우닝"
+   ],
+   "best_rank": 15,
+   "channels": [
+    "sympathy"
+   ],
+   "max_importance": 3,
+   "item_ids": [
+    "news_382_0001313049"
+   ],
+   "sources": [
+    "스포츠동아"
+   ],
+   "time_range": [
+    "2026-12-29T14:17:00+09:00",
+    "2026-12-29T14:17:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_382_0001313049",
+     "source_type": "news",
+     "title": "장한별, 무명 벗고 일냈다…첫 콘서트 매진에 2관왕",
+     "url": "https://n.news.naver.com/article/382/0001313049",
+     "source": "스포츠동아",
+     "published_at": "2026-12-29T14:17:00+09:00",
+     "rank": 15,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "수상",
+     "status": "보도",
+     "importance": 3,
+     "summary": "가수 장한별이 신곡 흥행, 단독 콘서트 매진, 트롯뮤직어워즈 2관왕으로 활동 성과를 거뒀다.",
+     "key_facts": [
+      "신곡 미야는 멜론 HOT100 3위에 올랐고 뮤직비디오는 180만 뷰를 기록했다.",
+      "국내 첫 단독 콘서트 더 스타 이즈 본은 전석 매진됐다.",
+      "16일 트롯뮤직어워즈 2026에서 TOP10 가수상과 SBS Life상을 수상해 2관왕에 올랐다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c31",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "방송발언": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "subjects": [
+    "윤다훈"
+   ],
+   "people": [
+    "윤다훈"
+   ],
+   "groups": [],
+   "works": [
+    "아침마당"
+   ],
+   "best_rank": 17,
+   "channels": [
+    "five_minutes"
+   ],
+   "max_importance": 2,
+   "item_ids": [
+    "news_468_0001290777"
+   ],
+   "sources": [
+    "스포츠서울"
+   ],
+   "time_range": [
+    "2026-12-30T07:01:00+09:00",
+    "2026-12-30T07:01:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_468_0001290777",
+     "source_type": "news",
+     "title": "“리프팅만으로 이 정도라고?”…‘61세’ 윤다훈, 안면거상술 부정에 질문공세",
+     "url": "https://n.news.naver.com/article/468/0001290777",
+     "source": "스포츠서울",
+     "published_at": "2026-12-30T07:01:00+09:00",
+     "rank": 17,
+     "channels": [
+      "five_minutes"
+     ],
+     "event_type": "방송발언",
+     "status": "공식입장",
+     "importance": 2,
+     "summary": "배우 윤다훈이 아침마당에 출연해 리프팅 시술로 달라진 외모를 공개하며 관리 비법을 밝혔다.",
+     "key_facts": [
+      "윤다훈은 61세의 나이에도 탄력 있는 피부와 젊어진 인상을 보였다.",
+      "윤다훈은 방송에서 안면거상술을 부정했다.",
+      "29일 방송된 KBS1 아침마당에 출연해 리프팅 시술 효과를 설명했다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c32",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "논란": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "subjects": [
+    "옥순",
+    "영호"
+   ],
+   "people": [
+    "옥순",
+    "영호"
+   ],
+   "groups": [],
+   "works": [
+    "나는 솔로"
+   ],
+   "best_rank": 18,
+   "channels": [
+    "most_viewed",
+    "five_minutes"
+   ],
+   "max_importance": 3,
+   "item_ids": [
+    "news_108_0003498806"
+   ],
+   "sources": [
+    "스타뉴스"
+   ],
+   "time_range": [
+    "2026-12-30T00:00:00+09:00",
+    "2026-12-30T00:00:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_108_0003498806",
+     "source_type": "news",
+     "title": "영호 위장결별 인정해놓고..31기 옥순 \"오로지 사실, 속시원\" 마이웨이[스타이슈]",
+     "url": "https://n.news.naver.com/article/108/0003498806",
+     "source": "스타뉴스",
+     "published_at": "2026-12-30T00:00:00+09:00",
+     "rank": 18,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "event_type": "논란",
+     "status": "공식입장",
+     "importance": 3,
+     "summary": "나는 솔로 31기 옥순이 영호의 새 여자친구와 주고받은 메시지를 공개한 뒤 심경을 전했다.",
+     "key_facts": [
+      "옥순은 29일 자신의 악플 관련 언급과 함께 심경을 밝혔다.",
+      "기사 제목에 따르면 영호는 위장결별을 인정한 것으로 전해졌다.",
+      "옥순은 공개한 내용이 오로지 사실이라며 속시원하다는 취지로 말했다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c33",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "방송발언": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "subjects": [
+    "서경석"
+   ],
+   "people": [
+    "서경석"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": 19,
+   "channels": [
+    "most_viewed"
+   ],
+   "max_importance": 2,
+   "item_ids": [
+    "news_311_0002094403"
+   ],
+   "sources": [
+    "엑스포츠뉴스"
+   ],
+   "time_range": [
+    "2026-12-30T00:00:00+09:00",
+    "2026-12-30T00:00:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_311_0002094403",
+     "source_type": "news",
+     "title": "서경석, 서울대 출신인데…중2 딸에 공부 강요 안해 \"절실해야\" (신여성)",
+     "url": "https://n.news.naver.com/article/311/0002094403",
+     "source": "엑스포츠뉴스",
+     "published_at": "2026-12-30T00:00:00+09:00",
+     "rank": 19,
+     "channels": [
+      "most_viewed"
+     ],
+     "event_type": "방송발언",
+     "status": "공식입장",
+     "importance": 2,
+     "summary": "서경석이 유튜브 '신여성'에서 중2 딸에게 공부를 강요하지 않는 자녀 교육관을 밝혔다.",
+     "key_facts": [
+      "2012년생 딸을 둔 서경석이 자신만의 자녀 교육관을 밝혔다.",
+      "영상 제목은 '서울대 나온 서경석도 바보로 만드는 고모들'이다.",
+      "공부는 절실해야 한다는 취지의 생각을 전했다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c34",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "SNS": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "subjects": [
+    "정태우"
+   ],
+   "people": [
+    "정태우"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": 20,
+   "channels": [
+    "most_viewed",
+    "five_minutes"
+   ],
+   "max_importance": 2,
+   "item_ids": [
+    "news_109_0005659378"
+   ],
+   "sources": [
+    "OSEN"
+   ],
+   "time_range": [
+    "2026-12-30T00:00:00+09:00",
+    "2026-12-30T00:00:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_109_0005659378",
+     "source_type": "news",
+     "title": "정태우 큰아들, 'BTS 진 닮은꼴' 난리더니..둘째子 \"타고난 미모\" 상 받았다",
+     "url": "https://n.news.naver.com/article/109/0005659378",
+     "source": "OSEN",
+     "published_at": "2026-12-30T00:00:00+09:00",
+     "rank": 20,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "event_type": "SNS",
+     "status": "공식입장",
+     "importance": 2,
+     "summary": "정태우의 아내 장인희가 SNS에 둘째 아들의 졸업식 인증샷을 올렸다.",
+     "key_facts": [
+      "29일 장인희가 자신의 소셜 계정에 둘째 아들의 학교 졸업식 참석 인증샷을 업로드했다.",
+      "둘째 아들의 폭풍 성장 근황이 화제가 되고 있다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c35",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "수상": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "subjects": [],
+   "people": [],
+   "groups": [],
+   "works": [
+    "라디오스타",
+    "무한도전"
+   ],
+   "best_rank": 20,
+   "channels": [
+    "five_minutes"
+   ],
+   "max_importance": 3,
+   "item_ids": [
+    "news_477_0000645906"
+   ],
+   "sources": [
+    "스포티비뉴스"
+   ],
+   "time_range": [
+    "2026-12-30T07:36:00+09:00",
+    "2026-12-30T07:36:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_477_0000645906",
+     "source_type": "news",
+     "title": "'무한도전' 이후 11년 만에…'라디오스타'가 해냈다 \"철제의자의 힘\"[이슈S]",
+     "url": "https://n.news.naver.com/article/477/0000645906",
+     "source": "스포티비뉴스",
+     "published_at": "2026-12-30T07:36:00+09:00",
+     "rank": 20,
+     "channels": [
+      "five_minutes"
+     ],
+     "event_type": "수상",
+     "status": "보도",
+     "importance": 3,
+     "summary": "MBC 예능 '라디오스타'가 2026 MBC 방송연예대상에서 프로그램으로는 이례적인 공로상을 받았다.",
+     "key_facts": [
+      "무한도전' 이후 11년 만에 나온 프로그램 공로상 기록이다.",
+      "시상식은 29일 오후 서울 상암 MBC 미디어센터 공개홀에서 열렸다.",
+      "라디오스타는 MBC 간판 토크쇼로 소개됐다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c36",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "SNS": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "subjects": [
+    "김재욱"
+   ],
+   "people": [
+    "김재욱"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": 21,
+   "channels": [
+    "most_viewed"
+   ],
+   "max_importance": 3,
+   "item_ids": [
+    "news_312_0000790908"
+   ],
+   "sources": [
+    "텐아시아"
+   ],
+   "time_range": [
+    "2026-12-30T00:00:00+09:00",
+    "2026-12-30T00:00:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_312_0000790908",
+     "source_type": "news",
+     "title": "가슴 아픈 비보 전해졌다…김재욱, 암 수술까지 함께 견뎌냈는데 \"사랑한다 내 강아지\" [전문]",
+     "url": "https://n.news.naver.com/article/312/0000790908",
+     "source": "텐아시아",
+     "published_at": "2026-12-30T00:00:00+09:00",
+     "rank": 21,
+     "channels": [
+      "most_viewed"
+     ],
+     "event_type": "SNS",
+     "status": "공식입장",
+     "importance": 3,
+     "summary": "배우 김재욱이 반려견 다음이를 떠나보냈다는 심경을 자신의 계정에 장문으로 밝혔다.",
+     "key_facts": [
+      "지난 28일 자신의 계정에 '다음이가 떠났습니다'라는 문장으로 시작하는 장문의 글을 게재했다.",
+      "어린 시절부터 반려동물과 함께 사는 것이 꿈이었다고 전했다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c37",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "SNS": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "subjects": [
+    "김민경"
+   ],
+   "people": [
+    "김민경"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": 23,
+   "channels": [
+    "most_viewed"
+   ],
+   "max_importance": 2,
+   "item_ids": [
+    "news_311_0002094054"
+   ],
+   "sources": [
+    "엑스포츠뉴스"
+   ],
+   "time_range": [
+    "2026-12-30T00:00:00+09:00",
+    "2026-12-30T00:00:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_311_0002094054",
+     "source_type": "news",
+     "title": "김민경, 얼굴 변했다는 게 이런 거구나…몰라보게 살 빠진 근황, 신기루까지 '깜짝' [★해시태그]",
+     "url": "https://n.news.naver.com/article/311/0002094054",
+     "source": "엑스포츠뉴스",
+     "published_at": "2026-12-30T00:00:00+09:00",
+     "rank": 23,
+     "channels": [
+      "most_viewed"
+     ],
+     "event_type": "SNS",
+     "status": "공식입장",
+     "importance": 2,
+     "summary": "코미디언 김민경이 몰라보게 날씬해진 근황 사진을 개인 계정에 공개했다.",
+     "key_facts": [
+      "29일 김민경은 개인 계정에 여러 장의 사진을 게재했다.",
+      "게시글에는 오랜만에 피드를 올려 방법을 헤맸다는 내용이 담겼다.",
+      "공개된 사진 속 김민경은 살이 빠진 모습이었다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c38",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "SNS": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "subjects": [
+    "조보아",
+    "조유경"
+   ],
+   "people": [
+    "조보아",
+    "조유경"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": 24,
+   "channels": [
+    "most_viewed",
+    "five_minutes"
+   ],
+   "max_importance": 2,
+   "item_ids": [
+    "news_112_0003816578"
+   ],
+   "sources": [
+    "헤럴드뮤즈"
+   ],
+   "time_range": [
+    "2026-12-30T00:00:00+09:00",
+    "2026-12-30T00:00:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_112_0003816578",
+     "source_type": "news",
+     "title": "“엄마 닮아 사랑스럽네” 조보아 아들, 벌써 이렇게 컸구나…첫 가족여행 포착",
+     "url": "https://n.news.naver.com/article/112/0003816578",
+     "source": "헤럴드뮤즈",
+     "published_at": "2026-12-30T00:00:00+09:00",
+     "rank": 24,
+     "channels": [
+      "most_viewed",
+      "five_minutes"
+     ],
+     "event_type": "SNS",
+     "status": "공식입장",
+     "importance": 2,
+     "summary": "배우 조보아의 동생 조유경이 SNS에 조보아 아들과의 첫 가족여행 사진을 공개했다.",
+     "key_facts": [
+      "조유경은 '울 아가야랑 함께한 첫 가족여행'이라는 글과 사진 여러 장을 게재했다.",
+      "사진에는 가족과 여행지에서 여유롭게 시간을 보내는 모습이 담겼다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c39",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "SNS": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "subjects": [
+    "오윤아",
+    "송민"
+   ],
+   "people": [
+    "오윤아",
+    "송민"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": 24,
+   "channels": [
+    "five_minutes"
+   ],
+   "max_importance": 2,
+   "item_ids": [
+    "news_410_0001151778"
+   ],
+   "sources": [
+    "MK스포츠"
+   ],
+   "time_range": [
+    "2026-12-30T07:03:00+09:00",
+    "2026-12-30T07:03:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_410_0001151778",
+     "source_type": "news",
+     "title": "“내가 너무 잘못 키웠구나” 울던 오윤아…민이 취업 소식에 붐 “아들 다 키웠네요”",
+     "url": "https://n.news.naver.com/article/410/0001151778",
+     "source": "MK스포츠",
+     "published_at": "2026-12-30T07:03:00+09:00",
+     "rank": 24,
+     "channels": [
+      "five_minutes"
+     ],
+     "event_type": "SNS",
+     "status": "공식입장",
+     "importance": 2,
+     "summary": "오윤아가 유튜브에서 아들 송민의 취업 소식을 전하며 감정을 밝혔다.",
+     "key_facts": [
+      "지난해 크리스마스 이튿날 오윤아의 유튜브 영상 제목에 송민의 목표로 수영선수가 적혔다.",
+      "석 달 만에 송민의 직업이 취업으로 바뀌었다.",
+      "오윤아는 아들을 잘 키웠다는 붐의 반응을 받았다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c40",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "행사": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "subjects": [
+    "이서진"
+   ],
+   "people": [
+    "이서진"
+   ],
+   "groups": [],
+   "works": [
+    "비서진"
+   ],
+   "best_rank": 25,
+   "channels": [
+    "most_viewed"
+   ],
+   "max_importance": 3,
+   "item_ids": [
+    "news_109_0005659618"
+   ],
+   "sources": [
+    "OSEN"
+   ],
+   "time_range": [
+    "2026-12-30T00:00:00+09:00",
+    "2026-12-30T00:00:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_109_0005659618",
+     "source_type": "news",
+     "title": "[단독] 이서진, 오늘(30일) 'SBS 연예대상' 생방송 출격..\"불참, 농담이었다\" [종합]",
+     "url": "https://n.news.naver.com/article/109/0005659618",
+     "source": "OSEN",
+     "published_at": "2026-12-30T00:00:00+09:00",
+     "rank": 25,
+     "channels": [
+      "most_viewed"
+     ],
+     "event_type": "행사",
+     "status": "보도",
+     "importance": 3,
+     "summary": "이서진이 '비서진' 대표 후보로 SBS 연예대상 생방송에 참석한다는 OSEN 취재 보도다.",
+     "key_facts": [
+      "이서진은 30일 열리는 '2026 SBS 연예대상'에 '비서진'을 대표한 대상 후보 자격으로 참석한다.",
+      "OSEN 취재에 따르면 이서진은 전현무, 차태현, 주우재의 진행으로 열리는 시상식에 나선다.",
+      "기사 제목에는 이서진의 불참 언급이 농담이었다는 내용이 담겼다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c41",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "방송발언": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "subjects": [
+    "박민혁",
+    "국혜민"
+   ],
+   "people": [
+    "박민혁",
+    "국혜민"
+   ],
+   "groups": [],
+   "works": [
+    "아침마당",
+    "인간극장"
+   ],
+   "best_rank": 26,
+   "channels": [
+    "most_viewed"
+   ],
+   "max_importance": 2,
+   "item_ids": [
+    "news_213_0001413245"
+   ],
+   "sources": [
+    "TV리포트"
+   ],
+   "time_range": [
+    "2026-12-30T00:00:00+09:00",
+    "2026-12-30T00:00:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_213_0001413245",
+     "source_type": "news",
+     "title": "고3 담임과 결혼한 전교 1등…\"교무실 앞 재회에 눈물\"→1년 만 약속 지켰다 ('아침마당')",
+     "url": "https://n.news.naver.com/article/213/0001413245",
+     "source": "TV리포트",
+     "published_at": "2026-12-30T00:00:00+09:00",
+     "rank": 26,
+     "channels": [
+      "most_viewed"
+     ],
+     "event_type": "방송발언",
+     "status": "보도",
+     "importance": 2,
+     "summary": "고3 담임교사와 제자로 만나 결혼한 박민혁·국혜민 부부가 아침마당에 출연해 연애 이야기를 전했다.",
+     "key_facts": [
+      "박민혁·국혜민 부부는 KBS 1TV '아침마당' 코너 '별부부전'에 출연했다.",
+      "방송은 28일 KBS 1TV에서 이뤄졌다.",
+      "두 사람은 고등학교 3학년 담임교사와 제자로 만나 부부가 되었다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c42",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "기타": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "subjects": [
+    "뷔"
+   ],
+   "people": [
+    "뷔"
+   ],
+   "groups": [
+    "방탄소년단"
+   ],
+   "works": [],
+   "best_rank": 26,
+   "channels": [
+    "sympathy"
+   ],
+   "max_importance": 2,
+   "item_ids": [
+    "news_382_0001313140"
+   ],
+   "sources": [
+    "스포츠동아"
+   ],
+   "time_range": [
+    "2026-12-30T00:01:00+09:00",
+    "2026-12-30T00:01:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_382_0001313140",
+     "source_type": "news",
+     "title": "방탄소년단 뷔, 오늘(30일) 생일…아이돌픽 이벤트 주인공",
+     "url": "https://n.news.naver.com/article/382/0001313140",
+     "source": "스포츠동아",
+     "published_at": "2026-12-30T00:01:00+09:00",
+     "rank": 26,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "기타",
+     "status": "보도",
+     "importance": 2,
+     "summary": "뷔가 생일을 맞아 아이돌픽 기념일 투표 이벤트의 주인공이 되어 축하 팝업과 영상이 송출된다.",
+     "key_facts": [
+      "뷔는 12월 기념일 투표에서 총 4만9491픽을 얻어 4만픽 달성 리워드의 주인공이 됐다.",
+      "생일 당일 아이돌픽 앱과 웹사이트에 축하 팝업이 게재된다.",
+      "서울 서대문역 인근 대형 전광판에 생일 축하 영상이 송출된다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c43",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "논란": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "subjects": [
+    "플라이투더스카이"
+   ],
+   "people": [
+    "플라이투더스카이"
+   ],
+   "groups": [
+    "플라이투더스카이"
+   ],
+   "works": [],
+   "best_rank": 27,
+   "channels": [
+    "five_minutes"
+   ],
+   "max_importance": 3,
+   "item_ids": [
+    "news_117_0004136998"
+   ],
+   "sources": [
+    "마이데일리"
+   ],
+   "time_range": [
+    "2026-12-30T06:01:00+09:00",
+    "2026-12-30T06:01:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_117_0004136998",
+     "source_type": "news",
+     "title": "\"돈 쉽게 버네\" 플라이투더스카이 '날먹' 논란, 14만 원 콘서트에서 CD 틀어",
+     "url": "https://n.news.naver.com/article/117/0004136998",
+     "source": "마이데일리",
+     "published_at": "2026-12-30T06:01:00+09:00",
+     "rank": 27,
+     "channels": [
+      "five_minutes"
+     ],
+     "event_type": "논란",
+     "status": "보도",
+     "importance": 3,
+     "summary": "플라이투더스카이의 창원 크리스마스 콘서트가 고가 티켓과 공연 방식을 두고 커뮤니티에서 비난을 받았다.",
+     "key_facts": [
+      "플라이투더스카이는 지난 24일과 25일 KBS 창원홀에서 크리스마스 콘서트를 열었다.",
+      "25일 콘서트에 대한 비난이 여러 커뮤니티에 쏟아졌다.",
+      "콘서트 티켓 가격은 14만 원으로 보도됐다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c44",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "차트기록": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "subjects": [
+    "정국"
+   ],
+   "people": [
+    "정국"
+   ],
+   "groups": [
+    "방탄소년단"
+   ],
+   "works": [
+    "세븐",
+    "스탠딩 넥스"
+   ],
+   "best_rank": 28,
+   "channels": [
+    "sympathy"
+   ],
+   "max_importance": 4,
+   "item_ids": [
+    "news_382_0001313157"
+   ],
+   "sources": [
+    "스포츠동아"
+   ],
+   "time_range": [
+    "2026-12-30T07:31:00+09:00",
+    "2026-12-30T07:31:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_382_0001313157",
+     "source_type": "news",
+     "title": "정국, 단 19곡으로 120억 스트리밍…BTS·블랙핑크보다 빨랐다",
+     "url": "https://n.news.naver.com/article/382/0001313157",
+     "source": "스포츠동아",
+     "published_at": "2026-12-30T07:31:00+09:00",
+     "rank": 28,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "차트기록",
+     "status": "보도",
+     "importance": 4,
+     "summary": "정국이 오리지널 19곡만으로 스포티파이 누적 스트리밍 120억 회를 돌파하는 기록을 세웠다.",
+     "key_facts": [
+      "정국은 1776일 만에 달성해 방탄소년단(2668일)과 블랙핑크(2680일)보다 빠르다.",
+      "월드뮤직어워드는 정국이 K팝 솔로 아티스트 최초이자 유일하게 120억 스트리밍을 달성했다고 전했다.",
+      "데뷔곡 '세븐'은 31억 8000만 회 이상의 스트리밍을 기록했다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c45",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "예능": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "subjects": [
+    "성리"
+   ],
+   "people": [
+    "성리"
+   ],
+   "groups": [],
+   "works": [
+    "전설의 사내"
+   ],
+   "best_rank": 30,
+   "channels": [
+    "sympathy"
+   ],
+   "max_importance": 2,
+   "item_ids": [
+    "news_009_0005784045"
+   ],
+   "sources": [
+    "매일경제"
+   ],
+   "time_range": [
+    "2026-12-29T12:12:00+09:00",
+    "2026-12-29T12:12:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_009_0005784045",
+     "source_type": "news",
+     "title": "성리부터 황윤성·소유미까지…‘전설의 사내’ 연말 대상 열린다",
+     "url": "https://n.news.naver.com/article/009/0005784045",
+     "source": "매일경제",
+     "published_at": "2026-12-29T12:12:00+09:00",
+     "rank": 30,
+     "channels": [
+      "sympathy"
+     ],
+     "event_type": "예능",
+     "status": "보도",
+     "importance": 2,
+     "summary": "MBN '전설의 사내' 22회에서 성리 등 무명전설 TOP7이 연말 사내 대상 무대를 꾸민다.",
+     "key_facts": [
+      "29일 방송되는 MBN 전설의 사내 22회에서 2026 연말 사내 대상이 펼쳐진다.",
+      "성리는 출연 무대 합산 조회 수 2000만 회로 골드 버튼을 안았고 조용필의 모나리자로 무대를 꾸민다.",
+      "성리의 무대에 왁킹 댄서 피넛과 쎄라가 깜짝 등장해 호흡을 맞춘다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c46",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "방송발언": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "subjects": [
+    "하리수"
+   ],
+   "people": [
+    "하리수"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": 30,
+   "channels": [
+    "most_viewed"
+   ],
+   "max_importance": 2,
+   "item_ids": [
+    "news_076_0004479434"
+   ],
+   "sources": [
+    "스포츠조선"
+   ],
+   "time_range": [
+    "2026-12-30T00:00:00+09:00",
+    "2026-12-30T00:00:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_076_0004479434",
+     "source_type": "news",
+     "title": "하리수, 수술 후 40kg대까지 빠졌다 \"인생 레전드 몸매, 리즈 시작\"",
+     "url": "https://n.news.naver.com/article/076/0004479434",
+     "source": "스포츠조선",
+     "published_at": "2026-12-30T00:00:00+09:00",
+     "rank": 30,
+     "channels": [
+      "most_viewed"
+     ],
+     "event_type": "방송발언",
+     "status": "공식입장",
+     "importance": 2,
+     "summary": "하리수가 유튜브 채널에서 성전환 수술 이후 체중 변화와 만족스러운 심경을 털어놨다.",
+     "key_facts": [
+      "하리수는 성전환 수술 이후 40kg대까지 체중이 빠졌다고 밝혔다.",
+      "하리수는 '인생 레전드 몸매, 리즈 시작'이라는 취지로 당시 심경을 전했다.",
+      "발언은 29일 유튜브 채널 '스튜디오830'에 공개된 영상에서 나왔다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c47",
+   "size": 1,
+   "news_count": 1,
+   "blog_count": 0,
+   "event_types": {
+    "SNS": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "subjects": [
+    "김경화"
+   ],
+   "people": [
+    "김경화"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": 30,
+   "channels": [
+    "five_minutes"
+   ],
+   "max_importance": 2,
+   "item_ids": [
+    "news_076_0004479432"
+   ],
+   "sources": [
+    "스포츠조선"
+   ],
+   "time_range": [
+    "2026-12-30T06:06:00+09:00",
+    "2026-12-30T06:06:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "news_076_0004479432",
+     "source_type": "news",
+     "title": "김경화, 자식 농사 초대박...고3 딸, 서울대·연대·고대 등 '수시 6관왕'",
+     "url": "https://n.news.naver.com/article/076/0004479432",
+     "source": "스포츠조선",
+     "published_at": "2026-12-30T06:06:00+09:00",
+     "rank": 30,
+     "channels": [
+      "five_minutes"
+     ],
+     "event_type": "SNS",
+     "status": "공식입장",
+     "importance": 2,
+     "summary": "김경화가 SNS에 둘째 딸의 서울대·연세대·고려대 등 수시 6관왕 합격 소식을 전했다.",
+     "key_facts": [
+      "김경화는 30일 자신의 SNS를 통해 딸의 합격 소식을 전했다.",
+      "둘째 딸은 서울대, 연세대, 고려대 등에 합격했다.",
+      "딸은 수시 6관왕을 달성했다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c48",
+   "size": 1,
+   "news_count": 0,
+   "blog_count": 1,
+   "event_types": {
+    "예능": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "subjects": [
+    "황아름",
+    "조성재"
+   ],
+   "people": [
+    "황아름",
+    "조성재"
+   ],
+   "groups": [],
+   "works": [
+    "계약결혼"
+   ],
+   "best_rank": null,
+   "channels": [],
+   "max_importance": 3,
+   "item_ids": [
+    "woaltaa_224535983441"
+   ],
+   "sources": [
+    "♡ 순이네 ♡"
+   ],
+   "time_range": [
+    "2026-12-30T00:07:44+09:00",
+    "2026-12-30T00:07:44+09:00"
+   ],
+   "items": [
+    {
+     "id": "woaltaa_224535983441",
+     "source_type": "blog",
+     "title": "황아름♥조성재, 계약결혼 중 스킨십 부담 첫날밤 다른 입장에 미묘한 갈등",
+     "url": "https://blog.naver.com/woaltaa/224535983441",
+     "source": "♡ 순이네 ♡",
+     "published_at": "2026-12-30T00:07:44+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "예능",
+     "status": "공식입장",
+     "importance": 3,
+     "summary": "계약결혼 출연 황아름과 조성재가 신혼 첫날밤과 스킨십에 대한 온도 차를 방송에서 드러냈다.",
+     "key_facts": [
+      "첫날밤 두 사람은 같은 방에서 각자 다른 침대를 사용했다.",
+      "조성재는 부부의 느낌이 나려면 한 침대에서 자야 한다고 말했다.",
+      "황아름은 조성재의 적극적인 스킨십이 조금 부담스럽다고 밝혔다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c49",
+   "size": 1,
+   "news_count": 0,
+   "blog_count": 1,
+   "event_types": {
+    "수상": 1
+   },
+   "statuses": {
+    "의견/분석": 1
+   },
+   "subjects": [
+    "남궁민"
+   ],
+   "people": [
+    "남궁민"
+   ],
+   "groups": [],
+   "works": [
+    "결혼의 완성"
+   ],
+   "best_rank": null,
+   "channels": [],
+   "max_importance": 3,
+   "item_ids": [
+    "zzamong_meow_224536016916"
+   ],
+   "sources": [
+    "자몽꾸의 연예소식zip"
+   ],
+   "time_range": [
+    "2026-12-30T00:48:05+09:00",
+    "2026-12-30T00:48:05+09:00"
+   ],
+   "items": [
+    {
+     "id": "zzamong_meow_224536016916",
+     "source_type": "blog",
+     "title": "남자 배우 최초 3사 대상 석권?...남궁민 'KBS 연기대상' 쟁점",
+     "url": "https://blog.naver.com/zzamong_meow/224536016916",
+     "source": "자몽꾸의 연예소식zip",
+     "published_at": "2026-12-30T00:48:05+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "수상",
+     "status": "의견/분석",
+     "importance": 3,
+     "summary": "남궁민이 2026 KBS 연기대상에서 대상을 받으면 지상파 3사 연기대상 석권 기록을 세울 수 있다는 전망을 다룬 글.",
+     "key_facts": [
+      "남궁민은 SBS 2020년 스토브리그, MBC 2021년 검은태양과 2023년 연인으로 연기대상을 받았다.",
+      "결혼의 완성'은 첫 회 4.4%에서 마지막 회 8.5%까지 시청률이 올랐다.",
+      "2026 KBS 연기대상은 12월 31일 오후 7시 15분 KBS 2TV에서 생방송된다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c50",
+   "size": 1,
+   "news_count": 0,
+   "blog_count": 1,
+   "event_types": {
+    "작품공개": 1
+   },
+   "statuses": {
+    "의견/분석": 1
+   },
+   "subjects": [
+    "이주휘",
+    "고민영"
+   ],
+   "people": [
+    "이주휘",
+    "고민영"
+   ],
+   "groups": [],
+   "works": [
+    "환승연애5",
+    "환승연애"
+   ],
+   "best_rank": null,
+   "channels": [],
+   "max_importance": 3,
+   "item_ids": [
+    "polianna825_224536024424"
+   ],
+   "sources": [
+    "폴리안나's drama"
+   ],
+   "time_range": [
+    "2026-12-30T01:00:00+09:00",
+    "2026-12-30T01:00:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "polianna825_224536024424",
+     "source_type": "blog",
+     "title": "환승연애5 1월 27일 공개 확정! 시즌1~4 역대 현커 근황 총정리, 결혼까지 골인한 두 커플은?",
+     "url": "https://blog.naver.com/polianna825/224536024424",
+     "source": "폴리안나's drama",
+     "published_at": "2026-12-30T01:00:00+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "작품공개",
+     "status": "의견/분석",
+     "importance": 3,
+     "summary": "환승연애5가 2027년 1월 27일 공개를 확정했고, 시즌1~4 출연 커플들의 근황을 정리했다.",
+     "key_facts": [
+      "환승연애5는 2027년 1월 27일 수요일 오후 6시 티빙에서 첫 공개된다.",
+      "이주휘와 고민영은 12월 5일 결혼식을 올렸다.",
+      "서민형과 공상정은 9월 20일 결혼식을 올렸다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c51",
+   "size": 1,
+   "news_count": 0,
+   "blog_count": 1,
+   "event_types": {
+    "수상": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "subjects": [
+    "김신영"
+   ],
+   "people": [
+    "김신영"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": null,
+   "channels": [],
+   "max_importance": 2,
+   "item_ids": [
+    "woaltaa_224536056478"
+   ],
+   "sources": [
+    "♡ 순이네 ♡"
+   ],
+   "time_range": [
+    "2026-12-30T01:55:23+09:00",
+    "2026-12-30T01:55:23+09:00"
+   ],
+   "items": [
+    {
+     "id": "woaltaa_224536056478",
+     "source_type": "blog",
+     "title": "김신영, 故 전유성 향한 뭉클한 추모 우수상 수상하며 전한 진심",
+     "url": "https://blog.naver.com/woaltaa/224536056478",
+     "source": "♡ 순이네 ♡",
+     "published_at": "2026-12-30T01:55:23+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "수상",
+     "status": "보도",
+     "importance": 2,
+     "summary": "김신영이 우수상을 받고 수상 소감에서 고(故) 전유성을 떠올리며 감사와 그리움을 전했다.",
+     "key_facts": [
+      "김신영이 시상식에서 우우수상을 받았다.",
+      "김신영은 수상 소감에서 고 전유성을 언급했다.",
+      "김신영은 방송과 여러 자리에서 고 전유성과의 인연을 언급해 왔다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c52",
+   "size": 1,
+   "news_count": 0,
+   "blog_count": 1,
+   "event_types": {
+    "논란": 1
+   },
+   "statuses": {
+    "의견/분석": 1
+   },
+   "subjects": [
+    "박지후",
+    "이승현"
+   ],
+   "people": [
+    "박지후",
+    "이승현"
+   ],
+   "groups": [],
+   "works": [
+    "미스터트롯4"
+   ],
+   "best_rank": null,
+   "channels": [],
+   "max_importance": 3,
+   "item_ids": [
+    "polianna825_224535276008"
+   ],
+   "sources": [
+    "폴리안나's drama"
+   ],
+   "time_range": [
+    "2026-12-30T05:30:00+09:00",
+    "2026-12-30T05:30:00+09:00"
+   ],
+   "items": [
+    {
+     "id": "polianna825_224535276008",
+     "source_type": "blog",
+     "title": "미스터트롯4 시작부터 불편한 5가지 논란, 박지후 재도전과 임영웅 소환",
+     "url": "https://blog.naver.com/polianna825/224535276008",
+     "source": "폴리안나's drama",
+     "published_at": "2026-12-30T05:30:00+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "논란",
+     "status": "의견/분석",
+     "importance": 3,
+     "summary": "미스터트롯4 초반 박지후 편집과 설운도 아들 이승현 심사를 두고 공정성 논란이 제기됐다.",
+     "key_facts": [
+      "미스터트롯4는 12월 17일 첫 방송했고 첫 방송 시청률은 10.6%였다.",
+      "박지후는 2회에서 가사 실수를 했지만 14하트로 예비 합격에 그쳤다.",
+      "일부에서 설운도의 아들 이승현이 올하트를 받은 것에 가족 관계가 영향을 미쳤다는 의문을 제기했다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c53",
+   "size": 1,
+   "news_count": 0,
+   "blog_count": 1,
+   "event_types": {
+    "결별": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "subjects": [
+    "루팡",
+    "뉴욕쥐",
+    "까망콩"
+   ],
+   "people": [
+    "루팡",
+    "뉴욕쥐",
+    "까망콩",
+    "선장"
+   ],
+   "groups": [],
+   "works": [
+    "돌싱N모솔2"
+   ],
+   "best_rank": null,
+   "channels": [],
+   "max_importance": 2,
+   "item_ids": [
+    "bang_talk_224536204358"
+   ],
+   "sources": [
+    "연예 INSIDE"
+   ],
+   "time_range": [
+    "2026-12-30T08:00:14+09:00",
+    "2026-12-30T08:00:14+09:00"
+   ],
+   "items": [
+    {
+     "id": "bang_talk_224536204358",
+     "source_type": "blog",
+     "title": "돌싱N모솔2, 최종 커플 현커 불발.. 출연자들의 실제 만남과 결별 이유는?",
+     "url": "https://blog.naver.com/bang_talk/224536204358",
+     "source": "연예 INSIDE",
+     "published_at": "2026-12-30T08:00:14+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "결별",
+     "status": "보도",
+     "importance": 2,
+     "summary": "돌싱N모솔2 최종 커플들이 방송 이후 현실의 벽에 부딪혀 모두 결별하고 친구로 남았다는 소식이다.",
+     "key_facts": [
+      "루팡과 뉴욕쥐는 현실적인 차이와 서운함 끝에 연인 관계를 정리하고 친구로 남기로 했다.",
+      "까망콩과 선장은 바쁜 일상으로 시간이 맞지 않아 친구 사이로 남았다.",
+      "투플러스와 럭키황소는 만남이 한 번에 그쳤고 이후 관계 진전이 없었다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c54",
+   "size": 1,
+   "news_count": 0,
+   "blog_count": 1,
+   "event_types": {
+    "수상": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "subjects": [
+    "효연"
+   ],
+   "people": [
+    "효연"
+   ],
+   "groups": [
+    "소녀시대"
+   ],
+   "works": [
+    "효연의 레벨업"
+   ],
+   "best_rank": null,
+   "channels": [],
+   "max_importance": 3,
+   "item_ids": [
+    "starsports_now_224536225684"
+   ],
+   "sources": [
+    "트렌드 리플레이"
+   ],
+   "time_range": [
+    "2026-12-30T08:26:09+09:00",
+    "2026-12-30T08:26:09+09:00"
+   ],
+   "items": [
+    {
+     "id": "starsports_now_224536225684",
+     "source_type": "blog",
+     "title": "춤에 인생 절반 썼는데, 효연이 웃음으로 받은 첫 개인상",
+     "url": "https://blog.naver.com/starsports_now/224536225684",
+     "source": "트렌드 리플레이",
+     "published_at": "2026-12-30T08:26:09+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "수상",
+     "status": "보도",
+     "importance": 3,
+     "summary": "효연이 MBC 방송연예대상에서 유튜브 활동으로 디지털 콘텐츠상을 받았다.",
+     "key_facts": [
+      "12월 29일 MBC 방송연예대상에서 효연이 디지털 콘텐츠상을 받았다.",
+      "효연은 수상 소감에서 개인 이름으로 받은 상이 처음이라고 밝혔다.",
+      "효연은 2007년 소녀시대 데뷔 후 올해로 데뷔 19주년을 맞았다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c55",
+   "size": 1,
+   "news_count": 0,
+   "blog_count": 1,
+   "event_types": {
+    "행사": 1
+   },
+   "statuses": {
+    "의견/분석": 1
+   },
+   "subjects": [
+    "장도연",
+    "채정안"
+   ],
+   "people": [
+    "장도연",
+    "채정안"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": null,
+   "channels": [],
+   "max_importance": 2,
+   "item_ids": [
+    "starsports_now_224536226962"
+   ],
+   "sources": [
+    "트렌드 리플레이"
+   ],
+   "time_range": [
+    "2026-12-30T08:27:39+09:00",
+    "2026-12-30T08:27:39+09:00"
+   ],
+   "items": [
+    {
+     "id": "starsports_now_224536226962",
+     "source_type": "blog",
+     "title": "장도연 채정안 레드카펫, 단색 드레스가 달라 보인 이유",
+     "url": "https://blog.naver.com/starsports_now/224536226962",
+     "source": "트렌드 리플레이",
+     "published_at": "2026-12-30T08:27:39+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "행사",
+     "status": "의견/분석",
+     "importance": 2,
+     "summary": "MBC 방송연예대상 레드카펫에서 장도연과 채정안이 흰색과 검은색 롱드레스로 대조적인 스타일을 보였다.",
+     "key_facts": [
+      "12월 29일 MBC 방송연예대상 레드카펫에서 두 사람의 드레스 스타일이 공개됐다.",
+      "장도연은 화이트 롱드레스를, 채정안은 검은색 롱드레스를 선택했다.",
+      "장도연은 올해 시상식 진행을 맡았다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c56",
+   "size": 1,
+   "news_count": 0,
+   "blog_count": 1,
+   "event_types": {
+    "작품공개": 1
+   },
+   "statuses": {
+    "의견/분석": 1
+   },
+   "subjects": [
+    "수지"
+   ],
+   "people": [
+    "수지"
+   ],
+   "groups": [],
+   "works": [
+    "실연당한 사람들을 위한 일곱 시 조찬모임"
+   ],
+   "best_rank": null,
+   "channels": [],
+   "max_importance": 2,
+   "item_ids": [
+    "starsports_now_224536230425"
+   ],
+   "sources": [
+    "트렌드 리플레이"
+   ],
+   "time_range": [
+    "2026-12-30T08:31:42+09:00",
+    "2026-12-30T08:31:42+09:00"
+   ],
+   "items": [
+    {
+     "id": "starsports_now_224536230425",
+     "source_type": "blog",
+     "title": "수지 영화 실연당한 사람들을 위한 일곱 시 조찬모임 원작",
+     "url": "https://blog.naver.com/starsports_now/224536230425",
+     "source": "트렌드 리플레이",
+     "published_at": "2026-12-30T08:31:42+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "작품공개",
+     "status": "의견/분석",
+     "importance": 2,
+     "summary": "연말 개봉 예정인 수지 주연 영화의 원작 소설과 2025년 개정판 정보를 정리한 글이다.",
+     "key_facts": [
+      "원작은 백영옥 작가가 2012년 출간한 동명 장편소설이다.",
+      "김영사는 2025년 6월 20일 340쪽 분량의 개정판을 발행했다.",
+      "소설에는 승무원 사강, 컨설팅 강사 지훈, 사내 연애가 끝난 미도가 등장한다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c57",
+   "size": 1,
+   "news_count": 0,
+   "blog_count": 1,
+   "event_types": {
+    "행사": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "subjects": [
+    "아이유",
+    "변우석"
+   ],
+   "people": [
+    "아이유",
+    "변우석"
+   ],
+   "groups": [],
+   "works": [
+    "21세기 대군부인"
+   ],
+   "best_rank": null,
+   "channels": [],
+   "max_importance": 3,
+   "item_ids": [
+    "bang_talk_224536230502"
+   ],
+   "sources": [
+    "연예 INSIDE"
+   ],
+   "time_range": [
+    "2026-12-30T08:31:48+09:00",
+    "2026-12-30T08:31:48+09:00"
+   ],
+   "items": [
+    {
+     "id": "bang_talk_224536230502",
+     "source_type": "blog",
+     "title": "아이유 변우석 13.8% vs 지성 13.6%.. 시상식 불참 선언한 주연 배우들의 행보는?",
+     "url": "https://blog.naver.com/bang_talk/224536230502",
+     "source": "연예 INSIDE",
+     "published_at": "2026-12-30T08:31:48+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "행사",
+     "status": "보도",
+     "importance": 3,
+     "summary": "시청률 1위 드라마 주연 아이유와 변우석이 2026 MBC 연기대상에 불참하기로 했다는 소식이다.",
+     "key_facts": [
+      "21세기 대군부인은 올해 MBC 드라마 중 최고 시청률 13.8%를 기록했다.",
+      "변우석은 시상식 당일 팬미팅 앙코르 공연 일정과 겹쳐 불참한다.",
+      "아이유도 시상식에 참석하지 않는 것으로 알려졌다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c58",
+   "size": 1,
+   "news_count": 0,
+   "blog_count": 1,
+   "event_types": {
+    "방송발언": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "subjects": [
+    "김진수",
+    "김정아"
+   ],
+   "people": [
+    "김진수",
+    "김정아"
+   ],
+   "groups": [
+    "FC서울"
+   ],
+   "works": [
+    "동상이몽2"
+   ],
+   "best_rank": null,
+   "channels": [],
+   "max_importance": 3,
+   "item_ids": [
+    "starsports_now_224536231655"
+   ],
+   "sources": [
+    "트렌드 리플레이"
+   ],
+   "time_range": [
+    "2026-12-30T08:33:08+09:00",
+    "2026-12-30T08:33:08+09:00"
+   ],
+   "items": [
+    {
+     "id": "starsports_now_224536231655",
+     "source_type": "blog",
+     "title": "FC서울 주장 김진수, 우승 뒤 아내 김정아에게 고백",
+     "url": "https://blog.naver.com/starsports_now/224536231655",
+     "source": "트렌드 리플레이",
+     "published_at": "2026-12-30T08:33:08+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "방송발언",
+     "status": "공식입장",
+     "importance": 3,
+     "summary": "김진수가 동상이몽2에서 FC서울 우승을 뒷받침한 아내 김정아에게 고마움을 전했다.",
+     "key_facts": [
+      "12월 29일 방송된 SBS 동상이몽2에서 김진수가 아내에게 고마움을 전했다.",
+      "김정아는 선수들의 식사 자리를 준비하고 선수 가족들이 함께 모일 키즈카페를 빌렸다고 알려졌다.",
+      "김진수는 결혼 10년 차 부부로 3년 만에 동상이몽2에 출연했다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c59",
+   "size": 1,
+   "news_count": 0,
+   "blog_count": 1,
+   "event_types": {
+    "작품공개": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "subjects": [],
+   "people": [],
+   "groups": [],
+   "works": [
+    "신병 더 무비: 군병원에 귀신이 산다",
+    "신병"
+   ],
+   "best_rank": null,
+   "channels": [],
+   "max_importance": 3,
+   "item_ids": [
+    "starsports_now_224536236827"
+   ],
+   "sources": [
+    "트렌드 리플레이"
+   ],
+   "time_range": [
+    "2026-12-30T08:38:39+09:00",
+    "2026-12-30T08:38:39+09:00"
+   ],
+   "items": [
+    {
+     "id": "starsports_now_224536236827",
+     "source_type": "blog",
+     "title": "신병 더 무비 출연진, 군병원으로 옮긴 첫 극장판",
+     "url": "https://blog.naver.com/starsports_now/224536236827",
+     "source": "트렌드 리플레이",
+     "published_at": "2026-12-30T08:38:39+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "작품공개",
+     "status": "공식입장",
+     "importance": 3,
+     "summary": "영화 신병 더 무비: 군병원에 귀신이 산다가 2026년 12월 30일 개봉한다.",
+     "key_facts": [
+      "감독은 민진기이며 장르는 공포·코미디, 15세 이상 관람가, 상영시간은 약 97분이다.",
+      "류경수가 병원의 의문의 병사 유재훈을, 유정연이 간호장교 역할을 맡았다.",
+      "제작은 스토리아일랜드, 배급은 KT스튜디오지니이다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c60",
+   "size": 1,
+   "news_count": 0,
+   "blog_count": 1,
+   "event_types": {
+    "행사": 1
+   },
+   "statuses": {
+    "의견/분석": 1
+   },
+   "subjects": [
+    "이부진"
+   ],
+   "people": [
+    "이부진"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": null,
+   "channels": [],
+   "max_importance": 2,
+   "item_ids": [
+    "starsports_now_224536237701"
+   ],
+   "sources": [
+    "트렌드 리플레이"
+   ],
+   "time_range": [
+    "2026-12-30T08:39:37+09:00",
+    "2026-12-30T08:39:37+09:00"
+   ],
+   "items": [
+    {
+     "id": "starsports_now_224536237701",
+     "source_type": "blog",
+     "title": "이부진 클러치와 토트백, 두 공식 행사의 코디 차이",
+     "url": "https://blog.naver.com/starsports_now/224536237701",
+     "source": "트렌드 리플레이",
+     "published_at": "2026-12-30T08:39:37+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "행사",
+     "status": "의견/분석",
+     "importance": 2,
+     "summary": "이부진 호텔신라 사장의 두 공식 행사 패션에서 가방 형태가 달랐던 점을 비교했다.",
+     "key_facts": [
+      "2025년 12월 17일 명동 2026 코리아그랜드세일 개막 행사에서는 작은 짙은 갈색 클러치를 들었다.",
+      "2026년 3월 19일 호텔신라 정기 주주총회에서는 검은색 손잡이 토트백을 들었다.",
+      "두 사진은 서로 다른 날짜의 행사 모습이다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c61",
+   "size": 1,
+   "news_count": 0,
+   "blog_count": 1,
+   "event_types": {
+    "방송발언": 1
+   },
+   "statuses": {
+    "공식입장": 1
+   },
+   "subjects": [
+    "주영훈",
+    "이윤미"
+   ],
+   "people": [
+    "주영훈",
+    "이윤미"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": null,
+   "channels": [],
+   "max_importance": 3,
+   "item_ids": [
+    "starsports_now_224536242466"
+   ],
+   "sources": [
+    "트렌드 리플레이"
+   ],
+   "time_range": [
+    "2026-12-30T08:44:46+09:00",
+    "2026-12-30T08:44:46+09:00"
+   ],
+   "items": [
+    {
+     "id": "starsports_now_224536242466",
+     "source_type": "blog",
+     "title": "12살 차 주영훈 이윤미, 결혼 전 소송 이야기",
+     "url": "https://blog.naver.com/starsports_now/224536242466",
+     "source": "트렌드 리플레이",
+     "published_at": "2026-12-30T08:44:46+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "방송발언",
+     "status": "공식입장",
+     "importance": 3,
+     "summary": "주영훈이 유튜브에서 결혼 전 연애 금지를 이유로 소속사와 벌인 소송 이야기를 다시 꺼냈다.",
+     "key_facts": [
+      "2025년 12월 1일 채널A 방송에서 소속사가 연애 금지를 이유로 16억 원의 손해배상을 청구했다고 언급했다.",
+      "16억 원은 소송에서 청구한 금액이며 실제 지급액이라는 뜻은 아니다.",
+      "주영훈과 이윤미는 2006년 결혼해 세 딸을 두었다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c62",
+   "size": 1,
+   "news_count": 0,
+   "blog_count": 1,
+   "event_types": {
+    "수상": 1
+   },
+   "statuses": {
+    "보도": 1
+   },
+   "subjects": [],
+   "people": [],
+   "groups": [],
+   "works": [
+    "나 혼자 산다"
+   ],
+   "best_rank": null,
+   "channels": [],
+   "max_importance": 3,
+   "item_ids": [
+    "bang_talk_224536275979"
+   ],
+   "sources": [
+    "연예 INSIDE"
+   ],
+   "time_range": [
+    "2026-12-30T09:16:08+09:00",
+    "2026-12-30T09:16:08+09:00"
+   ],
+   "items": [
+    {
+     "id": "bang_talk_224536275979",
+     "source_type": "blog",
+     "title": "나혼산 무지개 회원 8명 트로피.. 대상만 없었다…다사다난했던 '나혼산', 무지개 회원 8명 '트로피'",
+     "url": "https://blog.naver.com/bang_talk/224536275979",
+     "source": "연예 INSIDE",
+     "published_at": "2026-12-30T09:16:08+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "수상",
+     "status": "보도",
+     "importance": 3,
+     "summary": "2026 MBC 방송연예대상에서 나 혼자 산다 출연진 8명이 여러 부문 트로피를 받았다는 소식이다.",
+     "key_facts": [
+      "2026 MBC 방송연예대상은 상암동 MBC 미디어센터 공개홀에서 열렸다.",
+      "나 혼자 산다는 대상은 불발됐지만 출연진 8명이 각 부문에서 수상했다.",
+      "전현무와 기안84가 올해의 예능인상을 받았다."
+     ]
+    }
+   ],
+   "evidence": []
+  },
+  {
+   "id": "c63",
+   "size": 1,
+   "news_count": 0,
+   "blog_count": 1,
+   "event_types": {
+    "사건사고": 1
+   },
+   "statuses": {
+    "의견/분석": 1
+   },
+   "subjects": [
+    "한원석",
+    "관세냥이"
+   ],
+   "people": [
+    "한원석",
+    "관세냥이"
+   ],
+   "groups": [],
+   "works": [],
+   "best_rank": null,
+   "channels": [],
+   "max_importance": 4,
+   "item_ids": [
+    "ysn211_224536284627"
+   ],
+   "sources": [
+    "정보컬렉션"
+   ],
+   "time_range": [
+    "2026-12-30T09:23:23+09:00",
+    "2026-12-30T09:23:23+09:00"
+   ],
+   "items": [
+    {
+     "id": "ysn211_224536284627",
+     "source_type": "blog",
+     "title": "인공지능 AI 시험 부정행위, 연세대 편입 세무냥이 관세냥이수능 논술 서울대 고려대 한양대 방지 대책 규제",
+     "url": "https://blog.naver.com/ysn211/224536284627",
+     "source": "정보컬렉션",
+     "published_at": "2026-12-30T09:23:23+09:00",
+     "rank": null,
+     "channels": [],
+     "event_type": "사건사고",
+     "status": "의견/분석",
+     "importance": 4,
+     "summary": "연세대 편입시험, 수능, 세무사·관세사 시험 등에서 이어진 AI 부정행위 사례와 정부 방지 대책을 정리한 글이다.",
+     "key_facts": [
+      "연세대 편입시험에서 20대 남성이 휴대전화로 시험지를 촬영해 생성형 AI로 답안을 작성한 혐의로 적발돼 경찰이 구속영장을 신청했다.",
+      "제63회 세무사 시험 수석 합격자 한원석 씨는 AI 도움을 받은 사실을 자백했고 국세청은 합격 취소와 5년간 응시 자격 정지를 결정했다.",
+      "국회는 2025년 12월 10일 수능과 대학별고사의 부정행위 규제를 강화하는 고등교육법 개정안을 본회의에서 통과시켰다."
+     ]
+    }
+   ],
+   "evidence": []
+  }
+ ]
+}

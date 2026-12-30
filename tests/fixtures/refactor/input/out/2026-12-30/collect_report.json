@@ -1,0 +1,80 @@
+{
+ "date": "2026-12-30",
+ "started_at": "2026-12-30T10:10:35+09:00",
+ "finished_at": "2026-12-30T10:11:49+09:00",
+ "skipped": {
+  "news": false,
+  "blogs": false
+ },
+ "news": {
+  "channels": {
+   "most_viewed": 30,
+   "five_minutes": 30,
+   "sympathy": 30,
+   "newsstand_ct6": 0
+  },
+  "unique_articles": 69,
+  "bodies_fetched": 15,
+  "trend_keywords": 20,
+  "newsstand_ct6": "skipped",
+  "errors": []
+ },
+ "blogs": [
+  {
+   "blog_id": "bang_talk",
+   "name": "연예 INSIDE",
+   "posts_today": 11,
+   "bodies_fetched": 11,
+   "source": "api",
+   "errors": []
+  },
+  {
+   "blog_id": "woaltaa",
+   "name": "♡ 순이네 ♡",
+   "posts_today": 5,
+   "bodies_fetched": 5,
+   "source": "api",
+   "errors": []
+  },
+  {
+   "blog_id": "leechanhyun_",
+   "name": "한 사람의 생애, 그 시대의 기록.",
+   "posts_today": 0,
+   "bodies_fetched": 0,
+   "source": "api",
+   "errors": []
+  },
+  {
+   "blog_id": "starsports_now",
+   "name": "트렌드 리플레이",
+   "posts_today": 15,
+   "bodies_fetched": 15,
+   "source": "api",
+   "errors": []
+  },
+  {
+   "blog_id": "zzamong_meow",
+   "name": "자몽꾸의 연예소식zip",
+   "posts_today": 1,
+   "bodies_fetched": 1,
+   "source": "api",
+   "errors": []
+  },
+  {
+   "blog_id": "polianna825",
+   "name": "폴리안나's drama",
+   "posts_today": 2,
+   "bodies_fetched": 2,
+   "source": "api",
+   "errors": []
+  },
+  {
+   "blog_id": "ysn211",
+   "name": "정보컬렉션",
+   "posts_today": 1,
+   "bodies_fetched": 1,
+   "source": "api",
+   "errors": []
+  }
+ ]
+}
