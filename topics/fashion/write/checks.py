@@ -244,8 +244,8 @@ def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, A
             elif n in nos and nos[n]["use"] != "스타 사진":
                 E.append(f"착장 블록에 스타 사진이 아닌 {n}번")
         bl = [ln for ln in blk.get("lines") or [] if ln.strip()]
-        if ns and not 3 <= len(bl) <= 7:
-            (E if len(bl) > 8 or not bl else W).append(f"사진 {ns} 밑 글 {len(bl)}줄 (4~6줄)")
+        if ns and not 4 <= len(bl) <= 8:
+            (E if len(bl) > 9 or not bl else W).append(f"사진 {ns} 밑 글 {len(bl)}줄 (5~7줄)")
     heads = [x.get("heading") for x in secs if x.get("heading")] + ([d["info_heading"]] if d.get("info_heading") and info_lines(mat) else [])
     if len(heads) > 3:
         W.append(f"소제목 {len(heads)}개 (1~3개)")

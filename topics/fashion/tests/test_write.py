@@ -21,7 +21,8 @@ def out(**kw):
                          "바다 앞이라 광택이", "더 환하게 살아난 실버 패딩"],
          "sections": [{"heading": "", "blocks": [{"photo_nos": [2], "lines": [
              "블랙 비니랑 같이 맞춰서", "얼굴 쪽이 또렷해 보여요 😊", "", "아래로는 짙은 팬츠를 입어",
-             "패딩 색이 더 돋보이는 조합", "모래사장 배경과도 잘 어울렸습니다"]}]}],
+             "패딩 색이 더 돋보이는 조합", "모래사장 배경과도 잘 어울렸습니다", "",
+             "소매가 손등을 살짝 덮는 길이여서", "바닷바람 부는 날에도 든든해 보이고", "지퍼를 끝까지 올려 포근한 실루엣"]}]}],
          "info_after_section": 1, "info_heading": "차정원 패딩 정보", "product_photo_no": 3,
          "product_lines": ["가볍게 입기 좋은 두께라", "여행 갈 때 챙기기 좋겠더라고요"],
          "outro_lines": ["겨울 바다 여행 코디로", "참고하기 좋은 조합이에요", "패딩 하나로 분위기가 나는 룩"],
@@ -90,7 +91,7 @@ def test_body_check_catches_rules():
 def test_prompt_has_all_rule_docs():
     s = P.build_system_prompt()
     assert "<공통 규칙>" in s and "<제목 규칙>" in s and "<본문 규칙>" in s and "반응이 좋았던" in s
-    assert P.target_length(2) == (250, 420) and P.target_length(8) == (700, 1080)
+    assert P.target_length(2) == (280, 460) and P.target_length(8) == (820, 1240)
 
 
 def test_write_one_retries_on_error():
