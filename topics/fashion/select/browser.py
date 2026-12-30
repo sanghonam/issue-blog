@@ -80,9 +80,11 @@ class Browser:
         self.used = False
 
     def fetch(self, jobs: list[dict[str, Any]], tag: str) -> dict[str, dict[str, Any]]:
-        cache_f = self.work / f"browser_{tag}.json"
+        # 캐시는 주소로 묶는다 (후보 번호 f01…은 실행마다 다른 후보를 가리킬 수 있음)
+        cache_f = self.work / f"browser_{tag}_by_url.json"
         done: dict[str, dict[str, Any]] = json.loads(cache_f.read_text(encoding="utf-8")) if cache_f.exists() else {}
-        todo = [j for j in jobs if not (done.get(j["id"]) or {}).get("ok")]
+        todo = [{"id": j["url"], "url": j["url"]} for j in jobs if not (done.get(j["url"]) or {}).get("ok")]
+        todo = list({j["url"]: j for j in todo}.values())
         for i in range(0, len(todo), self.chunk):
             part = todo[i:i + self.chunk]
             out = self.work / f"_ego_{tag}_{i}.json"
@@ -99,7 +101,7 @@ class Browser:
             if any("permission prompt" in (r.get("error") or "") for r in done.values()):
                 self.log("  브라우저 허용 창이 떠서 멈춤 — ego lite에서 창을 닫은 뒤 다시 실행")
                 break
-        return done
+        return {j["id"]: done[j["url"]] for j in jobs if j["url"] in done}
 
     def finish(self) -> None:
         if self.used:

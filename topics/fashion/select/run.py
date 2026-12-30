@@ -37,7 +37,9 @@ from topics.fashion.select.browser import Browser, blog_search_url, shop_search_
 KST = timezone(timedelta(hours=9))
 DEFAULTS = {"lookback_hours": 48, "max_candidates": 18, "per_person": 2, "search_links": 5, "max_texts": 7,
             "scene_days": 7, "need_scene": 2, "need_brand": 2, "llm_workers": 4, "model": "claude-haiku-5-5",
-            "browser_space": "fashion pick", "title_batch": 60}
+            "browser_space": "fashion pick", "title_batch": 60,
+            # F2 확인 단계 순서. 새 확인(예: 뉴스)은 이름을 지어 Runner(checks=...)로 넘기고 여기 순서에 넣는다
+            "f2_checks": ["blogs", "shop"]}
 MOBILE_UA = ("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 "
              "(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1")
 
@@ -114,7 +116,8 @@ def in_window(posts: list[dict[str, Any]], end: datetime, hours: int) -> list[di
 class Runner:
     def __init__(self, date_iso: str, out: Path, cache: Path, blogs: list[dict[str, Any]], settings: dict[str, Any], *,
                  http: Any = None, llm: Callable[..., Any] | None = None, browser: Browser | None = None,
-                 now: datetime | None = None, log: Callable[[str], None] = print) -> None:
+                 now: datetime | None = None, log: Callable[[str], None] = print,
+                 checks: dict[str, Callable[["Runner", list[dict[str, Any]]], None]] | None = None) -> None:
         self.date_iso, self.out, self.cache = date_iso, Path(out), Path(cache)
         self.blogs = [b for b in blogs if b.get("enabled", True)]
         self.ops = {b["id"]: b["same_operator"] for b in blogs if b.get("same_operator")}
@@ -125,6 +128,11 @@ class Runner:
         self.log = log
         self.meter = Meter()
         self._pages: dict[str, str | None] = {}
+        # F2 확인 단계: 이름 → fn(runner, 후보 목록). 단계는 c["m1"]·c["type"]을 고칠 수 있다.
+        # "blogs"(1번)가 m1·type을 처음 만들고, "shop"(2번)은 type이 정보형인 후보만 본다.
+        # 둘 사이에 끼우는 단계는 m1을 고친 뒤 runner.retype(c)로 글 모양을 다시 정한다.
+        self.checks: dict[str, Callable[[Runner, list[dict[str, Any]]], None]] = {
+            "blogs": Runner.f2_blogs, "shop": Runner.f2_shop, **(checks or {})}
         self.stats: dict[str, int] = {}
         self.out.mkdir(parents=True, exist_ok=True)
 
@@ -243,6 +251,11 @@ class Runner:
             c["type"] = M.final_type(c["m1"])
         self.meter.wall("F2-1 맞춰 보기(LLM)", t0)
 
+    def retype(self, c: dict[str, Any]) -> None:
+        """m1을 고친 확인 단계가 부른다: 장면 신선도·통과와 글 모양(정보형/장면형/탈락)을 다시 계산."""
+        M.refresh_scene(c["m1"], self.today, int(self.s["scene_days"]), int(self.s["need_scene"]))
+        c["type"] = M.final_type(c["m1"])
+
     # ---------------- F2 2번
     def f2_shop(self, cands: list[dict[str, Any]]) -> None:
         info = [c for c in cands if c.get("type") == "정보형"]
@@ -299,8 +312,8 @@ class Runner:
         t_all = time.time()
         try:
             cands = self.f1()
-            self.f2_blogs(cands)
-            self.f2_shop(cands)
+            for name in self.s["f2_checks"]:
+                self.checks[name](self, cands)
         finally:
             if self.browser:
                 self.browser.finish()

@@ -129,3 +129,35 @@ def test_brand_product():
     assert R.brand_product("휠라", "휠라 에어플로우 다운") == "휠라 에어플로우 다운"
     assert R.brand_product("얀얀 (YANYAN)", "얀얀 LAZA 재킷") == "얀얀 LAZA 재킷"
     assert R.brand_product("로에베", "나파 재킷") == "로에베 나파 재킷"
+
+
+def test_extra_check_between(tmp_path):
+    """나중에 끼울 확인 단계(예: 뉴스) 자리: blogs와 shop 사이에서 m1을 고치고 retype."""
+    seen = []
+
+    def fake_news(runner, cands):
+        for c in cands:
+            seen.append(c["id"])
+            if c["person"] == "수지":
+                c["m1"]["scene_date"] = "2020-01-01"   # 옛 장면으로 확인됐다고 치면
+                runner.retype(c)
+
+    blogs = [{"id": b} for b in "abcd"]
+    r = R.Runner("2026-12-30", tmp_path / "o", tmp_path / "c", blogs, {"f2_checks": ["blogs", "news", "shop"]},
+                 http=FakeHttp(), llm=fake_llm, browser=Browser(tmp_path / "o", "t", runner=fake_ego, log=lambda m: None),
+                 now=NOW, log=lambda m: None, checks={"news": fake_news})
+    rep = r.run()
+    assert len(seen) == 2 and rep["picks"] == {"정보형": 1, "장면형": 0} and rep["dropped"] == {"장면 날짜 오래됨": 1}
+
+
+def test_browser_cache_by_url(tmp_path):
+    calls = []
+
+    def ego(script):
+        calls.append(script)
+        return fake_ego(script)
+    b = Browser(tmp_path, "t", runner=ego, log=lambda m: None)
+    r1 = b.fetch([{"id": "f01", "url": "https://x/a"}, {"id": "f02", "url": "https://x/b"}], "s")
+    # 다음 실행에서 번호가 바뀌어도 주소로 맞는 결과를 받는다
+    r2 = b.fetch([{"id": "f01", "url": "https://x/b"}, {"id": "f02", "url": "https://x/a"}], "s")
+    assert len(calls) == 1 and r2["f01"]["text"] == r1["f02"]["text"] == "결과 https://x/b"

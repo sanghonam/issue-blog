@@ -110,3 +110,20 @@ def test_score():
     c2 = dict(c, type="장면형", kind="드레스", blogs=["a"], m1={"scene_blogs": 2, "scene_days_ago": 7, "scene_date": None})
     s = m.score(c2)
     assert s["합계"] == round(7.5 + 20 * 2 / 6 + 7 + 0 + 10, 1)
+
+
+def test_date_must_come_from_post():
+    # LLM이 날짜를 적었어도 근거가 '없음'(발행일로 채움)이면 날짜 모름 → 탈락
+    cl = [_cl("a", date_basis="없음"), _cl("b", date_basis="없음")]
+    d = m.decide(cl, {}, TODAY)
+    assert d["scene_date"] is None and not d["scene_ok"] and m.final_type(d) is None
+    cl[0]["date_basis"] = "상대 날짜"
+    assert m.decide(cl, {}, TODAY)["scene_ok"]
+
+
+def test_refresh_scene():
+    d = m.decide([_cl("a", scene_date=""), _cl("b", scene_date="")], {}, TODAY)
+    assert not d["scene_ok"]
+    d["scene_date"] = "2026-12-29"
+    m.refresh_scene(d, TODAY)
+    assert d["scene_ok"] and d["scene_days_ago"] == 1

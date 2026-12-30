@@ -219,7 +219,8 @@ def pick_candidates(groups: list[dict[str, Any]], n: int, per_person: int = 2) -
 # ------------------------------------------------------------------ F2 판정
 def scene_date(claims: list[dict[str, Any]]) -> date | None:
     """같은 장면 주장들의 장면 날짜(가장 많이 나온 날, 같으면 늦은 날)."""
-    ds = [to_date(c.get("scene_date")) for c in claims]
+    # 글 속에서 얻은 날짜만 센다 (date_basis '없음'이면 LLM이 날짜를 적었어도 버림. 2026-12-30 사용자 결정: 날짜 못 확인하면 뺌)
+    ds = [to_date(c.get("scene_date")) for c in claims if (c.get("date_basis") or "").strip() != "없음"]
     cnt = Counter(d for d in ds if d)
     if not cnt:
         return None
@@ -272,6 +273,15 @@ def decide(claims: list[dict[str, Any]], ops: dict[str, str], today: date, scene
         "blog_price_date": (prices[0][1].isoformat() if prices and prices[0][1] else None),
         "blog_price_conflict": len({p[0] for p in prices}) >= 2,
     }
+
+
+def refresh_scene(m1: dict[str, Any], today: date, scene_days: int = 7, need_scene: int = 2) -> dict[str, Any]:
+    """scene_date를 바꾼 뒤(예: 나중에 끼울 다른 확인 단계) 신선도·장면 통과를 다시 계산한다."""
+    sd = to_date(m1.get("scene_date"))
+    m1["scene_days_ago"] = (today - sd).days if sd else None
+    m1["scene_fresh"] = sd is not None and -1 <= m1["scene_days_ago"] <= scene_days
+    m1["scene_ok"] = m1["scene_blogs"] >= need_scene and m1["scene_fresh"]
+    return m1
 
 
 def final_type(m1: dict[str, Any]) -> str | None:

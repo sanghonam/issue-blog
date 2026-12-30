@@ -17,17 +17,18 @@ CHECK_SYS = (
     "scene=글이 말하는 착용 장면(언제·어디서)을 짧게.\n"
     "기준 장면은 글 제목에서 짐작한 것이라 틀릴 수 있다. 먼저 이 착장을 다룬 글들이 **가장 많이 말하는 장면**을 정해 scene_used에 쓰고, "
     "same_scene=그 장면과 같은 날·같은 자리의 착장이면 true. 다른 날 옷·다른 행사면 false.\n"
-    "scene_date=그 장면의 날짜를 YYYY-MM-DD로. '지난 25일', '어제'처럼 상대 날짜면 그 글의 발행일로 계산한다. "
-    "'최근 인스타그램에 올린 사진'처럼 날짜가 없으면 사진이 올라온 때로 보고 발행일을 쓴다. 옛날 행사(예: 2024 AAA)면 그 날짜를 쓴다. "
-    "알 수 없으면 빈 문자열.\n"
+    "scene_date=그 장면의 날짜를 YYYY-MM-DD로. **글 속에 적힌 날짜만 쓴다.** '12월 25일', '지난 25일', '어제', '오늘'처럼 "
+    "적혀 있으면 그 글의 발행일로 계산한다. 행사 이름에 연도·회차가 있으면(예: 2024 AAA, 2026 가요대전) 그 행사 날짜를 쓴다. "
+    "'최근', '요즘', '인스타그램에 올린 사진'처럼 날짜가 적혀 있지 않으면 발행일로 채우지 말고 빈 문자열.\n"
+    "date_basis=scene_date를 어디서 얻었나: '적힌 날짜' | '상대 날짜'(어제·지난 ○일 등) | '행사 이름' | '없음'.\n"
     "brand·brand_en·product·price=글이 **분명히** 밝힌 것만(글에 적힌 대로). '비슷한 제품'·'추천템'·'따라 입기'면 similar=true, "
     "brand는 비운다. 추측 금지.")
 CHECK_SCHEMA = {"type": "object", "properties": {"scene_used": {"type": "string"}, "claims": {"type": "array", "items": {
     "type": "object", "properties": {
         "blog": {"type": "string"}, "about": {"type": "boolean"}, "scene": {"type": "string"}, "same_scene": {"type": "boolean"},
-        "scene_date": {"type": "string"}, "similar": {"type": "boolean"}, "brand": {"type": "string"},
+        "scene_date": {"type": "string"}, "date_basis": {"type": "string"}, "similar": {"type": "boolean"}, "brand": {"type": "string"},
         "brand_en": {"type": "string"}, "product": {"type": "string"}, "price": {"type": "string"}},
-    "required": ["blog", "about", "scene", "same_scene", "scene_date", "similar", "brand", "brand_en", "product", "price"]}}},
+    "required": ["blog", "about", "scene", "same_scene", "scene_date", "date_basis", "similar", "brand", "brand_en", "product", "price"]}}},
     "required": ["scene_used", "claims"]}
 
 SHOP_SYS = (
