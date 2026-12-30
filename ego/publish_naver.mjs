@@ -165,8 +165,26 @@ async function cleanupHighlights(expected) {
 const cardTitles = () => inFrame(() => [...document.querySelector("iframe#mainFrame").contentDocument
   .querySelectorAll(".se-component.se-oglink .se-oglink-title")].map((e) => e.innerText.trim()));
 const sameTitle = (a, b) => !!a && !!b && a.replace(/\s+/g, "") === b.replace(/\s+/g, "");
+// 링크 창은 열릴 때 클립보드를 읽어 주소를 미리 채우려 한다. 그 프로필에 클립보드 허락이 없으면
+// 브라우저 권한 창이 떠서 작업이 사람에게 넘어간다(2026-12-30 03:56 test1 김연경 글).
+// 주소는 어차피 직접 치므로, 이 페이지에서만 클립보드 읽기를 빈 값으로 바꿔 권한 창이 뜨지 않게 한다.
+async function muteClipboardRead() {
+  await inFrame(() => {
+    const wins = [window, document.querySelector("iframe#mainFrame")?.contentWindow].filter(Boolean);
+    for (const w of wins) {
+      const cb = w.navigator.clipboard;
+      if (!cb || cb.__muted) continue;
+      try {
+        Object.defineProperty(cb, "readText", { value: async () => "", configurable: true });
+        Object.defineProperty(cb, "read", { value: async () => [], configurable: true });
+        cb.__muted = true;
+      } catch { /* 못 바꾸면 그대로 */ }
+    }
+  });
+}
 async function addLinkCard(url, want) {
   const n = await countOglink();
+  await muteClipboardRead();
   await page.click(SEL.linkBtn, { label: "링크 버튼 열기" });
   await page.waitForSelector(SEL.linkInput, { timeout: 10000 });
   await sleep(500);
@@ -316,6 +334,15 @@ async function publish() {
 
 try {
   await page.goto("https://blog.naver.com/GoBlogWrite.naver");
+  // 클립보드 읽기는 이 작업에 필요 없음(주소는 직접 침) → 이번 실행 동안만 '거부'로 미리 정해 권한 창이 안 뜨게 (ego 가이드 방식)
+  try {
+    const { targetInfo } = await page.cdp("Target.getTargetInfo");
+    for (const name of ["clipboard-read", "clipboard-write"]) {
+      await page.cdp("Browser.setPermission", { permission: { name }, setting: "denied",
+        origin: "https://blog.naver.com", browserContextId: targetInfo.browserContextId });
+    }
+    result.clipboardDenied = true;
+  } catch (e) { result.clipboardDenied = String(e).slice(0, 120); }
   const url = await page.url();
   if (/nid\.naver\.com|login/i.test(url)) {
     result.status = "login_required";
@@ -415,6 +442,18 @@ try {
       } else if (a.op === "related") {
         // 글 끝 "같이 보면 좋은 글 👀": 본문 소제목과 같은 서식(소제목·굵게·가운데) + 에디터 링크 버튼으로 카드 (2026-12-29 사용자)
         if ((await lastKind()) !== "text") await goEnd();
+        // 앞 글과 붙지 않게 빈 줄 하나 (2026-12-30 사용자). 그냥 빈 줄은 소제목으로 바꿀 때 에디터가 지워서(시험 확인)
+        // 공백 한 칸 줄을 만든 뒤 다음 줄을 소제목으로
+        const curEmpty = await inFrame(() => {
+          const d = document.querySelector("iframe#mainFrame").contentDocument;
+          const n = d.getSelection()?.anchorNode;
+          const p = n && (n.nodeType === 3 ? n.parentElement : n).closest(".se-text-paragraph");
+          return !p || !p.innerText.trim();
+        });
+        if (!curEmpty) await enter();
+        await page.keyboard.type(" ");
+        await enter();
+        await ensureCenter();
         await page.click(SEL.formatBtn, { label: "글 서식 열기" });
         await page.click(SEL.formatTitle, { label: "소제목 고르기" });
         await ensureCenter();
@@ -473,6 +512,15 @@ try {
         boldBody: [...d.querySelectorAll(".se-component.se-text b")].map((e) => e.innerText.trim().slice(0, 20)),
         stickers: [...d.querySelectorAll(".se-component.se-sticker")].map((c) => c.innerHTML.match(/se-section-align-(\w+)|align-(\w+)/)?.[0] || "?"),
         captions: [...d.querySelectorAll(".se-component.se-image .se-caption")].map((c) => c.innerText.trim()),
+        // '같이 보면 좋은 글' 앞 빈 줄 확인: 마지막 소제목 안·바로 앞 칸의 문단(빈 문단은 "")
+        relatedGap: (() => {
+          const st = [...d.querySelectorAll(".se-component.se-sectionTitle")].pop();
+          if (!st) return null;
+          const paras = (c) => c ? [...c.querySelectorAll(".se-text-paragraph")].map((p) => p.innerText.trim()) : null;
+          const prev = st.previousElementSibling;
+          return { inside: paras(st), prevKind: prev && ((prev.className.match(/se-(text|sticker|image|horizontalLine|oglink)\b/) || [])[1] || "?"),
+                   prevParas: paras(prev)?.slice(-3) };
+        })(),
       };
     });
 

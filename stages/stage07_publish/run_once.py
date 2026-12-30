@@ -59,9 +59,36 @@ def drop_posted(issues: list[dict[str, Any]], posted: list[dict[str, Any]], need
     for i in issues:
         i["selected"] = i["id"] in ids
         i["post_order"] = None
+        if i.get("in_pool") and dup(i):
+            i["in_pool"] = False  # 사진 단계가 예비로 끌어오지 않게 (12-30 09:20 회차: 오늘 쓴 전현무가 예비로 들어와 작성됨)
+            i["posted_dup"] = True
     for k, i in enumerate(chosen, 1):
         i["post_order"] = k
     return {"dropped": dropped, "chosen": [i["id"] for i in chosen]}
+
+
+def recent_posted(out_root: Path, day: str, days: int) -> list[dict[str, Any]]:
+    """오늘 포함 최근 days일 동안 어느 계정이든 저장·예약·발행한 글 (2026-12-30 사용자: 이전에 쓴 이슈도 거르기).
+    이슈 글이라 며칠 지난 같은 주제를 또 쓰면 중복·뒷북이 된다."""
+    from datetime import date, timedelta
+    d0 = date.fromisoformat(day)
+    out: list[dict[str, Any]] = []
+    for k in range(max(1, days)):
+        for f in sorted((out_root / (d0 - timedelta(days=k)).isoformat() / "publish").glob("*.json")):
+            out += [e for e in load_log(f).get("posts", {}).values() if e.get("status") in DONE]
+    return out
+
+
+def archive_drafts(drafts_dir: Path, dest: Path) -> int:
+    """앞 회차 초안을 옮겨 둔다. 이슈 번호는 회차마다 새로 매겨져서, 남겨 두면 이번 회차 초안과
+    섞여 엉뚱한 글이 배정·발행될 수 있음 (2026-12-30 02:50 회차의 02_i01이 04:47 회차에 남아 있던 일)."""
+    files = [f for f in drafts_dir.glob("*_*.*") if f.suffix in (".json", ".md")] if drafts_dir.is_dir() else []
+    if not files:
+        return 0
+    dest.mkdir(parents=True, exist_ok=True)
+    for f in files:
+        f.replace(dest / f.name)
+    return len(files)
 
 
 def stage(cmd: list[str], log: list[dict[str, Any]], name: str) -> int:
@@ -136,7 +163,8 @@ def _main(args: argparse.Namespace) -> int:
             return finish(0)
 
     # 오늘 이미 쓴 이슈 빼기 (모든 계정 기록)
-    posted = [] if args.start else [e for f in sorted(pub_dir.glob("*.json")) for e in load_log(f).get("posts", {}).values() if e.get("status") in DONE]
+    days = int(pub.get("dedup_days") or 1)
+    posted = [] if args.start else recent_posted(pub_dir.parent.parent, date_iso, days)
     issues_path = day_dir / "issues.json"
     doc = json.loads(issues_path.read_text(encoding="utf-8"))
     res = drop_posted(doc["issues"], posted, n)
@@ -153,6 +181,10 @@ def _main(args: argparse.Namespace) -> int:
         ("main_photo", ["stages/stage06_images/pick_main.py", "--date", date_iso]),
         ("write", ["stages/stage05_render/run.py", "--date", date_iso]),
     ] if args.start != "publish" else []:
+        if name == "write":
+            moved = archive_drafts(day_dir / "drafts", day_dir / "drafts_old" / datetime.now(KST).strftime("%H%M%S"))
+            if moved:
+                print(f"[run_once] 앞 회차 초안 {moved}개를 drafts_old로 옮김")
         if stage(cmd + od, log, name) != 0:
             return finish(2)
         if args.until == name:
@@ -167,7 +199,8 @@ def _main(args: argparse.Namespace) -> int:
             d = json.loads(f.read_text(encoding="utf-8"))
             drafts.append({"id": m.group(1), "tags": d.get("tags") or [], "label": d.get("label")})
     logs = {a["name"]: load_log(pub_dir / f"{a['name']}.json") for a in accounts}
-    pairs = pick_pairs(drafts, accounts, logs, n, extra=True)  # 이미 쓴 글이 남으면 무작위 계정에 더
+    history = recent_posted(pub_dir.parent.parent, date_iso, int(pub.get("dedup_days") or 1))
+    pairs = pick_pairs(drafts, accounts, logs, n, extra=True, history=history)  # 이미 쓴 글이 남으면 무작위 계정에 더
     run["pairs"] = pairs
     print(f"[run_once] 발행 배정({mode}): {', '.join(f'{a}←{i}' for a, i in pairs) or '없음'}")
     t = time.perf_counter()

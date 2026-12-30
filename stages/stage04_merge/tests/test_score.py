@@ -52,7 +52,7 @@ def test_heat_parts():
 
 def test_penalties_and_date_only_times():
     i = sc.score_issue(iss(statuses={"루머": 1}, item_count=1, item_times=["2026-12-27T09:00:00+09:00"]), now=NOW)
-    assert set(i["flags"]) == {"rumor", "single_source", "stale"} and i["heat_breakdown"]["penalty"] == 25
+    assert set(i["flags"]) == {"rumor", "single_source", "stale", "old_onset"} and i["heat_breakdown"]["penalty"] == 45
     j = sc.score_issue(iss(item_times=["2026-12-29T00:00:00+09:00"]), now=NOW)  # 날짜만 → 경과시간 모름
     assert j["latest_age_hours"] is None and j["heat_breakdown"]["velocity"] == 0 and "stale" not in j["flags"]
 
@@ -110,3 +110,22 @@ def test_sympathy_weight_and_config_override():
     assert only_symp["heat_breakdown"]["reach"] == 20
     low = sc.score_issue(iss(channel_best_rank={"sympathy": 1}), now=NOW, scoring={"reach_weights": {"sympathy": 10}})
     assert low["heat_breakdown"]["reach"] == 10
+
+
+def test_old_onset_uses_first_article_not_latest():
+    # 2026-12-30: 하루 지난 이슈에 후속 기사 하나가 새로 붙으면 '최신 항목'은 새것 → 처음 터진 시각으로 판단
+    old = sc.score_issue(iss(item_times=["2026-12-28T08:00:00+09:00", "2026-12-29T09:30:00+09:00"]), now=NOW)
+    assert old["latest_age_hours"] == 0.5 and old["onset_age_hours"] == 26.0
+    assert "old_onset" in old["flags"] and "stale" not in old["flags"] and old["heat_breakdown"]["penalty"] == 20
+    new = sc.score_issue(iss(item_times=["2026-12-29T01:00:00+09:00", "2026-12-29T09:30:00+09:00"]), now=NOW)
+    assert "old_onset" not in new["flags"] and new["onset_age_hours"] == 9.0
+
+
+def test_select_drops_expired_from_pool():
+    mk = lambda t: sc.score_issue(iss(channel_best_rank={"most_viewed": 1}, item_times=t), now=NOW)  # noqa: E731
+    fresh = mk(["2026-12-29T08:00:00+09:00"])
+    expired = mk(["2026-12-26T08:00:00+09:00", "2026-12-29T09:50:00+09:00"])  # 처음 터진 지 74시간
+    out, _ = sc.select_issues([expired, fresh], 2)
+    ex = next(i for i in out if i["onset_age_hours"] > 48)
+    assert not ex["in_pool"] and not ex["selected"] and "expired" in ex["flags"]
+    assert next(i for i in out if i["onset_age_hours"] < 48)["selected"]

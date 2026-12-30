@@ -12,11 +12,12 @@ from __future__ import annotations
 
 import json
 import os
+import random
 import re
 from pathlib import Path
 from typing import Any, Callable
 
-PROMPT_VERSION = "writer-v10"  # v7: 사진 용도(이번 장면·인물 사진) / v8: 분위기 반대 사진 피하기 / v9: 소제목·형광펜 구절
+PROMPT_VERSION = "writer-v11"  # v11: 이모지 자리·후보 글마다 무작위(2026-12-30) / v7: 사진 용도(이번 장면·인물 사진) / v8: 분위기 반대 사진 피하기 / v9: 소제목·형광펜 구절
 MAX_BODY_PHOTOS = 9  # 사진 목표 10장 = 대표 1 + 본문 9 (BODY_RULES §4)
 ROOT = Path(__file__).resolve().parents[2]
 RULE_FILES = ("docs/TITLE_RULES.md", "docs/BODY_RULES.md")
@@ -54,8 +55,9 @@ BASE_INSTRUCTIONS = """너는 네이버 연예 블로그 글을 쓰는 작가다
    - 대명사(그, 그녀) 대신 이름을 쓰고, 줄 끝에 마침표를 찍지 않는다
    - 말투(2026-12-29 변경: 너무 딱딱하지 않게): 사실·발언 전달은 ~습니다. 글쓴이 반응·공감·의견 문장은 ~네요·~더라고요·~죠·~같아요로
      부드럽게 쓴다(전체 문장의 30~40%). 반말·음슴체는 쓰지 않는다
-11. 이모지 2~3개: 글쓴이 반응 줄 끝에만 붙인다. 자리는 도입 끝 줄, 감정이 터지는 장면 뒤 반응 줄, 마무리 의견 줄 중에서 고른다.
-   소제목·큰따옴표 발언·사실 문장(숫자·날짜·순위)에는 넣지 않는다. 분위기에 맞는 것을 이 중에서만: 😊 😂 😢 😭 😮 ✨ 👏 💕 💅 🙏 👍 (최근 이모지 🥲·🤍는 오래된 PC에서 네모로 보임). tone이 heavy이면 0개
+11. 이모지: 재료의 '이번 글 이모지'를 따른다(개수·자리·후보가 글마다 무작위로 정해져 온다. 글마다 같은 자리·같은 이모지가 반복되지 않게, 2026-12-30 사용자).
+   정해진 자리 근처의 글쓴이 반응 줄 끝에만 붙이고, 후보 중 분위기에 맞는 것을 앞쪽부터 고른다. 같은 이모지를 두 번 쓰지 않는다.
+   소제목·큰따옴표 발언·사실 문장(숫자·날짜·순위)에는 넣지 않는다. 후보 밖 이모지는 쓰지 않는다(최근 이모지 🥲·🤍는 오래된 PC에서 네모로 보임). tone이 heavy이면 0개
 12. 스티커 1개: mood에 글 분위기를 고르고, sticker_after에 스티커를 넣을 자리를 정한다(가장 감정이 큰 전개 블록 번호 1부터, 또는 0 = 마무리 뒤).
    tone이 heavy이면 mood는 무거움(스티커 없음)
 
@@ -131,7 +133,24 @@ def build_system_prompt(root: Path = ROOT) -> str:
     return "\n\n".join(parts)
 
 
-def build_user_message(material: dict[str, Any], post_date: str) -> str:
+EMOJI_POOL = ["😊", "😂", "😢", "😭", "😮", "✨", "👏", "💕", "💅", "🙏", "👍"]
+EMOJI_PLACES = ["도입 끝 줄", "전개 앞쪽 반응 줄", "전개 중간 반응 줄", "전개 뒤쪽 반응 줄", "마무리 의견 줄"]
+
+
+def emoji_plan(tone: Any, rng: random.Random | None = None) -> dict[str, Any] | None:
+    """글마다 이모지 개수·자리·후보 순서를 무작위로 (2026-12-30 사용자: 자리가 늘 같고 마지막은 늘 👏).
+    LLM에 맡기면 도입 끝·마무리 👏로 굳어서 코드가 정해 준다. heavy면 None(이모지 없음)."""
+    if tone == "heavy":
+        return None
+    rng = rng or random.Random()
+    n = rng.choice([2, 3])
+    places = sorted(rng.sample(range(len(EMOJI_PLACES)), n))
+    pool = EMOJI_POOL[:]
+    rng.shuffle(pool)
+    return {"개수": n, "자리": [EMOJI_PLACES[k] for k in places], "후보(앞쪽 우선)": pool[:6]}
+
+
+def build_user_message(material: dict[str, Any], post_date: str, rng: random.Random | None = None) -> str:
     payload = {
         "포스트 작성일": post_date,
         "이슈": {k: material.get(k) for k in ("title", "summary", "key_points", "status", "tone", "event_type",
@@ -149,6 +168,7 @@ def build_user_message(material: dict[str, Any], post_date: str) -> str:
              "제목": e["title"], "시각": e["published_at"], "본문": e["text"]}
             for e in material.get("excerpts") or []
         ],
+        "이번 글 이모지": emoji_plan(material.get("tone"), rng) or "없음(무거운 이슈)",
     }
     return "아래 재료로 포스트 1편을 써라.\n\n" + json.dumps(payload, ensure_ascii=False, indent=1)
 
