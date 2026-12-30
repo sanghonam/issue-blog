@@ -334,6 +334,15 @@ async function publish() {
 
 try {
   await page.goto("https://blog.naver.com/GoBlogWrite.naver");
+  // 클립보드 읽기는 이 작업에 필요 없음(주소는 직접 침) → 이번 실행 동안만 '거부'로 미리 정해 권한 창이 안 뜨게 (ego 가이드 방식)
+  try {
+    const { targetInfo } = await page.cdp("Target.getTargetInfo");
+    for (const name of ["clipboard-read", "clipboard-write"]) {
+      await page.cdp("Browser.setPermission", { permission: { name }, setting: "denied",
+        origin: "https://blog.naver.com", browserContextId: targetInfo.browserContextId });
+    }
+    result.clipboardDenied = true;
+  } catch (e) { result.clipboardDenied = String(e).slice(0, 120); }
   const url = await page.url();
   if (/nid\.naver\.com|login/i.test(url)) {
     result.status = "login_required";
