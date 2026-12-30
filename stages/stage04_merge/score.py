@@ -221,6 +221,16 @@ def slot_counts(n: int, candidate_ratio: float, anchor_ratio: float) -> tuple[in
     return pool, anchors
 
 
+# 2026-12-30: 드라마·예능 회차 줄거리 이슈는 후보에서 뺌. 근거: 같은 블로그 안에서 홈판에 뜬 글 0%(안 뜬 글 17%)
+# 회차 표시(N회·N화·최종회·회차)나 줄거리·결말이 제목에 있으면 회차 이슈. 시청률 기록 이슈는 남김
+_EPISODE = re.compile(r"\d+\s*(회|화)(?!\s*(연속|째|만에|이상|우승|수상|차|장|식|사))|최종회|회차|줄거리|결말")  # '3회 연속' 같은 횟수는 빼고
+EPISODE_KEEP_EVENTS = {"시청률"}
+
+
+def is_episode_recap(issue: dict[str, Any]) -> bool:
+    return bool(_EPISODE.search(issue.get("title") or "")) and main_event(issue) not in EPISODE_KEEP_EVENTS
+
+
 def main_event(issue: dict[str, Any]) -> str:
     """묶인 글들의 event_type 중 가장 많은 것."""
     et = issue.get("event_types") or {}
@@ -246,7 +256,7 @@ def select_issues(issues: list[dict[str, Any]], n: int, scoring: dict[str, Any] 
     scored = [dict(i, pick_score=pick_score(i, weights, cfg)) for i in issues]
     max_onset = float(cfg["max_onset_hours"])
     too_old = lambda i: (i.get("onset_age_hours") or 0) > max_onset  # noqa: E731 — 처음 터진 지 오래된 이슈는 후보에서 뺌
-    by_heat = sorted((i for i in scored if not too_old(i)), key=_heat_key)
+    by_heat = sorted((i for i in scored if not too_old(i) and not is_episode_recap(i)), key=_heat_key)
     pool = by_heat[:pool_size]
     anchors = pool[:anchor_n]
     rest = sorted(pool[anchor_n:], key=lambda i: (-i["pick_score"], _heat_key(i)))[: max(0, n - len(anchors))]
@@ -266,6 +276,8 @@ def select_issues(issues: list[dict[str, Any]], n: int, scoring: dict[str, Any] 
         i["in_pool"] = id(i) in pool_ids
         if too_old(i):
             i["flags"] = list(i.get("flags") or []) + ["expired"]
+        if is_episode_recap(i):
+            i["flags"] = list(i.get("flags") or []) + ["episode"]
         i["selected"] = id(i) in chosen_ids
         i["post_order"] = None
     for order, i in enumerate(chosen, start=1):

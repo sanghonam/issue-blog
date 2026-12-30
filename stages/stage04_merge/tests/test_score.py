@@ -143,3 +143,21 @@ def test_negative_event_pick_score_lowered_2026_12_30():
     issues[0]["event_types"] = {"사건사고": 1}
     final, _ = sc.select_issues(issues, 5, {"candidate_ratio": 1.4, "anchor_ratio": 0.4})
     assert [i["title"] for i in final if i["selected"]][0] == "h0"
+
+
+def test_episode_recap_excluded_2026_12_30():
+    ep = lambda t, e: {"title": t, "event_types": {e: 1}}  # noqa: E731
+    assert sc.is_episode_recap(ep("'전설의 사내' 22회, 무명전설 TOP7 연말 대상 무대", "예능"))
+    assert sc.is_episode_recap(ep("'사랑이 온다' 44회 방송일 정리", "작품공개"))
+    assert sc.is_episode_recap(ep("○○ 최종회 결말, 주인공 정체 밝혀져", "작품공개"))
+    assert not sc.is_episode_recap(ep("'두번째 시그널' 최종회 시청률 7.4%로 종영", "시청률"))  # 시청률 기록은 남김
+    assert not sc.is_episode_recap(ep("이효리, 3회 연속 대상 후보", "수상"))  # 횟수는 회차 아님
+    assert sc.is_episode_recap(ep("'나는 솔로' 230화에서 옥순 선택", "예능"))
+    assert not sc.is_episode_recap(ep("김민, 연예대상 신인상 수상 소감", "수상"))
+    issues = [_scored("hot", 90, 10), _scored("warm", 60, 20), _scored("cool", 50, 30)]
+    issues[0]["title"] = "○○ 7회 줄거리"
+    issues[0]["event_types"] = {"작품공개": 1}
+    final, _ = sc.select_issues(issues, 1, {"candidate_ratio": 3, "anchor_ratio": 0.4})
+    hot = next(i for i in final if i["title"] == "○○ 7회 줄거리")
+    assert hot["selected"] is False and hot["in_pool"] is False and "episode" in hot["flags"]
+    assert [i["title"] for i in final if i["selected"]] == ["warm"]
