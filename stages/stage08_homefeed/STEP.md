@@ -78,10 +78,20 @@
   - 함정: 제목에 U+2028(줄 구분 문자)이 들어 있어 `str.splitlines()`로 JSONL을 읽으면 줄이 깨진다 → `split("\n")`
 - **커밋**: `feat(stage08): Step 4 홈판 분석 집계`
 
-### Step 5. 분석 보고서
+### Step 5. 벤치마크 블로그 분석 (2026-12-30 추가: 사용자 요청 "잘 노출되는 블로그를 벤치마킹")
+- **목표**: 글 단위 비교에 더해 **블로그 단위**로 본다. 피드메이커(네이버 홈피드 창작자 프로그램)·메이트 표시, 이웃 규모, 발행 빈도, 추천 경로별로 어떤 블로그가 들어오는지, 같은 블로그 안에서 뜬 글과 안 뜬 글의 차이, 노출 상위 블로그 카드.
+- **파일**: `benchmark.py`, `tests/test_benchmark.py`
+- **검증**: `python -m pytest stages/stage08_homefeed -q` + `python stages/stage08_homefeed/benchmark.py --data-dir <data>/homefeed` → `benchmark.json`·`benchmark.md`
+- **완료 조건**:
+  - [x] 작은 가짜 데이터로 피드메이커 판정·발행 빈도·경로별 비율·같은 블로그 비교 확인
+  - [x] 실데이터로 benchmark.json·benchmark.md 생성
+  - 발견: `promotion_boost`(신규 창작자 노출) 경로 글은 카테고리를 확인한 260개가 **전부 피드메이커 카테고리**였다 → 이 경로는 피드메이커 글 전용으로 본다.
+- **커밋**: `feat(stage08): Step 5 벤치마크 블로그 분석`
+
+### Step 6. 분석 보고서
 - **목표**: `docs/HOMEFEED_ANALYSIS.md`(쉬운 한국어, 표·수치) + 끝에 "우리 파이프라인에 반영할 것"(제안만).
 - **파일**: `docs/HOMEFEED_ANALYSIS.md`, `docs/research/README.md`(목록 한 줄)
-- **검증**: `python -m pytest -q`(전체) + 보고서 수치가 `tables.md`와 같은지 확인
+- **검증**: `python -m pytest -q`(전체) + 보고서 수치가 `tables.md`·`benchmark.md`와 같은지 확인
 - **완료 조건**:
-  - [ ] 홈판 위치 근거, 수집 방식·한계, 항목별 표, 반영 제안 목록
-- **커밋**: `docs: Step 5 홈판 노출 글 분석 보고서`
+  - [ ] 홈판 위치 근거, 수집 방식·한계, 항목별 표, 벤치마크 블로그, 반영 제안 목록
+- **커밋**: `docs: Step 6 홈판 노출 글 분석 보고서`
