@@ -111,6 +111,14 @@
   - 검증: pytest 전체 통과. 클립보드 처리는 실제 브라우저로는 아직 확인 안 함(다음 회차 또는 시험 입력으로 확인)
 - **커밋**: `fix(stage07): 새벽 회차 발행 실패 — 같은 이슈 판단, 번호 겹침, 옛 초안, 클립보드 권한 창`
 
+### Step 5b. 지난 며칠 쓴 이슈 거르기
+- **목표**: 오늘만이 아니라 최근 며칠 동안 쓴 이슈도 다시 쓰지 않는다 (2026-12-30 사용자 요청).
+- **파일**: `stages/stage07_publish/run_once.py`, `stages/stage07_publish/run.py`, `sources.yaml`, 테스트
+- **완료 조건**:
+  - [x] `settings.publish.dedup_days: 3` — 오늘 포함 3일치 `out/{날짜}/publish/*.json`의 저장·예약·발행 글을 고르기(`drop_posted`)와 배정(`pick_pairs(history=)`)에서 뺌
+  - [x] 하루 편수 한도는 오늘 글만 셈. 실패(error)·시험(layer_ok) 기록은 거르지 않음
+- **커밋**: `feat(stage07): 지난 며칠 쓴 이슈 거르기`
+
 ---
 
 ## 기록

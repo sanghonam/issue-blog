@@ -31,3 +31,24 @@ def test_archive_drafts_moves_previous_run(tmp_path):
     assert sorted(p.name for p in d.iterdir()) == ["render_note.txt"]
     assert sorted(p.name for p in dest.iterdir()) == ["01_i01.json", "01_i01.md", "02_i03.json"]
     assert ro.archive_drafts(tmp_path / "없음", dest) == 0
+
+
+def test_recent_posted_reads_previous_days(tmp_path):
+    import json
+    def put(day, acc, posts):
+        d = tmp_path / day / "publish"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / f"{acc}.json").write_text(json.dumps({"posts": posts}, ensure_ascii=False), encoding="utf-8")
+    put("2026-12-30", "a", {"i01": {"status": "published", "tags": ["김민경"]}, "i02": {"status": "error", "tags": ["김연경"]}})
+    put("2026-12-29", "b", {"i04": {"status": "scheduled", "tags": ["이효리"]}})
+    put("2026-12-27", "b", {"i01": {"status": "published", "tags": ["옛날"]}})
+    got = ro.recent_posted(tmp_path, "2026-12-30", 3)
+    assert sorted(e["tags"][0] for e in got) == ["김민경", "이효리"]  # 실패 글·3일 넘은 글은 빼고
+    assert [e["tags"][0] for e in ro.recent_posted(tmp_path, "2026-12-30", 1)] == ["김민경"]
+
+
+def test_pick_pairs_skips_history():
+    from stages.stage07_publish import run
+    accs = [{"name": "a", "posts_per_day": 7}, {"name": "b", "posts_per_day": 7}]
+    drafts = [{"id": "i01", "tags": ["이효리", "저스트메이크업2"], "label": None}, {"id": "i02", "tags": ["이민정"], "label": None}]
+    assert run.pick_pairs(drafts, accs, {}, 2, history=[{"tags": ["이효리"]}]) == [("a", "i02")]

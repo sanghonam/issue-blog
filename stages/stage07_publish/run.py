@@ -191,13 +191,15 @@ def same_issue(a: dict[str, Any], b: dict[str, Any]) -> bool:
 
 
 def pick_pairs(drafts: list[dict[str, Any]], accounts: list[dict[str, Any]], logs: dict[str, dict[str, Any]],
-               n: int, extra: bool = False, rng: Any = None) -> list[tuple[str, str]]:
+               n: int, extra: bool = False, rng: Any = None,
+               history: list[dict[str, Any]] | None = None) -> list[tuple[str, str]]:
     """한 번 돌기: 계정마다 1편씩, 서로 다른 이슈, 최대 n편. 반환 [(계정, 이슈 id)].
     drafts: [{id, tags, label}] 좋은 순서(초안 파일 번호 순). 오늘 어느 계정이든 이미 쓴 이슈(내용이 같은 것 포함)는 건너뛰고,
     하루 편수를 채운 계정도 건너뛴다 (2026-12-29 사용자 결정: 계정마다 다른 주제).
     extra: 계정마다 1편씩 배정하고도 쓸 만한 글이 남으면, 남은 글을 무작위 계정에 더 배정
-    (2026-12-29 사용자 결정: "이미 작성했으면 임의로 한 군데 배정해서 두 개 발행")."""
-    posted = [e for lg in logs.values() for e in lg.get("posts", {}).values() if e.get("status") in DONE]
+    (2026-12-29 사용자 결정: "이미 작성했으면 임의로 한 군데 배정해서 두 개 발행").
+    history: 지난 며칠 동안 쓴 글 (같은 이슈 거르기에만 씀, 하루 편수에는 안 셈)."""
+    posted = [e for lg in logs.values() for e in lg.get("posts", {}).values() if e.get("status") in DONE] + list(history or [])
     todo = [d for d in drafts if not any(same_issue(d, e) for e in posted)]
     pairs: list[tuple[str, str]] = []
     for acc in accounts:

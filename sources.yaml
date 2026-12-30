@@ -63,6 +63,7 @@ settings:
   publish:                          # Stage 7 발행 (2026-12-29 사용자 결정: 이슈 글이라 하루 여러 번, 계정마다 다른 주제)
     mode: now                       # now(즉시 발행) | schedule(예약 발행) | save(임시저장만, 시험용) — 이 한 줄로 바꿈
     posts_per_run: 2                # 한 번 돌 때 글 수. 계정마다 1편, 서로 다른 주제
+    dedup_days: 3                   # 오늘 포함 최근 이 일수 동안 쓴 이슈(같은 주인공·머리말)는 다시 안 씀 (2026-12-30 사용자)
     topic: null                     # 네이버 발행 창 "주제"(예: 스타·연예인). 지금은 고르지 않음. 카테고리는 계정별(publish_accounts.yaml category, 2026-12-29 사용자: 스타·연예)
     lead_minutes: 20                # schedule일 때: 입력을 마친 뒤 이 시간 뒤로 예약
     minute_step: 10                 # 네이버 예약 분 단위
