@@ -77,8 +77,18 @@ def test_mismatched_photo_is_dropped_not_rewritten():
     """B-18: 분위기가 반대인 사진은 글을 고치지 않고 사진만 뺀다. 대표 사진은 그대로."""
     d = make_draft()
     d["blocks"].insert(2, {"type": "image_slot", "file": "x.jpg", "desc": "활짝 웃는 화보", "credit": "사진=a (자료 사진)"})
+    d["blocks"] += [{"type": "image_slot", "file": f"e{k}.jpg"} for k in range(5)]  # 빼도 최소 5장이 남는 글
     qa_issues = [[{"id": "B-18", "block": 3, "sentence": "s", "reason": "눈물 문단 옆 웃는 화보"}], [], []]
     fn, calls = fake_factory(["이효리는 손톱이", "아팠다고 털어놨습니다"], qa_issues)
     d, info = fix.review_post(d, MATERIAL, fn, writer_model="w", qa_model="q", effort=None)
     assert d["blocks"][2]["file"] is None and d["blocks"][2]["dropped"].startswith("B-18")
     assert d["blocks"][0].get("main") and any(s["step"].startswith("맥락 안 맞는 사진") for s in info["log"])
+
+
+def test_mismatched_photo_stays_when_drop_goes_below_minimum():
+    """빼면 사진이 최소 장수 밑으로 내려가면 분위기가 안 맞아도 그대로 둔다 (2026-12-31 사용자 결정)."""
+    d = make_draft()
+    d["blocks"].insert(2, {"type": "image_slot", "file": "x.jpg", "desc": "활짝 웃는 화보"})
+    d["blocks"] += [{"type": "image_slot", "file": f"e{k}.jpg"} for k in range(3)]  # 전부 5장
+    assert fix.drop_mismatched_photos(d, [{"id": "B-18", "block": 3, "reason": "눈물 문단 옆 웃는 화보"}]) == []
+    assert d["blocks"][2]["file"] == "x.jpg" and "dropped" not in d["blocks"][2]
