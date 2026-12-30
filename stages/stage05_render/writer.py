@@ -17,7 +17,8 @@ import re
 from pathlib import Path
 from typing import Any, Callable
 
-PROMPT_VERSION = "writer-v11"  # v11: 이모지 자리·후보 글마다 무작위(2026-12-30) / v7: 사진 용도(이번 장면·인물 사진) / v8: 분위기 반대 사진 피하기 / v9: 소제목·형광펜 구절
+TAG_MAX = 10  # 목표 8~10개(검사는 6~10개 허용, checks.py B-10) (2026-12-30 홈판 분석: 연예 글 태그 중앙값 10개)
+PROMPT_VERSION = "writer-v12"  # v12: 태그 8~10개(2026-12-30 홈판 분석) / v11: 이모지 자리·후보 글마다 무작위(2026-12-30) / v7: 사진 용도(이번 장면·인물 사진) / v8: 분위기 반대 사진 피하기 / v9: 소제목·형광펜 구절
 MAX_BODY_PHOTOS = 9  # 사진 목표 10장 = 대표 1 + 본문 9 (BODY_RULES §4)
 ROOT = Path(__file__).resolve().parents[2]
 RULE_FILES = ("docs/TITLE_RULES.md", "docs/BODY_RULES.md")
@@ -75,7 +76,7 @@ BASE_INSTRUCTIONS = """너는 네이버 연예 블로그 글을 쓰는 작가다
 - outro_lines: 마무리 2~3문장을 줄로 끊은 목록
 - mood: 감동·웃음·놀람·응원·설렘·무거움 중 하나 (스티커 고르기용)
 - sticker_after: 스티커 자리. 전개 블록 번호(1부터) 또는 0(마무리 뒤)
-- tags: 2~5개, 인물명·프로그램명 포함, # 없이"""
+- tags: 8~10개, # 없이, 띄어쓰기 없이. 이 순서로 채운다: 주인공 인물 → 프로그램·작품 → 방송사·매체 → 사건 키워드(예: 연예대상, 결혼발표) → 함께 나온 인물 → 인물+사건(예: 전현무대상) → 관련 검색어. 재료에 없는 사실·인물은 넣지 않는다"""
 
 LINES = {"type": "array", "items": {"type": "string"}}
 MOODS = ["감동", "웃음", "놀람", "응원", "설렘", "무거움"]
@@ -294,6 +295,7 @@ def assemble_draft(data: dict[str, Any], material: dict[str, Any], *, date: str,
     if items:
         blocks.append({"type": "sources", "items": items})
     tags = [t.strip().lstrip("#").replace(" ", "") for t in (data.get("tags") or []) if isinstance(t, str) and t.strip()]
+    tags = list(dict.fromkeys(t for t in tags if t))  # 같은 태그 두 번 빼기
     return {
         "date": date,
         "issue_id": material.get("issue_id"),
@@ -305,7 +307,7 @@ def assemble_draft(data: dict[str, Any], material: dict[str, Any], *, date: str,
         "blocks": blocks,
         "highlights": _highlights(data.get("highlights"), blocks),
         "mood": mood,
-        "tags": tags[:5],
+        "tags": tags[:TAG_MAX],
         "model": model,
         "prompt_version": PROMPT_VERSION,
         "photos": {"given": len(photos), "used": sorted(used), "unused": sorted(set(photos) - used), "issues": issues}

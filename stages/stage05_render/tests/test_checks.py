@@ -191,3 +191,10 @@ def test_mada_boda_not_sentence_end():
     lines = ["로아가 말을 잘할 때마다", "그런 마음이 든다고 하네요", "사진 한 장이", "긴 축하 글보다", "더 많은 걸 말해 주는 것 같네요"]
     assert [len(s) for s in ck.sentences(lines)] == [2, 3]
     assert "B-7" not in ids(ck.body_check(draft_of(lines), MATERIAL))
+
+
+def test_tag_count_range_2026_12_30():
+    eight = ("이효리", "저스트메이크업2", "쿠팡플레이", "메이크업", "손톱", "이효리눈물", "예능", "결승")
+    assert "B-10" not in ids(ck.body_check(draft_of(GOOD, tags=eight), MATERIAL))
+    r = ck.body_check(draft_of(GOOD, tags=eight[:4]), MATERIAL)
+    assert any("4개" in i["reason"] for i in r["items"] if i["id"] == "B-10")

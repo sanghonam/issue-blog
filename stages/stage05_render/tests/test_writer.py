@@ -158,3 +158,9 @@ def test_emoji_plan_random_per_post():
     assert len({p["후보(앞쪽 우선)"][0] for p in plans}) > 3      # 첫 후보도 달라짐
     assert wr.emoji_plan("heavy") is None
     assert "이번 글 이모지" in wr.build_user_message(MATERIAL, DATE, random.Random(1))
+
+
+def test_tags_deduped_and_capped_at_10():
+    out = dict(LLM_OUT, tags=["#이효리", "이효리", "저스트 메이크업"] + [f"태그{i}" for i in range(12)])
+    d = wr.assemble_draft(out, MATERIAL, date=DATE, model="m")
+    assert d["tags"][:2] == ["이효리", "저스트메이크업"] and len(d["tags"]) == 10

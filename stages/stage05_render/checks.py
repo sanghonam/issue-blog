@@ -223,8 +223,8 @@ def body_check(draft: dict[str, Any], material: dict[str, Any]) -> dict[str, Any
 
     # B-10 태그
     tags = [norm_quote(t) for t in draft.get("tags") or []]
-    if not 2 <= len(tags) <= 5:
-        items.append(_item("B-10", "F", f"태그 {len(tags)}개 (2~5개)"))
+    if not 6 <= len(tags) <= 10:  # 목표 8~10개, 6~7개 허용 (2026-12-30 홈판 분석)
+        items.append(_item("B-10", "F", f"태그 {len(tags)}개 (6~10개, 목표 8~10개)"))
     for need in names + works[:1]:
         if need and not any(norm_quote(need) in t for t in tags):
             items.append(_item("B-10", "F", f"태그에 '{need}' 없음"))
