@@ -41,7 +41,9 @@ from common.topic import cache_rel, current_topic, out_rel  # noqa: E402,F401  �
 TABS = 3     # 구글 검색 동시 탭 수 (2026-12-29 속도 개선)
 WORKERS = 3  # 이슈 몇 개의 사진을 동시에 모을지 (2026-12-29 사용자: 동시에 처리 가능한 건 동시에)
 TARGET = 10  # 사용자 결정 2026-12-29: 기본 10장, 안 되면 있는 만큼
-MIN_OK = 2   # 통과 사진이 이보다 적으면 그 이슈는 쓰지 않고 다음 이슈로 (2026-12-29 사용자: "그정도면 그냥 다른 주제 쓰자")
+MIN_OK = 5   # 통과 사진이 이보다 적으면 그 이슈는 쓰지 않고 다음 이슈로 (2026-12-29 사용자: "그정도면 그냥 다른 주제 쓰자".
+             # 2026-12-30 2 → 5: 사진 2~3장 글은 사진 사이가 20줄 넘게 벌어짐. 사용자: "2장은 오바", "5장은 있어야")
+FILL_MAX = 30  # 모자랄 때 주인공 단독 사진으로 채우려고 다시 보는 후보 수 상한
 MAX_SPARE = 5
 FEW_PHOTOS = 5  # 이번 장면 사진이 이보다 적으면 자료 사진(설명 글로 인물 확인, 장면은 다름)도 쓴다
                 # (2026-12-29 사용자: "사진 많이 없으면 문맥상 괜찮으면 써도 되는 거 같은데")  # 빠진 자리를 채우려고 더 볼 후보 이슈 수
@@ -88,7 +90,11 @@ def run_round(iid: str, issue: dict[str, Any], round_no: int, used: set[str], wo
         raw = {"queries": []}
     if relevance is not None:  # 출처 페이지가 이번 이슈인지 (글자만, 사진 검수 전)
         t = time.perf_counter()
-        raw["queries"], c, info_pages = al.filter_pages(issue, raw.get("queries") or [], *relevance)
+        before = raw.get("queries") or []
+        raw["queries"], c, info_pages = al.filter_pages(issue, before, *relevance)
+        kept = {id(p) for q in raw["queries"] for p in q.get("pages") or []}
+        # 이번 이슈 페이지가 아니라서 뺀 것 — 사진이 모자라면 주인공 단독 사진을 여기서 채운다 (fill_person)
+        dropped = [dict(q, pages=[p for p in q.get("pages") or [] if id(p) not in kept]) for q in before]
         timing.update(page_filter_s=round(time.perf_counter() - t, 1), page_filter_cost=c, **info_pages)
         print(f"{iid} {round_no}회차: 출처 페이지 {info_pages['pages']}개 중 이번 이슈 {info_pages['related']}개")
     note = {q["q"]: q.get("note") for q in queries}
@@ -96,7 +102,8 @@ def run_round(iid: str, issue: dict[str, Any], round_no: int, used: set[str], wo
         q.setdefault("note", note.get(q.get("q")))
     for q in queries:
         used.add(norm_name(q["q"]))
-    return raw.get("queries") or [], {"queries": [q["q"] for q in queries], "rc": rc, "timing": timing}
+    return raw.get("queries") or [], {"queries": [q["q"] for q in queries], "rc": rc, "timing": timing,
+                                      "_dropped": [q for q in (dropped if relevance is not None else []) if q["pages"]]}
 
 
 def load_plan(path: Path, issue: dict[str, Any] | None = None) -> dict[str, Any] | None:
@@ -158,11 +165,13 @@ def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageSt
     used: set[str] = set()
     cache: dict[str, Any] = {}  # 회차마다 전체 재검수하되, 이미 판정한 사진은 모델을 다시 부르지 않음
     page_done: dict[str, Any] = {}  # 다른 기사 사진 판정 (사진별, 회차마다 다시 안 봄)
+    dropped_q: list[dict[str, Any]] = []  # 이번 이슈가 아니라서 뺀 구글 페이지
     for r, stages in enumerate([(), *ROUND_GROUPS]):
         info: dict[str, Any] = {"queries": ["이슈 기사"], "timing": {}}
         if r > 0:
             new_q, info = run_round(iid, issue, r, used, work, date_iso, script_fn, stages, plan, relevance=(call_fn, model))
             all_queries += new_q
+            dropped_q += info.pop("_dropped", [])
         cands = se.register({"queries": all_queries}, issue, store, keep)
         t = time.perf_counter()
         n_other = page_check.mark(cands, page_fn, page_done)
@@ -180,6 +189,15 @@ def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageSt
         cands, {}, issue, accounts, call_fn, model, cache=cache, person_photos=True), False)
     if fb:
         print(f"{iid}: 이번 장면 사진이 {FEW_PHOTOS}장 미만 → 자료 사진 허용, 통과 {sum(x['review']['grade'] == 'P' for x in reviewed)}장")
+    n_pass = sum(x["review"]["grade"] == "P" for x in reviewed)
+    if n_pass < MIN_OK and dropped_q:
+        t = time.perf_counter()
+        reviewed, c, added = fill_person(cands, dropped_q, all_queries, issue, store, keep, accounts, call_fn, model, cache,
+                                         page_fn, page_done, MIN_OK - n_pass)
+        cost += c
+        fb = fb or bool(added)
+        timing["fill_s"] = round(time.perf_counter() - t, 1)
+        print(f"{iid}: 통과 {n_pass}장 < 최소 {MIN_OK}장 → 주인공 단독 사진 {added}장으로 채움 ({timing['fill_s']}초)")
     timing["total_s"] = round(time.perf_counter() - t_all, 1)
     for x in reviewed:
         if x["review"]["grade"] == "F" and x["sha256"] in store.images:
@@ -193,6 +211,41 @@ def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageSt
     se.contact_sheet(passed, work / f"{iid}_passed.jpg")
     print(f"{iid}: 통과 {len(passed)}/{target}장" + (f" — {warn}" if warn else ""))
     return doc
+
+
+def fill_person(cands: list[dict[str, Any]], dropped_q: list[dict[str, Any]], all_queries: list[dict[str, Any]],
+                issue: dict[str, Any], store: ImageStore, keep: Path, accounts: Any, call_fn: Callable[..., Any], model: str,
+                cache: dict[str, Any], page_fn: Any, page_done: dict[str, Any], need: int) -> tuple[list[dict[str, Any]], float, int]:
+    """이슈 사진이 최소에 못 미치면 주인공 단독 사진(작품 스틸·행사·셀카)으로 **최소까지만** 채운다.
+    (2026-12-30 사용자: "없으면 작품스틸 행사사진 셀카등 조보아 단독사진들로 최소만 채우면되지")
+    재료: 구글이 찾았지만 '이번 이슈 페이지 아님'으로 뺀 페이지의 사진 중, 페이지 제목에 주인공 이름이 있는 것.
+    검수는 자료 사진 기준(review.is_person_photo: 글 주인공이 주인공, 혼자 나온 사진, 워터마크·카드뉴스 등은 그대로 탈락).
+    반환: (전체 검수 결과, 비용, 채운 장수)."""
+    from stages.stage06_images.review import person_check
+
+    main = (issue.get("headline_people") or issue.get("people") or [""])[0]
+    old = {c["sha256"] for c in cands}
+    every = se.register({"queries": all_queries + dropped_q}, issue, store, keep)
+    new = [c for c in every if c["sha256"] not in old and person_check(c, main, accounts)[0] == "caption"][:FILL_MAX]
+    if not new:
+        return review_candidates(cands, {}, issue, accounts, call_fn, model, cache=cache, person_photos=True) + (0,)
+    for k, c in enumerate(new, start=len(cands) + 1):
+        c.update(n=k, fill=True)
+    page_check.mark(new, page_fn, page_done)
+    reviewed, cost = review_candidates(cands + new, {}, issue, accounts, call_fn, model, cache=cache, person_photos=True)
+    added = 0
+    for c in reviewed:
+        rv = c["review"]
+        if not (c.get("fill") and rv["grade"] == "P"):
+            continue
+        if rv.get("people") == 1 and added < need:
+            added += 1
+            rv["use"] = "인물"
+            rv["reasons"].append("이슈 사진이 모자라 주인공 단독 자료 사진으로 채움")
+        else:
+            rv.update(grade="W", **{"pass": False})
+            rv["reasons"].append("자료 사진은 최소 장수까지만, 혼자 나온 사진만 씀")
+    return reviewed, cost, added
 
 
 SKIP_FLAGS = ("expired", "episode")  # Stage 4가 후보에서 뺀 이슈 (처음 터진 지 오래됨, 회차 줄거리)
