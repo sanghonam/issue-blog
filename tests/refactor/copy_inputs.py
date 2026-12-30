@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""구조 개편 비교용 입력 픽스처 복사 (한 번만 쓰는 도구, docs/REFACTOR_ACCEPTANCE.md §0).
+"""구조 개편 비교용 입력 픽스처 복사 (한 번만 쓰는 도구, docs/archive/REFACTOR_ACCEPTANCE.md §0).
 
     python -X utf8 tests/refactor/copy_inputs.py <원래 폴더의 out 경로>
 

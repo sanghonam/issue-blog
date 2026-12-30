@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""구조 개편 비교 테스트 공통 (docs/REFACTOR_ACCEPTANCE.md). 구조 개편 중에 고치지 않는다."""
+"""구조 개편 비교 테스트 공통 (docs/archive/REFACTOR_ACCEPTANCE.md). 구조 개편 중에 고치지 않는다."""
 from __future__ import annotations
 
 import json

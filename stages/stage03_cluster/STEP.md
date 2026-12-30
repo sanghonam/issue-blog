@@ -3,6 +3,7 @@
 > 관련 문서: [`AGENTS.md`](../../AGENTS.md) · [`docs/WORKFLOW.md`](../../docs/WORKFLOW.md) · [`docs/DESIGN.md`](../../docs/DESIGN.md) — §5 Stage 3
 > 폴더: `stages/stage03_cluster/`
 > 실행 진입점: `python stages/stage03_cluster/run.py --date today`
+> 경로 읽는 법 (2026-12-30 주제별 구조): `sources.yaml` → `settings.yaml`(공통)·`topics/entertain/topic.yaml`(연예), `out/{date}` → `out/entertain/{date}`, 연예 전용 코드는 `topics/entertain/`. 아래 작업 기록은 당시 이름 그대로 둔다.
 > 진행 방법: STEP 하나 끝날 때마다 검증 통과 확인 → 이 문서 진행표·완료 조건 체크 → 코드와 같은 커밋 (1 STEP = 1 커밋).
 
 ---
@@ -22,10 +23,10 @@
 ## 1. 입출력
 
 ### 입력
-- `out/{date}/extracted.jsonl` (Stage 2)
-- `sources.yaml` → `settings.cluster_window_hours`
+- `out/entertain/{date}/extracted.jsonl` (Stage 2)
+- `settings.yaml` → `settings.cluster_window_hours`
 
-### 출력 (`out/{date}/`)
+### 출력 (`out/entertain/{date}/`)
 | 파일 | 내용 |
 |---|---|
 | `clusters.json` | 클러스터 목록 (스키마: DESIGN §5 Stage 3) |
@@ -103,4 +104,4 @@ stages/stage03_cluster/
 - (2026-12-29 Step 2) `run.py --date 2026-12-29` 실행: 98건 → **62 클러스터**(1건짜리 48), 0.05초. 엣지 `same_event_person` 76 / `people_2plus` 10 / `person_work` 9.
   - c01 임영웅 차트기록 9건, **c02 옥순·영호 7건(논란 5 + 열애 2)**, c03 임영웅 등 연말 기부 5건, c04 수지·송혜교 시사회 5건, c05 이찬원 전국노래자랑 4건, c06 이서진 SBS 연예대상 3건, c07 무명전설2 3건
   - 임영웅은 차트기록(c01)·기부선행(c03)·장관 표창 수상(c22)이 별도 클러스터로 유지됨
-  - 남은 과제(Stage 4 LLM 병합 대상): 같은 인물 표기 차이(`하루카`/`하루카토요다`)는 다른 공유 인물 덕에 묶였지만, 단독이면 갈라질 수 있음
+  - 남은 과제(Stage 4 LLM 병합 대상): 같은 인물 표기 차이(`하루카`/`하루카토요다`)는 다른 공유 인물 덕에 묶였지만, 단독이면 갈라질 수 있음 → Stage 04 LLM 병합(`same_story`)이 맡음

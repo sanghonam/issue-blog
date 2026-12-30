@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""구조 개편 비교용 골든 파일 만들기 (docs/REFACTOR_ACCEPTANCE.md §0).
+"""구조 개편 비교용 골든 파일 만들기 (docs/archive/REFACTOR_ACCEPTANCE.md §0).
 
     python -X utf8 tests/refactor/make_golden.py
 
 **구조를 바꾸기 전 코드에서만** 돌린다(시작 기준 커밋 2d5b147).
-다시 만들어도 되는 경우는 stage03-cluster에서 동작을 일부러 바꾼 커밋을 합쳤을 때뿐이다(근거를 REFACTOR_STEP.md에).
+다시 만들어도 되는 경우는 stage03-cluster에서 동작을 일부러 바꾼 커밋을 합쳤을 때뿐이다(근거를 docs/archive/REFACTOR_STEP.md에).
 """
 from __future__ import annotations
 

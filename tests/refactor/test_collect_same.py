@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""C1 수집 결과가 같다 (docs/REFACTOR_ACCEPTANCE.md)."""
+"""C1 수집 결과가 같다 (docs/archive/REFACTOR_ACCEPTANCE.md)."""
 import pytest
 
 import harness as h

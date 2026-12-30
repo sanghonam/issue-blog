@@ -1,6 +1,8 @@
 # 주제별 구조 개편 — 작업 지시서 + 진행표
 
-> 설계: `docs/DESIGN.md` §9. 검수 조건: `docs/REFACTOR_ACCEPTANCE.md`(2단계에서 작성).
+> **완료·보관 (2026-12-30).** 주제별 구조 개편은 끝나 `stage03-cluster`에 합쳤다(`e6d167e`). 이 문서는 `docs/`에서 `docs/archive/`로 옮긴 기록이다. 지금 구조는 `docs/DESIGN.md` §9, 다른 PC 설정은 `docs/SETUP.md`.
+
+> 설계: `docs/DESIGN.md` §9. 검수 조건: `docs/archive/REFACTOR_ACCEPTANCE.md`(2단계에서 작성).
 > 작업 브랜치: `claude/topic-structure-63a3ae` (워크트리). 실제 발행 중인 원래 폴더·`stage03-cluster` 브랜치는 건드리지 않는다.
 > 시작 기준 커밋: `2d5b147` (stage03-cluster와 같음). 이 기준에서 전체 테스트 362 passed, 1 skipped.
 
@@ -14,7 +16,7 @@
 
 ### Step 1. 주제별 구조 설계 적기
 - **목표**: 공통/주제별 경계, 수집기 결과 모양, 폴더 구성, 설정 읽는 순서, 실행 인자, 계정별 주제를 문서로 정한다.
-- **파일**: `docs/DESIGN.md`(§3에 안내 한 줄, §9 추가), `docs/REFACTOR_STEP.md`(이 파일)
+- **파일**: `docs/DESIGN.md`(§3에 안내 한 줄, §9 추가), `docs/archive/REFACTOR_STEP.md`(이 파일)
 - **구현 내용**:
   - §9.3 공통/주제별 경계 표 (파일·함수 단위)
   - §9.4 수집기 입력(`ctx`)·결과(`CollectResult`)·항목 한 건의 필드·타입
@@ -30,8 +32,8 @@
 - **커밋**: `docs: 주제별 구조 설계 (DESIGN §9)`
 
 ### Step 2. 검수 조건 문서 쓰기
-- **목표**: `docs/REFACTOR_ACCEPTANCE.md`에 검수 조건을 번호 매겨 적고, 조건마다 확인할 테스트 이름을 짝짓는다.
-- **파일**: `docs/REFACTOR_ACCEPTANCE.md`, `docs/REFACTOR_STEP.md`
+- **목표**: `docs/archive/REFACTOR_ACCEPTANCE.md`에 검수 조건을 번호 매겨 적고, 조건마다 확인할 테스트 이름을 짝짓는다.
+- **파일**: `docs/archive/REFACTOR_ACCEPTANCE.md`, `docs/archive/REFACTOR_STEP.md`
 - **검증**: `python -m pytest -q` (코드 변경 없음)
 - **완료 조건**:
   - [x] 검증 명령 통과
@@ -165,7 +167,7 @@
 - **커밋**: `refactor: 단계 기본 출력·캐시 위치를 주제 기준으로`
 
 ### Step 13. (반복 8) 결과 표 채우고 3단계 마침 — C19
-- **목표**: 모든 조건 확인 후 `docs/REFACTOR_ACCEPTANCE.md` 결과 표의 "구조 개편 후" 칸 채우기.
+- **목표**: 모든 조건 확인 후 `docs/archive/REFACTOR_ACCEPTANCE.md` 결과 표의 "구조 개편 후" 칸 채우기.
 - **검증**:
   - `python -m pytest -q` → 430 passed, 1 skipped (원래 있던 1개)
   - `python -m pytest tests/refactor -rA -q` → 68 PASSED, 건너뜀 0 (새 기능 C12-b·C15·C18 포함)
