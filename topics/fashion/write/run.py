@@ -1,0 +1,229 @@
+# -*- coding: utf-8 -*-
+"""스타 패션 글쓰기 실행기 (F1~F3 → 사진 → 글). 발행은 하지 않는다.
+
+    python -X utf8 topics/fashion/write/run.py --date 2026-12-30 \
+        --candidates out/fashion/2026-12-30/select_f2set/candidates.json \
+        --photos out/fashion/2026-12-30/photos/photos.json --ids f01,f04
+결과: out/fashion/{date}/write/{id}.json · {id}.md(초안, 출처 포함) · preview.html(사진과 같이 보기)
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import html
+import io
+import json
+import random
+import re
+import sys
+from datetime import date
+from pathlib import Path
+from typing import Any, Callable
+
+ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from topics.fashion.write import checks as K  # noqa: E402
+from topics.fashion.write.prompt import PROMPT_VERSION, WRITER_SCHEMA, build_system_prompt, build_user_message  # noqa: E402
+
+MAX_FIX = 2  # 검사에서 errors가 나오면 이유를 붙여 다시 쓰게 한다
+
+
+def build_material(c: dict[str, Any], ph: dict[str, Any], today: date,
+                   excerpts: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """F2 후보 + 사진 결과 → 글쓰기 재료. 사진 번호 1 = 대표(1:1)."""
+    from topics.fashion.select.run import shop_price
+    m1 = c.get("m1") or {}
+    kept = [p for p in ph["photos"] if not p.get("reject") and p.get("use") != "상품 확인용 (모델 화보)"]
+    main_n = (ph.get("main") or {}).get("n")
+    main = next((p for p in kept if p["n"] == main_n), None)
+    order = ([main] if main else []) + [p for p in kept if p is not main]
+    photos = []
+    for k, p in enumerate(order, 1):
+        cl = p.get("classify") or {}
+        photos.append({"no": k, "use": p["use"], "desc": (cl.get("reason") or "")[:160], "file": p["file"],
+                       "main_file": (ph.get("main") or {}).get("file") if k == 1 else None,
+                       "src": p.get("src"), "blog": p.get("blog"), "origin": p.get("origin"), "post_url": p.get("post_url")})
+    price = c.get("price") or {}
+    if c.get("type") == "정보형" and c.get("m2") and not price.get("status"):
+        price = shop_price(c["m2"], m1, today)  # 판매 상태가 생기기 전 후보
+    return {"id": c["id"], "type": c.get("type"), "person": c["person"], "item": c["item"],
+            "scene": re.sub(r"\s*\([^)]*B\d[^)]*\)", "", c.get("scene_used") or c.get("scene") or ""), "scene_date": m1.get("scene_date"),
+            "brand": m1.get("brand") if c.get("type") == "정보형" else None, "brands_seen": m1.get("brands_seen") or [],
+            "price": price if c.get("type") == "정보형" else {}, "photos": photos, "excerpts": excerpts or []}
+
+
+def blog_excerpts(c: dict[str, Any], posts_dir: Path, limit: int = 3, chars: int = 1200) -> list[dict[str, Any]]:
+    """같은 장면이라고 확인한 블로그 글 본문 앞부분 (캐시에서만 읽음)."""
+    from topics.fashion.photos.collect import scene_sources
+    from topics.fashion.select.run import post_text
+    out = []
+    for s in scene_sources(c):
+        bid, log_no = s["url"].rstrip("/").rsplit("/", 2)[-2:]
+        f = posts_dir / f"{bid}_{log_no}.html"
+        if f.exists():
+            txt, _ = post_text(f.read_text(encoding="utf-8", errors="ignore"))
+            if txt.strip():
+                out.append({"블로그": bid, "본문": txt[:chars]})
+        if len(out) >= limit:
+            break
+    return out
+
+
+def write_one(mat: dict[str, Any], llm: Callable[..., Any], model: str, rng: random.Random | None = None,
+              log: Callable[[str], None] = print) -> dict[str, Any]:
+    system, user = build_system_prompt(), build_user_message(mat, rng)
+    tries, cost = [], 0.0
+    for k in range(MAX_FIX + 1):
+        res = llm(system=system, user=user, schema=WRITER_SCHEMA, model=model, effort="low", timeout=600)
+        cost += getattr(res, "cost_usd", 0.0) or 0.0
+        if not res.ok:
+            return {"ok": False, "error": res.error, "cost_usd": cost}
+        d = res.data
+        blocks = K.assemble(d, mat)
+        body = "\n".join(K.body_lines(blocks))
+        best, rows = K.pick_title(d["title_candidates"], mat, body)
+        chk = K.body_check(d, blocks, mat)
+        if best is None:
+            chk["errors"].append("제목 후보가 모두 탈락")
+        tries.append({"errors": chk["errors"]})
+        if not chk["errors"] or k == MAX_FIX:
+            break
+        log(f"  {mat['id']}: 검사 {len(chk['errors'])}건 → 고쳐 쓰게 함")
+        user = (build_user_message(mat, rng) + "\n\n지난 답에서 아래가 규칙에 어긋났다. 고쳐서 처음부터 다시 써라:\n- "
+                + "\n- ".join(chk["errors"] + [f"제목 '{r['text']}': {', '.join(r['fail'])}" for r in rows if r["fail"]]))
+    return {"ok": True, "prompt_version": PROMPT_VERSION, "model": model, "cost_usd": round(cost, 4), "tries": tries,
+            "title": best["text"] if best else d["title_candidates"][0]["text"], "title_rows": rows, "data": d,
+            "blocks": blocks, "check": chk}
+
+
+# ------------------------------------------------------------------ 보여 주기
+def _thumb(path: str, side: int = 560) -> str:
+    from PIL import Image
+    try:
+        im = Image.open(path).convert("RGB")
+        im.thumbnail((side, side * 2))
+        b = io.BytesIO()
+        im.save(b, "JPEG", quality=78)
+        return "data:image/jpeg;base64," + base64.b64encode(b.getvalue()).decode()
+    except Exception:
+        return ""
+
+
+def _mark(line: str, d: dict[str, Any]) -> str:
+    s = html.escape(line)
+    for h in d.get("highlights") or []:
+        s = s.replace(html.escape(h), f'<mark>{html.escape(h)}</mark>')
+    for b in d.get("bolds") or []:
+        s = s.replace(html.escape(b), f"<b>{html.escape(b)}</b>")
+    return s
+
+
+def to_markdown(mat: dict[str, Any], w: dict[str, Any]) -> str:
+    d = w["data"]
+    L = [f"# {w['title']}", "", f"- 글감 {mat['id']} · {mat['type']} · {mat['person']} {mat['item']} · 장면: {mat['scene']}",
+         f"- 모델 {w['model']} · {w['prompt_version']} · ${w['cost_usd']} · 고쳐 쓰기 {len(w['tries']) - 1}번", "",
+         "## 제목 후보", "", "| 타입 | 후보 | 점수 | 탈락 이유 |", "|---|---|---|---|"]
+    for r in w["title_rows"]:
+        L.append(f"| {r['type']} | {r['text']} | {r['total']} {r['score']} | {', '.join(r['fail'])} |")
+    L += ["", "## 본문", ""]
+    for b in w["blocks"]:
+        if b["kind"] == "photo":
+            p = mat["photos"][b["no"] - 1] if 0 < b["no"] <= len(mat["photos"]) else {}
+            L.append(f"[사진 {b['no']}: {p.get('use', '?')}]")
+        elif b["kind"] == "heading":
+            L.append(f"> {b['text']}")
+        else:
+            L += b["lines"]
+        L.append("")
+    L += ["태그: " + " ".join("#" + t for t in d["tags"]), "", "## 검사",
+          *[f"- ❌ {e}" for e in w["check"]["errors"]], *[f"- ⚠️ {x}" for x in w["check"]["warnings"]],
+          "", "## 사진 출처 (초안에만, 발행 글에는 넣지 않음)", ""]
+    L += [f"- {p['no']}. {p['use']} · {p.get('origin')} {p.get('blog')} {p.get('post_url') or p.get('src') or ''}" for p in mat["photos"]]
+    return "\n".join(L) + "\n"
+
+
+def to_html(items: list[tuple[dict[str, Any], dict[str, Any]]]) -> str:
+    css = """body{font-family:'Malgun Gothic',sans-serif;background:#f3f3f3;margin:0;padding:20px;color:#222}
+.wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:center}.post{background:#fff;width:440px;padding:22px 18px;border-radius:10px;box-shadow:0 1px 4px #0002}
+.meta{width:440px;font-size:13px;background:#fff;border-radius:10px;padding:14px 16px;box-shadow:0 1px 4px #0002;align-self:flex-start}
+h1{font-size:20px;line-height:1.4;margin:4px 0 14px}.post img{width:100%;border-radius:4px;margin:6px 0}.sq{aspect-ratio:1/1;object-fit:cover}
+p{text-align:center;margin:12px 0;line-height:1.75;font-size:15px}.q{border-left:3px solid #999;margin:18px 10px;padding:6px 12px;color:#333;text-align:center;font-weight:bold}
+.info{background:#fafafa;border:1px solid #e3e3e3;border-radius:6px;padding:10px 14px;margin:14px 0;font-size:14px;line-height:1.8}
+mark{background:#fff8b2}.tags{color:#0a6ebd;font-size:13px;margin-top:16px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:4px;font-size:12px;vertical-align:top}
+.fail{color:#a33}.best{background:#e8f6ea}"""
+    H = [f'<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><title>패션 시험 글</title><style>{css}</style><body>']
+    for mat, w in items:
+        d = w["data"]
+        H.append('<div class="wrap"><div class="post">' + f"<h1>{html.escape(w['title'])}</h1>")
+        for b in w["blocks"]:
+            if b["kind"] == "photo":
+                if 0 < b["no"] <= len(mat["photos"]):
+                    p = mat["photos"][b["no"] - 1]
+                    src = _thumb(p.get("main_file") or p["file"])
+                    H.append(f'<img src="{src}"' + (' class="sq"' if b["no"] == 1 else "") + ">")
+            elif b["kind"] == "heading":
+                H.append(f'<div class="q">{html.escape(b["text"])}</div>')
+            elif b["kind"] == "info":
+                H.append('<div class="info">' + "<br>".join(_mark(x, d) for x in b["lines"]) + "</div>")
+            else:
+                H.append("<p>" + "<br>".join(_mark(x, d) for x in b["lines"]) + "</p>")
+        H.append('<div class="tags">' + " ".join("#" + html.escape(t) for t in d["tags"]) + "</div></div>")
+        H.append(f'<div class="meta"><b>{mat["id"]} · {mat["type"]}</b> · {html.escape(mat["person"])} {html.escape(mat["item"])}<br>'
+                 f'장면: {html.escape(mat["scene"] or "")}<br>본문 {w["check"]["chars"][0]}자 · 사진 {len(mat["photos"])}장 · ${w["cost_usd"]}'
+                 '<h3>제목 후보</h3><table><tr><th>타입</th><th>후보</th><th>점수</th></tr>')
+        for r in w["title_rows"]:
+            cls = "best" if r["text"] == w["title"] else ""
+            H.append(f'<tr class="{cls}"><td>{r["type"]}</td><td>{html.escape(r["text"])}</td><td>{r["total"]}'
+                     + (f'<div class="fail">탈락: {html.escape(", ".join(r["fail"]))}</div>' if r["fail"] else
+                        f'<div>{html.escape(str(r["score"]))}</div>') + "</td></tr>")
+        H.append("</table><h3>검사</h3>" + ("".join(f'<div class="fail">❌ {html.escape(e)}</div>' for e in w["check"]["errors"]) or "<div>오류 없음</div>")
+                 + "".join(f"<div>⚠️ {html.escape(x)}</div>" for x in w["check"]["warnings"]) + "</div></div><hr>")
+    return "\n".join(H) + "</body></html>"
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--date", required=True)
+    ap.add_argument("--candidates", required=True)
+    ap.add_argument("--photos", required=True)
+    ap.add_argument("--ids", required=True)
+    ap.add_argument("--out", default=None)
+    ap.add_argument("--model", default="claude-opus-5-5")  # settings.yaml writer_model과 같게
+    a = ap.parse_args(argv)
+    from common.llm import call_claude
+    from common.topic import cache_root, out_root
+    today = date.fromisoformat(a.date)
+    out = Path(a.out) if a.out else out_root("fashion") / a.date / "write"
+    out.mkdir(parents=True, exist_ok=True)
+    cands = {c["id"]: c for c in json.loads(Path(a.candidates).read_text(encoding="utf-8"))}
+    f2 = Path(a.candidates).with_name("candidates_f2.json")  # m2(쇼핑 판정)가 따로 남은 경우
+    if f2.exists():
+        for c in json.loads(f2.read_text(encoding="utf-8")):
+            if c["id"] in cands:
+                cands[c["id"]].setdefault("m2", c.get("m2"))
+                cands[c["id"]].setdefault("claims", c.get("claims"))
+    photos = {r["id"]: r for r in json.loads(Path(a.photos).read_text(encoding="utf-8"))["items"]}
+    from topics.fashion.photos.run import fill_read
+    items = []
+    for i in [x.strip() for x in a.ids.split(",") if x.strip()]:
+        c = cands[i]
+        fill_read(c, Path(a.candidates).parent / "browser_blogsearch_by_url.json")
+        mat = build_material(c, photos[i], today, blog_excerpts(c, cache_root("fashion") / "select" / "posts"))
+        print(f"{i} {c['person']} {c['item']} ({mat['type']}): 사진 {len(mat['photos'])}장, 발췌 {len(mat['excerpts'])}개")
+        w = write_one(mat, call_claude, a.model, random.Random(i))
+        if not w["ok"]:
+            print(f"  실패: {w['error']}")
+            continue
+        (out / f"{i}.json").write_text(json.dumps({"material": mat, "write": w}, ensure_ascii=False, indent=1), encoding="utf-8")
+        (out / f"{i}.md").write_text(to_markdown(mat, w), encoding="utf-8")
+        print(f"  제목: {w['title']}  (본문 {w['check']['chars'][0]}자, 오류 {len(w['check']['errors'])}, ${w['cost_usd']})")
+        items.append((mat, w))
+    (out / "preview.html").write_text(to_html(items), encoding="utf-8")
+    print(out / "preview.html")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

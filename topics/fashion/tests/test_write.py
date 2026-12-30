@@ -1,0 +1,80 @@
+"""패션 글쓰기 — LLM 없이 (가짜 모델)."""
+from types import SimpleNamespace
+
+from topics.fashion.write import checks as K
+from topics.fashion.write import prompt as P
+from topics.fashion.write import run as W
+
+INFO = {"id": "f01", "type": "정보형", "person": "차정원", "item": "패딩", "scene": "부산 바닷가 여행", "scene_date": None,
+        "brand": {"brand": "휠라", "brand_en": "FILA", "product": "에어플로우 미드웨이트 다운"}, "brands_seen": ["휠라"],
+        "price": {"text": "259,000원 (12월 30일 네이버 쇼핑 기준)", "status": "판매 중", "status_text": "12월 30일 기준 판매 중"},
+        "photos": [{"no": 1, "use": "스타 사진", "desc": "a", "file": "x"}, {"no": 2, "use": "스타 사진", "desc": "b", "file": "x"},
+                   {"no": 3, "use": "상품 사진", "desc": "c", "file": "x"}], "excerpts": []}
+SCENE = dict(INFO, id="f04", type="장면형", person="전소연", item="드레스", scene="2026 SBS 가요대전 블랙 드레스",
+             brand=None, brands_seen=["OUDE WAAG"], price={})
+
+
+def out(**kw):
+    d = {"title_candidates": [], "intro_lines": ["차정원이 부산 바닷가에서", "실버 패딩을 입었어요"],
+         "styling_blocks": [{"photo_no": 2, "heading": "", "lines": ["블랙 비니랑 같이", "입어서 더 귀여워요 😊"]}],
+         "info_heading": "차정원 패딩 정보", "product_photo_no": 3, "product_lines": ["가볍게 입기 좋아요"],
+         "styling_tip_lines": [f"비슷하게 입는 방법 {k}번째 줄이에요" for k in range(40)], "outro_lines": ["겨울 바다 코디로 좋아요"], "bolds": ["실버 패딩"], "highlights": [],
+         "tags": ["차정원", "패딩", "부산", "휠라"]}
+    d.update(kw)
+    return d
+
+
+def test_info_lines_from_material_only():
+    assert K.info_lines(INFO) == ["● 브랜드 : 휠라 (FILA)", "● 제품명 : 에어플로우 미드웨이트 다운",
+                                  "● 가격 : 259,000원 (12월 30일 네이버 쇼핑 기준)", "● 판매 : 12월 30일 기준 판매 중"]
+    assert K.info_lines(SCENE) == []
+    assert all("판매" not in x for x in K.info_lines(dict(INFO, price=dict(INFO["price"], status="검색 안 됨"))))
+
+
+def test_title_rules():
+    body = "\n".join(K.info_lines(INFO))
+    good = {"text": "차정원 실버 패딩.. 부산 바다에서 입은 그 패딩 얼마야?", "type": "P2", "hidden_answer": "259,000원"}
+    assert K.title_check(good, INFO, body) == []
+    assert K.title_score(good, INFO) == {"궁금증 끝": 3, "가격 단어": 1, "말줄임": 1, "인물 맨 앞": 1, "길이": 2, "1순위": 1}
+    assert "말줄임은 점 2개만" in K.title_check(dict(good, text="차정원 실버 패딩... 부산 바다에서 입은 패딩 얼마야?"), INFO, body)
+    assert any("본문에 없음" in x for x in K.title_check(dict(good, hidden_answer="몽클레르"), INFO, body))
+    s = {"text": "SBS 가요대전 레드카펫.. OUDE WAAG 입은 전소연 드레스", "type": "P5", "hidden_answer": ""}
+    assert "장면형에 브랜드 'OUDE WAAG'" in K.title_check(s, SCENE, "")
+    assert "장면형에 P2 (브랜드·가격 타입)" in K.title_check(dict(s, text="가요대전 레드카펫에서 시선 끈 전소연 드레스 얼마야?", type="P2"), SCENE, "")
+    assert K.first_choice(SCENE) == "P5" and K.first_choice(dict(INFO, price={"status": "품절"})) == "P3"
+
+
+def test_body_check_catches_rules():
+    d = out()
+    blocks = K.assemble(d, INFO)
+    assert [b["kind"] for b in blocks] == ["photo", "text", "photo", "text", "heading", "info", "photo", "text", "text", "text"]
+    short = out(styling_tip_lines=[])
+    assert any("짧음" in x for x in K.body_check(short, K.assemble(short, INFO), INFO)["errors"])
+    nophoto = out(styling_blocks=[{"photo_no": 0, "heading": "", "lines": ["장면 이야기"]}])
+    assert [b["kind"] for b in K.assemble(nophoto, INFO)][:3] == ["photo", "text", "text"]
+    assert K.body_check(d, blocks, INFO)["errors"] == []
+    bad = out(styling_blocks=[{"photo_no": 3, "heading": "", "lines": ["예쁘게 입었습니다"]}], product_photo_no=2)
+    e = K.body_check(bad, K.assemble(bad, INFO), INFO)["errors"]
+    assert any("~습니다" in x for x in e) and any("스타 사진이 아닌 3번" in x for x in e) and any("상품 사진 아님" in x for x in e)
+    sc = out(info_heading="", product_photo_no=0, product_lines=[], intro_lines=["OUDE WAAG 드레스", "30만원대예요"], tags=["전소연", "OUDEWAAG"])
+    e = K.body_check(sc, K.assemble(sc, SCENE), SCENE)["errors"]
+    assert "장면형 본문에 가격" in e and "장면형 본문에 브랜드 'OUDE WAAG'" in e and any("태그에 브랜드" in x for x in e)
+
+
+def test_prompt_has_all_rule_docs():
+    s = P.build_system_prompt()
+    assert "<공통 규칙>" in s and "<제목 규칙>" in s and "<본문 규칙>" in s and "반응이 좋았던" in s
+    assert P.target_length(2) == (500, 700) and P.target_length(8) == (750, 1000)
+
+
+def test_write_one_retries_on_error():
+    calls = []
+    title = {"text": "차정원 실버 패딩.. 부산 바다에서 입은 그 패딩 얼마야?", "type": "P2", "hidden_answer": "259,000원"}
+
+    def llm(**kw):
+        calls.append(kw["user"])
+        lines = ["예쁘게 입었습니다"] if len(calls) == 1 else ["예쁘게 입었어요"]
+        return SimpleNamespace(ok=True, cost_usd=0.01, data=out(title_candidates=[title], intro_lines=lines))
+    w = W.write_one(INFO, llm, "fake", log=lambda m: None)
+    assert len(calls) == 2 and "고쳐서" in calls[1] and w["check"]["errors"] == [] and w["title"] == title["text"]
+    assert "<h1>" in W.to_html([(INFO, w)]) and "사진 출처" in W.to_markdown(INFO, w)

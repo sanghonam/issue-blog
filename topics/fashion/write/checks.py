@@ -1,0 +1,213 @@
+# -*- coding: utf-8 -*-
+"""스타 패션 글 — 제목 검사·점수, 본문 조립·검사 (순수 함수, LLM 없음).
+기준: topics/COMMON_WRITE_RULES.md, topics/fashion/write/TITLE_RULES.md §3·§5, BODY_RULES.md."""
+from __future__ import annotations
+
+import re
+from typing import Any
+
+EVENT_WORDS = r"시상식|가요대전|가요대제전|어워즈|어워드|레드카펫|포토월|행사|파티|패션쇼|페스티벌|시사회|제작발표회"
+BAD_CHARS = [("[", "대괄호"), ("]", "대괄호"), ("｜", "세로줄"), ("|", "세로줄"), ("/", "빗금"), ("…", "말줄임 문자"),
+             ("!!", "느낌표 두 개"), ("??", "물음표 두 개"), ("?!", "?!"), ("(+", "괄호 꼬리")]
+YESNO = re.compile(r"(할까|일까|될까|과연|사실일까)\?")
+PUSH = re.compile(r"지금 당장|품절 전에|무조건 사|서두르")
+PRICE_WORD = re.compile(r"얼마|만원|만 원|가격|\d원")
+EMOJI = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF\u2B50\u2764]")
+FORMAL = re.compile(r"(습니다|습니까|됩니다|입니다)\s*$")
+
+
+def first_choice(mat: dict[str, Any]) -> str:
+    """TITLE_RULES §4: 글 모양별 1순위 타입."""
+    if mat["type"] == "정보형":
+        return "P3" if (mat.get("price") or {}).get("status") == "품절" else "P2"
+    return "P5" if re.search(EVENT_WORDS, mat.get("scene") or "") else "P4"
+
+
+def banned_words(mat: dict[str, Any]) -> list[str]:
+    """장면형에서 쓰면 안 되는 브랜드·제품 이름 (F2에서 블로그가 말한 것 전부)."""
+    out = set(mat.get("brands_seen") or [])
+    b = mat.get("brand") or {}
+    out |= {b.get("brand") or "", b.get("brand_en") or "", b.get("product") or ""}
+    return sorted(w for w in out if w and len(w) >= 2)
+
+
+def title_check(t: dict[str, Any], mat: dict[str, Any], body_text: str) -> list[str]:
+    """탈락 이유 목록 (빈 목록이면 통과)."""
+    s, why = t["text"].strip(), []
+    if not 20 <= len(s) <= 40:
+        why.append(f"길이 {len(s)}자 (20~40자)")
+    why += [f"금지 문자 {name}" for ch, name in BAD_CHARS if ch in s]
+    if re.search(r"\.{3,}", s):
+        why.append("말줄임은 점 2개만")
+    if EMOJI.search(s):
+        why.append("이모지")
+    if s.count("?") > 1:
+        why.append("물음표 2개 이상")
+    if YESNO.search(s):
+        why.append("예/아니오 추측 질문")
+    if PUSH.search(s):
+        why.append("구매 재촉")
+    if mat["person"] not in s:
+        why.append("인물 이름 없음")
+    if mat["type"] == "장면형":
+        if t["type"] in ("P1", "P2", "P3"):
+            why.append(f"장면형에 {t['type']} (브랜드·가격 타입)")
+        if PRICE_WORD.search(s):
+            why.append("장면형에 가격")
+        why += [f"장면형에 브랜드 '{w}'" for w in banned_words(mat) if w in s]
+    else:
+        st = (mat.get("price") or {}).get("status")
+        if t["type"] == "P3" and st not in ("품절",):
+            why.append("P3인데 품절이 아님")
+        if st == "검색 안 됨" and t["type"] in ("P1", "P3"):
+            why.append("쇼핑 검색 안 됨이라 가격 타입 못 씀")
+        if t["type"] in ("P2", "P3"):
+            ans = (t.get("hidden_answer") or "").strip()
+            if not ans:
+                why.append("숨긴 답 없음")
+            elif not any(tok in body_text for tok in re.findall(r"[0-9,]{4,}|[가-힣A-Za-z]{2,}", ans)[:3]):
+                why.append(f"숨긴 답 '{ans}'이 본문에 없음")
+    return why
+
+
+def title_score(t: dict[str, Any], mat: dict[str, Any]) -> dict[str, int]:
+    """TITLE_RULES §5. 항목별 점수."""
+    s = t["text"].strip()
+    sc = {}
+    if t["type"] in ("P2", "P3") and s.endswith("?"):
+        sc["궁금증 끝"] = 3
+    if PRICE_WORD.search(s):
+        sc["가격 단어"] = 1
+    if ".." in s:
+        sc["말줄임"] = 1
+    if s.startswith(mat["person"]):
+        sc["인물 맨 앞"] = 1
+    n = len(s)
+    if 24 <= n <= 36:
+        sc["길이"] = 2
+    elif 37 <= n <= 40:
+        sc["길이"] = 1
+    if t["type"] == first_choice(mat):
+        sc["1순위"] = 1
+    return sc
+
+
+def pick_title(cands: list[dict[str, Any]], mat: dict[str, Any], body_text: str) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
+    fc = first_choice(mat)
+    rows = []
+    for t in cands:
+        why = title_check(t, mat, body_text)
+        sc = title_score(t, mat) if not why else {}
+        rows.append({**t, "fail": why, "score": sc, "total": sum(sc.values())})
+    ok = [r for r in rows if not r["fail"]]
+    best = max(ok, key=lambda r: (r["total"], r["type"] == fc)) if ok else None
+    return best, rows
+
+
+# ------------------------------------------------------------------ 본문
+def info_lines(mat: dict[str, Any]) -> list[str]:
+    """정보 줄 — 재료 값 그대로 (BODY_RULES §2-④). 장면형은 빈 목록."""
+    if mat["type"] != "정보형":
+        return []
+    b, p = mat.get("brand") or {}, mat.get("price") or {}
+    out = []
+    if b.get("brand"):
+        en = b.get("brand_en")
+        out.append(f"● 브랜드 : {b['brand']}" + (f" ({en})" if en and en != b["brand"] else ""))
+    if b.get("product"):
+        out.append(f"● 제품명 : {b['product']}")
+    if p.get("text"):
+        out.append(f"● 가격 : {p['text']}")
+    if p.get("status") in ("판매 중", "품절") and p.get("status_text"):
+        out.append(f"● 판매 : {p['status_text']}")
+    return out
+
+
+def assemble(d: dict[str, Any], mat: dict[str, Any]) -> list[dict[str, Any]]:
+    """LLM 출력 → 블록 목록 (사진·글·소제목·정보 줄). 발행 코드와 미리보기가 같은 목록을 쓴다."""
+    B: list[dict[str, Any]] = [{"kind": "photo", "no": 1}, {"kind": "text", "lines": d["intro_lines"]}]
+    for blk in d["styling_blocks"]:
+        if blk.get("heading"):
+            B.append({"kind": "heading", "text": blk["heading"]})
+        if blk["photo_no"]:
+            B.append({"kind": "photo", "no": blk["photo_no"]})
+        B.append({"kind": "text", "lines": blk["lines"]})
+    il = info_lines(mat)
+    if il:
+        if d.get("info_heading"):
+            B.append({"kind": "heading", "text": d["info_heading"]})
+        B.append({"kind": "info", "lines": il})
+        if d.get("product_photo_no"):
+            B.append({"kind": "photo", "no": d["product_photo_no"]})
+        if d.get("product_lines"):
+            B.append({"kind": "text", "lines": d["product_lines"]})
+    for key in ("styling_tip_lines", "outro_lines"):
+        if d.get(key):
+            B.append({"kind": "text", "lines": d[key]})
+    return B
+
+
+def body_lines(blocks: list[dict[str, Any]], with_info: bool = True) -> list[str]:
+    return [ln for b in blocks if b["kind"] == "text" or (with_info and b["kind"] == "info") for ln in b["lines"]]
+
+
+def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, Any]) -> dict[str, list[str]]:
+    """errors(고쳐야 함) / warnings(보기만)."""
+    E, W = [], []
+    nos = {p["no"]: p for p in mat["photos"]}
+    used = [b["no"] for b in blocks if b["kind"] == "photo"]
+    for n in used:
+        if n not in nos:
+            E.append(f"없는 사진 번호 {n}")
+    dup = sorted({n for n in used if used.count(n) > 1})
+    if dup:
+        E.append(f"같은 사진 두 번 {dup}")
+    stars = [p["no"] for p in mat["photos"] if p["use"] == "스타 사진" and p["no"] != 1]
+    for blk in d["styling_blocks"]:
+        if blk["photo_no"] and blk["photo_no"] in nos and nos[blk["photo_no"]]["use"] != "스타 사진":
+            E.append(f"착장 블록에 스타 사진이 아닌 {blk['photo_no']}번")
+    if set(stars) - set(used):
+        W.append(f"안 쓴 스타 사진 {sorted(set(stars) - set(used))}")
+    pp = d.get("product_photo_no") or 0
+    if pp and (pp not in nos or nos[pp]["use"] != "상품 사진"):
+        E.append(f"상품 사진 자리에 {pp}번 (상품 사진 아님)")
+    lines = body_lines(blocks, with_info=False)
+    text = "\n".join(lines)
+    for ln in lines:
+        if FORMAL.search(ln):
+            E.append(f"~습니다 말투: '{ln}'")
+        if len(ln) > 24:
+            E.append(f"긴 줄 {len(ln)}자 (20자 안팎으로 끊기): '{ln}'")
+        elif len(ln) > 21:
+            W.append(f"긴 줄 {len(ln)}자: '{ln}'")
+        if ln.rstrip().endswith("."):
+            W.append(f"줄 끝 마침표: '{ln}'")
+    if mat["type"] == "장면형":
+        if PRICE_WORD.search(text):
+            E.append("장면형 본문에 가격")
+        E += [f"장면형 본문에 브랜드 '{w}'" for w in banned_words(mat) if w in text]
+    from topics.fashion.write.prompt import TAG_RANGE, target_length
+    lo, hi = target_length(len(mat["photos"]))
+    n = len(re.sub(r"\s", "", text))
+    if n < lo - 50:
+        E.append(f"본문 {n}자로 짧음 (목표 {lo}~{hi}자)")
+    elif n > hi + 50:
+        W.append(f"본문 {n}자 (목표 {lo}~{hi}자)")
+    tags = d.get("tags") or []
+    if not TAG_RANGE[0] <= len(tags) <= TAG_RANGE[1]:
+        W.append(f"태그 {len(tags)}개 (4~6개)")
+    if mat["type"] == "장면형":
+        E += [f"장면형 태그에 브랜드 '{t}'" for t in tags if any(w.replace(" ", "") in t for w in banned_words(mat))]
+    em = len(EMOJI.findall(text))
+    if em > 2:
+        W.append(f"이모지 {em}개 (1~2개)")
+    for key, lim in (("bolds", 4), ("highlights", 2)):
+        miss = [x for x in d.get(key) or [] if x not in text]
+        if miss:
+            W.append(f"{key} 본문에 없음: {miss}")
+        if len(d.get(key) or []) > lim:
+            W.append(f"{key} {len(d[key])}개 (최대 {lim})")
+    for bad in ("공감", "댓글", "구독", "이웃 추가", "여러분은", "있으신가요"):
+        if bad in text:
+            E.append(f"쓰면 안 되는 말 '{bad}'")
+    return {"errors": E, "warnings": W, "chars": [n]}

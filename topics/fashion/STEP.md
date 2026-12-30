@@ -94,3 +94,12 @@
   - [x] 패션 본문 규칙: 정보 줄·판매 상태별 쓰는 법·사진 수에 맞춘 길이·`~요` 체
   - [x] 공통 규칙 문서, 패션 두 문서가 그것을 먼저 따른다고 적음
 - **커밋**: `docs(fashion): Step 10 글 규칙과 공통 규칙`
+
+### Step 11. 글쓰기 코드 + f01·f04 시험 글
+- **파일**: `write/prompt.py`, `write/checks.py`, `write/run.py`, `tests/test_write.py`, `write/BODY_RULES.md`(짧은 글 막기)
+- **구현 내용**: 공통·제목·본문 규칙 전문을 프롬프트에 넣고(Opus), 정보 줄은 코드가 재료에서 만든다. 제목 검사·점수(TITLE_RULES §3·§5), 본문 검사(장면형 브랜드·가격, ~습니다, 사진 번호, 길이, 줄 길이). 오류가 있으면 이유를 붙여 최대 2번 다시 쓰게 한다. 초안 .md(사진 출처 포함)와 사진을 넣은 preview.html
+- **검증**: `python -m pytest -q`, `python -X utf8 topics/fashion/write/run.py --date 2026-12-30 --candidates out/fashion/2026-12-30/select_f2set/candidates.json --photos out/fashion/2026-12-30/photos/photos.json --ids f01,f04`
+- **완료 조건**:
+  - [x] LLM 없는 테스트 (정보 줄·제목 검사·본문 검사·다시 쓰기)
+  - [x] f01(정보형) 608자·f04(장면형) 498자, 검사 오류 0. 1회차는 265자·160자로 짧아서 규칙·검사를 고침
+- **커밋**: `feat(fashion): Step 11 글쓰기와 시험 글`
