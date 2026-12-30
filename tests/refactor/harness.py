@@ -352,6 +352,11 @@ def dedup(issues_doc: dict[str, Any]) -> dict[str, Any]:
     tight = [{"name": "acc_a", "posts_per_day": 1}, {"name": "acc_b", "posts_per_day": 20}]
     res["pairs_tight"] = pick_pairs(drafts, tight, logs, 2, extra=True, rng=random.Random(3), history=posted)
     res["same_issue"] = [same_issue(a, b) for a, b in SAME_ISSUE_CASES]
+    from stages.stage07_publish.run import find_draft, same_draft
+    res["same_draft"] = [same_draft(a, b) for a, b in SAME_ISSUE_CASES + [({"title": "제목"}, {"title": "제목", "label": "x"}),
+                                                                         ({"title": "제목"}, {"title": "다른 제목"}),
+                                                                         ({"title": ""}, {"title": ""})]]
+    res["find_draft"] = [(p.name if p else None) for p in (find_draft(INPUT / "drafts", i) for i in ("i06", "i08", "i01"))]
     return norm(res)
 
 

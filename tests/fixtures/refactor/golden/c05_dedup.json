@@ -2219,6 +2219,11 @@
    ]
   }
  ],
+ "find_draft": [
+  "01_i06.json",
+  "02_i08.json",
+  null
+ ],
  "pairs": [
   [
    [
@@ -3809,6 +3814,17 @@
    ],
    "title": "5년 협업 끝낸 최준희, 1.3만 계정서 다시 시작하는 이유는?"
   }
+ ],
+ "same_draft": [
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  true,
+  false,
+  false
  ],
  "same_issue": [
   true,

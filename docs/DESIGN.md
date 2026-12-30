@@ -1060,3 +1060,24 @@ accounts:
 - 합친 뒤 원래 폴더에 `settings.yaml`·`topics/entertain/topic.yaml`이 있는지, `sources.yaml`의 사용자 수정분이 옮겨졌는지 확인한다.
 - 합친 뒤 test1 계정으로 임시저장 시험 1회: `python -X utf8 stages/stage07_publish/run_once.py --mode save`.
 - 자세한 순서는 4단계에서 `docs/SETUP.md`에 적는다.
+
+### 9.12 새 구조에서 지킬 이름 (비교 테스트가 부르는 것, 2026-12-30)
+> 검수 테스트(`tests/refactor/`)는 구조를 바꾸기 전에 썼다. 그래서 아래 이름·모양을 이대로 만든다.
+
+- `common/topic.py`
+  - `DEFAULT_TOPIC = "entertain"`
+  - `current_topic()` — 환경변수 `ISSUE_TOPIC`, 없으면 `entertain`
+  - `topic_dir(name)` — `topics/<name>`. 이름 규칙(§9.5)에 안 맞으면 `ValueError`
+  - `load_topic(name)` — `topics.<name>` 패키지. 하위 모듈(예: `.collect`)을 속성으로 쓸 수 있게 불러 둔다
+  - `out_root(name)` — 연예 `out/`, 다른 주제 `out/topics/<name>/`
+  - `cache_root(name)` — 연예 `data/cache/`, 다른 주제 `data/cache/topics/<name>/`
+  - `lock_path(name)` — 연예 `data/run_once.lock`, 다른 주제 `data/run_once.<name>.lock`
+- `common.config.load_config()` — 인자·`SOURCES_PATH`가 없으면 `current_topic()`의 주제로 겹쳐 읽는다. 모르는 주제는 `ValueError` 또는 `FileNotFoundError`(단계 `run.py`는 이걸 설정 오류로 받아 종료 코드 2)
+- `stages/stage07_publish/accounts.py`의 `accounts_for_topic(accounts, topic)` — `topic`이 없는 계정은 `entertain`
+- `stages/stage07_publish/run_once.py`
+  - `--topic` 인자(기본 `entertain`), 자식 단계에 `ISSUE_TOPIC`을 **항상** 넘긴다(`env=`)
+  - 모듈 이름 `subprocess`, `load_config`, `load_accounts`, `ROOT`를 그대로 둔다(테스트가 바꿔 끼움)
+- 시험 전용 `topics/_dummy/`
+  - `topic.yaml`: `blogs: []`, `settings: {posts_per_day: 1, llm: {writer_model: dummy-writer}, dummy: {only: true}}`
+  - `collect(ctx)`: `items.jsonl`에 1건(`id: dummy_1`, 필수 필드 §9.4)과 `report: {"dummy": {"items": 1}}`
+- `topics/fashion/`: `README.md`(착용 사진 소재, 상품 브랜드·가격·판매처 확인, 사진 출처 원칙)와 `collect.collect(ctx)` → `NotImplementedError`

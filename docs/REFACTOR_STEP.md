@@ -54,8 +54,18 @@
 - **파일**: `tests/refactor/test_*.py`
 - **검증**: `python -m pytest -q`, `python -m pytest tests/refactor -q -rs`
 - **완료 조건**:
-  - [ ] 전체 통과. 건너뛴 것은 새 기능 조건(C12-b·C15·C18)뿐
-  - [ ] 결과 표의 "구조 개편 전" 칸 채움
+  - [x] 전체 통과 (419 passed, 10 skipped). 건너뛴 것은 기존 1개 + 새 기능 조건(C12-b·C15·C18) 9개뿐
+  - [x] 결과 표의 "구조 개편 전" 칸 채움
+  - [x] 코드를 잠깐 바꿔 보면 테스트가 실패하는지 확인 (9가지 중 결과가 실제로 바뀌는 8가지를 잡음). 이때 빠져 있던 `same_draft`·`find_draft`를 추가하고 골든을 다시 만듦(구조 개편 전 코드)
+  - 새 기능 테스트가 기대하는 이름은 DESIGN §9.12에 적음
 - **커밋**: `test: 구조 개편 비교 테스트`
+
+### Step 5. 골든·비교 계산 지킴이
+- **목표**: 반복 중에 기존 테스트·골든·harness가 바뀌면 바로 실패하게 한다.
+- **파일**: `tests/refactor/test_guard.py`, `tests/fixtures/refactor/BASELINE`
+- **검증**: `python -m pytest -q`
+- **완료 조건**:
+  - [ ] 기존 테스트가 `stage03-cluster`와 같음, 골든·harness가 BASELINE(Step 4 커밋)과 같음
+- **커밋**: `test: 골든·기존 테스트 지킴이`
 
 (3단계 반복 STEP은 2단계를 마친 뒤 이어서 적는다.)
