@@ -1,3 +1,48 @@
-# 스타 패션 주제 — 빈 틀. 소스 목록·수집 설정은 수집기를 만들 때 채운다 (topics/fashion/README.md)
-blogs: []
-settings: {}
+# 스타 패션 주제 — 소스 블로그 목록 + 글감 고르기 설정 (topics/fashion/STEP.md, README §6)
+# 목록: 2026-12-30 블로그 점수(docs/research/FASHION_BLOGS.md, 원본 stages/stage08_homefeed/fashion_blogs.yaml)에서 상위 30 + 사용자 2곳
+# same_operator: 같은 운영자로 보이는 블로그끼리 같은 값(추정). 블로그끼리 맞춰 볼 때 1곳으로 센다
+blogs:
+  - {id: reward14234, name: "다람이의 룩 줍줍", group: core, score: 85.0, same_operator: null, enabled: true}
+  - {id: somethingthatilove, name: "one's favorite fashion", group: core, score: 82.2, same_operator: null, enabled: true}
+  - {id: flexgoo, name: "일본구짱", group: core, score: 80.2, same_operator: null, enabled: true}
+  - {id: wldl6815, name: "Jii's Style Edit", group: core, score: 79.9, same_operator: null, enabled: true}
+  - {id: rokcorps52, name: "눈누난나 옷이야기", group: core, score: 79.5, same_operator: null, enabled: true}
+  - {id: hwanhy1013, name: "고화질뷰티.zip", group: core, score: 77.8, same_operator: null, enabled: true}
+  - {id: mythya0730, name: "블루", group: core, score: 77.8, same_operator: null, enabled: true}
+  - {id: panamee, name: "사적인 편집", group: core, score: 76.0, same_operator: null, enabled: true}
+  - {id: soyeonqkr, name: "star fashion info", group: core, score: 75.9, same_operator: null, enabled: true}
+  - {id: orotday, name: "오롯데이", group: core, score: 75.6, same_operator: null, enabled: true}
+  - {id: alfksl1, name: "패션 디자이너가 알려주는 패션 이야기", group: core, score: 75.5, same_operator: null, enabled: true}
+  - {id: juju868, name: "아이디픽", group: core, score: 75.0, same_operator: null, enabled: true}
+  - {id: lhi32, name: "라벨인사이드 (Label Inside)", group: core, score: 75.0, same_operator: null, enabled: true}
+  - {id: rbcjss, name: "DOLPH FASHION", group: core, score: 75.0, same_operator: null, enabled: true}
+  - {id: sarajjang93, name: "그래프사는사람", group: core, score: 74.7, same_operator: null, enabled: true}
+  - {id: ssol_look, name: "쏠룩의 쏠쏠한 패션,뷰티 스토리", group: core, score: 74.7, same_operator: null, enabled: true}
+  - {id: merryeeun, name: "메른 블로그", group: core, score: 74.6, same_operator: null, enabled: true}
+  - {id: tjthdus94, name: "백수잡채 패션블로그", group: core, score: 73.9, same_operator: null, enabled: true}
+  - {id: no-_-normal, name: "NO NORMAL한 패션 뷰티", group: core, score: 73.7, same_operator: null, enabled: true}
+  - {id: muni-zip, name: "muni-zip님의 블로그", group: core, score: 73.3, same_operator: null, enabled: true}
+  - {id: aoaoaoo-, name: "뤠비 정리함", group: core, score: 72.8, same_operator: null, enabled: true}
+  - {id: phantom4477, name: "옷잘알 의료진's 패션 매거진", group: core, score: 72.8, same_operator: null, enabled: true}
+  - {id: ottewear, name: "타미캡슐", group: core, score: 72.6, same_operator: null, enabled: true}
+  - {id: haneul_log_, name: "이슈연픽", group: core, score: 71.8, same_operator: null, enabled: true}
+  - {id: luvercuration, name: "Luver Curation", group: core, score: 71.6, same_operator: null, enabled: true}
+  - {id: rimama1, name: "스타와 방송드라마의 정보공간", group: core, score: 71.1, same_operator: null, enabled: true}
+  - {id: dpals10, name: "예성", group: core, score: 70.7, same_operator: null, enabled: true}
+  - {id: monemone12_, name: "모네의 리뷰", group: core, score: 70.3, same_operator: null, enabled: true}
+  - {id: dbsdud2573, name: "윤영", group: core, score: 69.6, same_operator: null, enabled: true}
+  - {id: sstsym, name: "sstsym님의 블로그", group: core, score: 68.9, same_operator: null, enabled: true}
+  - {id: ksi507, name: "areyoudoing", group: user, score: 68.0, same_operator: guess_1, enabled: true}
+  - {id: take1345, name: "코코디", group: user, score: 64.4, same_operator: guess_1, enabled: true}
+settings:
+  select:
+    lookback_hours: 48     # 목록 블로그에서 볼 글 (끝 시각 기준 앞 48시간)
+    max_candidates: 18     # F2로 넘길 후보 수 (F2 비교 시험과 같은 크기)
+    per_person: 2          # 같은 인물은 후보 2개까지
+    search_links: 5        # 후보마다 네이버 블로그 검색 상위 글 몇 개를 더 볼지
+    max_texts: 7           # 후보마다 읽을 글 수 (목록 글 + 검색 글)
+    scene_days: 7          # 장면 날짜가 이 날 수 이내여야 함
+    need_scene: 2          # 같은 장면이라 말한 서로 다른 블로그(운영자) 수
+    need_brand: 2          # 같은 브랜드라 말한 서로 다른 블로그(운영자) 수
+    llm_workers: 4
+    model: claude-haiku-5-5

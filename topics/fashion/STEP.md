@@ -20,11 +20,11 @@
 - **커밋**: `feat(fashion): Step 1 글감 맞춰 보기 계산`
 
 ### Step 2. 실행기 (F1 수집 → F2 확인 → F3 고르기)
-- **파일**: `topics/fashion/select/prompts.py`, `topics/fashion/select/browser.py`, `topics/fashion/select/run.py`, `topics/fashion/topic.yaml`(블로그 목록·설정), `topics/fashion/tests/test_run.py`
+- **파일**: `topics/fashion/select/prompts.py`, `topics/fashion/select/browser.py`, `topics/fashion/select/run.py`, `topics/fashion/topic.yaml`(블로그 목록·설정), `topics/fashion/tests/test_select_run.py`
 - **구현 내용**: 목록 30곳 최근 글(공개 API, 1.5초 간격) → Haiku 제목 판정 → 후보. 1번: 목록 글 + 네이버 블로그 검색(ego-browser) 상위 글 본문(텍스트만) → Haiku. 2번: 쇼핑 검색(ego-browser) → Haiku. LLM은 4개씩 동시에. 단계별 시간·LLM 호출·비용을 `select_report.json`에. 결과 `out/fashion/{date}/select/`
 - **검증**: `python -m pytest topics/fashion -q` (가짜 LLM·브라우저로 실행기 한 바퀴) + 전체 `python -m pytest -q`
 - **완료 조건**:
-  - [ ] 가짜 입력으로 F1→F3 한 바퀴, 결과 파일 모양 확인
+  - [x] 가짜 입력으로 F1→F3 한 바퀴, 결과 파일 모양 확인
 - **커밋**: `feat(fashion): Step 2 글감 고르기 실행기`
 
 ### Step 3. 하루치 실행·보고
