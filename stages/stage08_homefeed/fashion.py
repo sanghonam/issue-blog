@@ -189,7 +189,10 @@ def source_signals(page: str) -> dict[str, Any]:
     prices = PRICE.findall(joined)
     specs = [t for t in body_lines if SPEC_LINE.search(t)]
     oembed = re.findall(r'se-component se-(oembed|video)', body)
-    oembed_hosts = Counter(m.group(1) for m in re.finditer(r"(instagram\.com|youtube\.com|youtu\.be|tv\.naver\.com)", body))
+    oembed_hosts = Counter()
+    for m in re.finditer(r"se-component se-(?:oembed|video)", body):
+        h = re.search(r"(instagram\.com|youtube\.com|youtu\.be|tv\.naver\.com|tiktok\.com)", body[m.start(): m.start() + 3000])
+        oembed_hosts[h.group(1) if h else "naver_video"] += 1
     return {
         "n_lines": len(body_lines),
         "mentions": mentions,
