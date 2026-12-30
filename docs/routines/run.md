@@ -1,4 +1,4 @@
-<!-- 루틴 issue-blog-run-N에 넣을 때 아래 `--slot 1`의 1을 그 루틴 번호(1~9)로 바꾼다. 예약은 매일 반복, 시각은 schedule.fire_times (2026-12-31 안 A) -->
+<!-- 루틴 issue-blog-run-N에 넣을 때 아래 `--slot 1`의 1을 그 루틴 번호(1~6)로 바꾼다. 예약은 매일 반복, 시각은 schedule.fire_times (2026-12-31 안 A) -->
 이슈 블로그 자동 발행을 한 번 돌린다. 모든 보고와 진행 문장은 한국어로 쓴다.
 
 작업 폴더: C:\Users\biosi\OneDrive\바탕 화면\issue_blog
