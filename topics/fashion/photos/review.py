@@ -10,7 +10,7 @@
   3. 같은 사람: 스타 사진을 머리·문신·액세서리·배경으로 사람별로 묶어 그 스타의 묶음만 남긴다 (얼굴로 판별하지 않음.
      연예 Stage 6 ref_check는 옷이 같으면 통과라, 같은 옷을 입은 다른 사람을 못 거른다)
   4. 같은 원본 (연예 Stage 6 same_original): 여러 블로그에 똑같이 올라간 사진은 한 장만
-  3-1. 2단 사진: 같은 사람 검사까지 끝나고 남은 사진이 4장보다 적으면, 두 장을 붙인 2칸 사진을 경계에서 잘라 각각 다시 검사한다 (split.py, 2026-12-30 사용자)
+  3-1. 2단 사진: 같은 사람 검사 뒤 (늘), 두 장을 붙인 2칸 사진을 경계에서 잘라 각각 다시 검사한다 (split.py, 2026-12-30 사용자)
   5. 대표 사진 1:1 (연예 Stage 6 square_main). 쓸 사진이 2장보다 적으면 그 글감은 바꾼다
 """
 from __future__ import annotations
@@ -28,7 +28,7 @@ from stages.stage06_images.search import DUP_MAX, dhash
 from topics.fashion.photos.split import split_file
 
 MIN_OK = 2
-SPLIT_BELOW = 4  # 남은 사진이 이보다 적으면 2단 사진을 잘라 쓴다 (2026-12-30 사용자)
+SPLIT_BELOW = 10 ** 6  # 2단 사진은 늘 잘라 쓴다. 2026-12-30 처음엔 4장 미만일 때만 → 같은 날 사용자: 핏덕 나연 글에 2단 사진이 대표로 나가서 늘 자르기로
 MIN_SIDE = 400
 KINDS = ["스타", "상품컷", "블로거 개인", "기타"]
 
@@ -258,7 +258,7 @@ class Reviewer:
                         if k not in main_g:
                             p["reject"] = "다른 사람 (머리·액세서리·배경이 다름)" if k not in unsure else "사람 확인 안 됨"
         person_step()
-        # 3-1. 2단 사진 자르기: 사람 검사까지 끝나고 남은 사진이 SPLIT_BELOW장보다 적을 때만, 2칸짜리를 경계에서 잘라 두 장으로 다시 검사
+        # 3-1. 2단 사진 자르기 (사람 검사 뒤, SPLIT_BELOW로 끌 수 있게 남겨 둠): 2칸짜리를 경계에서 잘라 두 장으로 다시 검사
         #      (2026-12-30 사용자 결정. 워터마크 자르기가 아니라 붙은 두 사진을 나누는 것)
         if sum(1 for p in photos if not p.get("reject")) < SPLIT_BELOW:
             halves = []
