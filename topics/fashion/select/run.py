@@ -216,6 +216,7 @@ class Runner:
         t0 = time.time()
         texts: dict[str, list[tuple[str, str, str | None]]] = {}
         for c in cands:
+            c["read"] = []   # 읽은 글 (사진 단계가 같은 글에서 사진을 찾는다)
             own = [f"https://m.blog.naver.com/{p['blog_id']}/{p['log_no']}" for p in c["posts"]]
             found = ((res.get(c["id"]) or {}).get("links") or [])[: int(self.s["search_links"])]
             got = []
@@ -226,6 +227,7 @@ class Runner:
                     txt, posted = post_text(page)
                     if txt:
                         got.append((bid, txt[:3000], posted))
+                        c.setdefault("read", []).append({"blog": bid, "url": u, "posted": posted})
             texts[c["id"]] = got
         self.meter.add("F2-1 블로그 본문 읽기(HTTP)", time.time() - t0)
         t0 = time.time()
@@ -400,7 +402,7 @@ def shop_price(m2: dict[str, Any], m1: dict[str, Any], today) -> dict[str, Any]:
 
 def reuse_candidate(c: dict[str, Any], k: int) -> dict[str, Any]:
     """지난 실행의 후보에서 F1 결과만 남긴다 (F2 결과는 버림). 예전 F2 비교 시험 모양도 받는다."""
-    keep = {x: c[x] for x in ("person", "item", "scene", "posts", "blogs", "info_hint") if x in c}
+    keep = {x: c[x] for x in ("person", "item", "scene", "posts", "blogs", "info_hint", "person_key", "kind") if x in c}
     keep["person_key"] = c.get("person_key") or M.norm_person(c["person"])
     keep["kind"] = c.get("kind") or M.item_kind(c["item"])
     keep["blogs"] = keep.get("blogs") or sorted({p["blog_id"] for p in c["posts"]})

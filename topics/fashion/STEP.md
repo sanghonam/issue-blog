@@ -69,3 +69,17 @@
   - [x] 판매 중 / 품절 / 검색 안 됨 별로 가격·상태 문구 테스트
   - [x] 다시 적용: A 정보형 5·장면형 5, B 정보형 8·장면형 3
 - **커밋**: `feat(fashion): Step 7 정보형은 품절이어도 쓰기`
+
+### Step 8. 사진 단계 (4단계)
+- **파일**: `photos/collect.py`, `photos/review.py`, `photos/run.py`, `tests/test_photos.py`, `select/run.py`(읽은 글 `read` 남김), `select/browser.py`(화면 이미지 주소)
+- **구현 내용**: 같은 장면 블로그 글의 본문 사진 + 정보형 쇼핑 상품 이미지 + 모자라면 구글 이미지(연예 `ego/google_images.mjs`). 검수: 크기·비율·같은 사진·이력 → 분류(스타/상품컷/블로거 개인/기타, 착장·AI·글자) → 워터마크(연예 검사, **자르지 않고 버림**) → 같은 장면(연예 `ref_check`) → 같은 원본 → 대표 1:1(연예 `square_main`). 2장 미만이면 글감 바꿈
+- **검증**: `python -m pytest -q`
+- **완료 조건**:
+  - [x] 가짜 이미지·가짜 모델로 빠지는 이유(작은 사진·블로거 개인·AI·워터마크·다른 장면)와 대표 1:1 확인
+- **커밋**: `feat(fashion): Step 8 사진 단계`
+
+### Step 9. 사진 시험 (f01·f04·f14)
+- **검증**: `python topics/fashion/photos/run.py --date 2026-12-30 --candidates out/fashion/2026-12-30/select_f2set/candidates.json --ids f01,f04,f14`
+- **완료 조건**:
+  - [ ] 글감마다 남은 장수·빠진 이유·분류별 장수 (README §9)
+- **커밋**: `docs(fashion): Step 9 사진 시험 결과`

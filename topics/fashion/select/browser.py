@@ -45,7 +45,11 @@ for (const job of JOBS) {
     const r = await page.evaluate(() => {
       const text = (document.body.innerText || "").replace(/\n{2,}/g, "\n");
       const links = [...document.querySelectorAll("a")].map((a) => a.href).filter((h) => /blog\.naver\.com\/[\w-]+\/\d{9,}/.test(h));
-      return { text: text.slice(0, 7000), links: [...new Set(links)].slice(0, 12), title: document.title };
+      // 사진 단계용: 화면에 보이는 큰 이미지 주소 (쇼핑 상품컷). 파일은 Python이 받는다
+      const imgs = [...document.images].filter((i) => i.naturalWidth >= 200 && i.naturalHeight >= 200)
+        .map((i) => ({ src: i.currentSrc || i.src, alt: (i.alt || "").slice(0, 120), w: i.naturalWidth, h: i.naturalHeight }))
+        .filter((i) => /^https?:/.test(i.src)).slice(0, 16);
+      return { text: text.slice(0, 7000), links: [...new Set(links)].slice(0, 12), title: document.title, imgs };
     });
     results.push({ id: job.id, ok: true, ...r });
   } catch (e) {

@@ -1,0 +1,115 @@
+"""패션 사진 단계 — LLM·네트워크 없이 (가짜 이미지·가짜 모델)."""
+import json
+from types import SimpleNamespace
+
+from PIL import Image, ImageDraw
+
+from stages.stage06_images import review as R6
+from topics.fashion.photos import collect as C
+from topics.fashion.photos import review as PR
+from topics.fashion.photos import run as RUN
+
+PAGE = """<div class="se-component se-text">글</div>
+<div class="se-component se-image se-l-default"><a data-linkdata='{"id" : "SE-1", "src" : "https://mblogthumb-phinf.pstatic.net/a/b.jpg", "originalWidth" : "900", "originalHeight" : "1200", "fileSize": "1"}'></a>
+<div class="se-module se-module-text se-caption"><p class="se-text-paragraph"><span>사진=OSEN</span></p></div></div>
+<div class="se-component se-image se-l-default"><a data-linkdata='{"id" : "SE-2", "src" : "https://mblogthumb-phinf.pstatic.net/a/small.png", "originalWidth" : "200", "originalHeight" : "200", "fileSize": "1"}'></a></div>
+"""
+
+
+def test_parse_post_images():
+    ims = C.parse_post_images(PAGE)
+    assert ims == [{"src": "https://mblogthumb-phinf.pstatic.net/a/b.jpg?type=w966", "width": 900, "height": 1200, "caption": "사진=OSEN"}]
+
+
+def test_scene_sources_only_same_scene():
+    c = {"claims": [{"blog": "a", "about": True, "same_scene": True}, {"blog": "b", "about": True, "same_scene": False}],
+         "read": [{"blog": "a", "url": "u1"}, {"blog": "b", "url": "u2"}]}
+    assert [s["url"] for s in C.scene_sources(c)] == ["u1"]
+
+
+def test_classify_reject_rules():
+    base = {"ok": True, "kind": "스타", "outfit_match": "맞음", "ai_generated": "아니오", "text_heavy": "아니오",
+            "model_person": "아니오", "product_match": "판단불가"}
+    assert PR.classify_reject(base, info=False) is None
+    assert PR.classify_reject(dict(base, ai_generated="예"), False) == "AI 생성 이미지"
+    assert PR.classify_reject(dict(base, kind="블로거 개인"), False) == "블로거 개인 사진"
+    assert PR.classify_reject(dict(base, text_heavy="예"), False) == "글자 많은 캡처"
+    assert PR.classify_reject(dict(base, outfit_match="아님"), False) == "다른 착장"
+    shop = dict(base, kind="상품컷", product_match="맞음", model_person="예")
+    assert PR.classify_reject(shop, info=False) == "상품컷 (장면형이라 안 씀)"
+    assert PR.classify_reject(shop, info=True) is None and PR.use_of(shop) == "상품 확인용 (모델 화보)"
+    assert PR.wm_reject({"ok": True, "found": "있음"}) == "워터마크 (자르지 않고 버림)"
+    assert PR.wm_reject({"ok": True, "found": "없음", "overlay": "없음", "panels": 4}) == "콜라주"
+
+
+def _img(path, color, size=(800, 1000), mark=None):
+    """서로 다른 사진: 색·씨앗마다 다른 무늬 (dHash가 구분하도록)."""
+    import random
+    rnd = random.Random(sum(color) * 7 + (sum(mark) if mark else 0))
+    im = Image.new("RGB", size, color)
+    d = ImageDraw.Draw(im)
+    for _ in range(12):
+        x, y = rnd.randrange(size[0]), rnd.randrange(size[1])
+        d.rectangle([x, y, x + rnd.randrange(50, 300), y + rnd.randrange(50, 300)],
+                    fill=(rnd.randrange(256), rnd.randrange(256), rnd.randrange(256)))
+    im.save(path, "JPEG")
+    return str(path)
+
+
+class FakeModel:
+    """파일 이름의 표시로 답한다: blogger / ai / wm / other(다른 장면)."""
+
+    def __call__(self, system, user, schema, model, effort, images):
+        f = " ".join(images)
+        cost = 0.001
+        if system == PR.CLASSIFY_SYS:
+            kind = "블로거 개인" if "blogger" in f else "상품컷" if "shop" in f else "스타"
+            return SimpleNamespace(ok=True, cost_usd=cost, data={
+                "kind": kind, "outfit_match": "맞음", "ai_generated": "예" if "ai" in f else "아니오", "text_heavy": "아니오",
+                "model_person": "아니오", "product_match": "맞음", "reason": "가짜"})
+        if system == R6.WM_SYSTEM:
+            return SimpleNamespace(ok=True, cost_usd=cost, data={"found": "있음" if "wm" in f else "없음", "overlay": "없음",
+                                                                 "where": "", "text": "", "edge": "가운데", "face_ok": "예", "panels": 1})
+        if system == R6.REF_SYSTEM:
+            return SimpleNamespace(ok=True, cost_usd=cost, data={"same_scene": "다름" if "other" in images[0] else "같음",
+                                                                 "target": 1, "reason": "가짜"})
+        if system == R6.DUP_SYSTEM:
+            return SimpleNamespace(ok=True, cost_usd=cost, data={"groups": []})
+        if "정사각형" in system:
+            return SimpleNamespace(ok=True, cost_usd=cost, data={"best": 1, "reason": "가짜"})
+        raise AssertionError(system[:30])
+
+
+def test_review_pipeline(tmp_path):
+    colors = {"s1": (10, 20, 30), "s2": (200, 30, 40), "s3": (30, 200, 60), "blogger": (90, 90, 10), "ai": (5, 150, 220),
+              "wm": (220, 220, 0), "other": (120, 0, 120)}
+    photos = []
+    for k, (name, col) in enumerate(colors.items()):
+        f = _img(tmp_path / f"{name}.jpg", col, mark=(k * 30 % 255, 255, 0))
+        photos.append({"file": f, "origin": "blog", "blog": f"b{k}", "caption": ""})
+    photos.append({"file": _img(tmp_path / "tiny.jpg", (0, 0, 0), size=(300, 300)), "origin": "blog", "blog": "b9", "caption": ""})
+    c = {"id": "f01", "person": "차정원", "item": "실버 패딩", "scene_used": "부산 바다", "type": "장면형", "m1": {}}
+    rv = PR.Reviewer(FakeModel(), workers=2, log=lambda m: None).review(c, photos, tmp_path)
+    why = {p["file"].split("\\")[-1].split("/")[-1]: p.get("reject") for p in photos}
+    assert why["tiny.jpg"] == "작은 사진" and why["blogger.jpg"] == "블로거 개인 사진" and why["ai.jpg"] == "AI 생성 이미지"
+    assert why["wm.jpg"] == "워터마크 (자르지 않고 버림)" and why["other.jpg"].startswith("다른 사람")
+    assert rv["kept"] == 3 and rv["enough"] and rv["main"]["ok"] and rv["by_kind"]["블로거 개인"] == 1
+
+
+def test_run_with_fakes(tmp_path):
+    src = tmp_path / "src"
+    src.mkdir()
+    files = {f"https://x/{k}.jpg": _img(src / f"{k}.jpg", (k * 40, 10, 10), mark=(0, k * 60, 0)) for k in range(3)}
+    page = "".join(f"""<div class="se-component se-image"><a data-linkdata='{{"src" : "https://x/{k}.jpg", "originalWidth" : "800", "originalHeight" : "1000"}}'></a></div>"""
+                   for k in range(3))
+    c = {"id": "f04", "person": "전소연", "person_key": "전소연", "item": "드레스", "type": "장면형", "m1": {},
+         "claims": [{"blog": "a", "about": True, "same_scene": True}], "read": [{"blog": "a", "url": "https://m.blog.naver.com/a/1"}]}
+
+    def dl(url, path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(open(files[url.split("?")[0]], "rb").read())
+        return True
+    rep = RUN.run([c], ["f04"], tmp_path / "out", "2026-12-30", get_page=lambda u: page, browser=None,
+                  reviewer=PR.Reviewer(FakeModel(), workers=2), script_fn=None, download_fn=dl, log=lambda m: None)
+    assert rep["items"][0]["kept"] == 3 and rep["items"][0]["collected"]["blog"] == 3
+    assert json.loads((tmp_path / "out" / "photos.json").read_text(encoding="utf-8"))["items"][0]["decision"] == "사용"
