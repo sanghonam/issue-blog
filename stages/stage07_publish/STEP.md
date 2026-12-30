@@ -213,6 +213,19 @@
 
 ---
 
+### Step 5k. 사실·발언 F가 남은 초안은 발행하지 않기 (2026-12-30)
+
+- **목표**: 고치기를 다 해도 사실 오류가 남은 글이 그대로 발행되지 않게 한다.
+- **근거**: 12-29·30 초안 20편의 최종 F는 길이 B-2 12건, 태그 B-10 2건, 사실 B-14 3건(예: 예능인상 수상자를 김연경으로 씀). 길이·태그는 신뢰와 상관이 없어 막지 않는다.
+- **파일**: `stages/stage07_publish/run.py`(`BLOCK_F`, `blocked_reason`, `load_drafts`), `run_once.py`(배정 전에 거르고 `run["blocked"]`에 기록), `tests/test_publish_run.py`, `docs/OPERATIONS.md`, `docs/REVIEW_RULES.md`
+- **구현**: B-1·B-14·B-15·B-16 중 F가 남은 초안은 발행 후보에서 뺀다. `--pick`과 회차 둘 다 같은 함수를 쓴다.
+- **검증**: `python -m pytest -q`
+- **완료 조건**:
+  - [x] B-14 F 초안은 빠지고, B-2 F·B-14 W 초안은 남는다 (테스트)
+  - [x] 12-30 09:32 회차 초안에 적용하면 i01·i02(B-14)가 빠진다
+  - [x] 전체 pytest 통과 (443 passed, 2 skipped)
+- **커밋**: `fix(stage07): 사실·발언 F가 남은 초안은 발행하지 않기`
+
 ## 기록
 
 - (2026-12-29) Step 2 진행 중: 기본 프로필에서 글쓰기 화면(`GoBlogWrite.naver` → 내 블로그 글쓰기) 열림, 이미 로그인 상태.

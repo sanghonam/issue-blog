@@ -36,7 +36,7 @@ if str(ROOT) not in sys.path:
 from common.config import KST, load_config, resolve_date  # noqa: E402
 from common.topic import DEFAULT_TOPIC, ENV_NAME, check_name, lock_name, topic_dir  # noqa: E402
 from stages.stage07_publish.accounts import AccountError, accounts_for_topic, load_accounts  # noqa: E402
-from stages.stage07_publish.run import DONE, load_log, pick_pairs, same_issue  # noqa: E402
+from stages.stage07_publish.run import DONE, load_drafts, load_log, pick_pairs, same_issue  # noqa: E402
 from stages.stage07_publish.schedule import MODES, ScheduleError, settings as publish_settings  # noqa: E402
 
 PY = [sys.executable, "-X", "utf8"]
@@ -219,12 +219,9 @@ def _main(args: argparse.Namespace) -> int:
 
     # 발행: 계정마다 다른 이슈, 동시에
     drafts_dir = day_dir / "drafts"
-    import re
-    drafts = []
-    for f in sorted(drafts_dir.glob("*_*.json")):
-        if m := re.fullmatch(r"\d+_(\w+)", f.stem):
-            d = json.loads(f.read_text(encoding="utf-8"))
-            drafts.append({"id": m.group(1), "tags": d.get("tags") or [], "label": d.get("label")})
+    skipped: list[dict[str, str]] = []
+    drafts = load_drafts(drafts_dir, skipped)  # 사실·발언 F가 남은 초안은 발행하지 않음 (run.BLOCK_F)
+    run["blocked"] = skipped
     logs = {a["name"]: load_log(pub_dir / f"{a['name']}.json") for a in accounts}
     history = recent_posted(pub_dir.parent.parent, date_iso, int(pub.get("dedup_days") or 1))
     pairs = pick_pairs(drafts, accounts, logs, n, extra=True, history=history)  # 이미 쓴 글이 남으면 무작위 계정에 더

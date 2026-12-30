@@ -37,6 +37,31 @@ from stages.stage07_publish.schedule import MODES, ScheduleError, settings as pu
 
 PUBLISH_JS = ROOT / "ego" / "publish_naver.mjs"
 DONE = {"saved", "scheduled", "published"}
+# 고치기를 다 해도 이 검수 항목이 F로 남은 초안은 발행하지 않는다 (2026-12-30. 근거: 12-29·30 초안 20편 중
+# 최종 F는 길이 B-2 12·태그 B-10 2·사실 B-14 3 — 길이·태그는 신뢰와 무관해 그대로 두고, 사실·발언 쪽만 막는다)
+BLOCK_F = {"B-1", "B-14", "B-15", "B-16"}  # 지어낸 발언 · 사실 · 한쪽 주장 · 판단·추측
+
+
+def blocked_reason(draft: dict[str, Any]) -> str:
+    """발행하면 안 되는 초안이면 이유, 아니면 빈 문자열."""
+    review = draft.get("review") or {}
+    bad = [i for i in review.get("items") or [] if i.get("grade") == "F" and i.get("id") in BLOCK_F]
+    return ", ".join(f"{i['id']} {str(i.get('reason') or '')[:60]}" for i in bad)
+
+
+def load_drafts(drafts_dir: Path, skipped: list[dict[str, str]] | None = None) -> list[dict[str, Any]]:
+    """drafts/{NN}_{id}.json → [{id, tags, label}] (파일 번호 순). 사실·발언 F가 남은 초안은 빼고 skipped에 적는다."""
+    out = []
+    for f in sorted(drafts_dir.glob("*_*.json")):
+        if m := re.fullmatch(r"\d+_(\w+)", f.stem):
+            d = json.loads(f.read_text(encoding="utf-8"))
+            if why := blocked_reason(d):
+                print(f"[stage07] {m.group(1)} 발행 안 함 (검수 F): {why}", file=sys.stderr)
+                if skipped is not None:
+                    skipped.append({"id": m.group(1), "reason": why})
+                continue
+            out.append({"id": m.group(1), "tags": d.get("tags") or [], "label": d.get("label")})
+    return out
 
 
 CHUNK_MIN_LINES = 2  # 이 줄 수 이상 쌓이고 문장이 끝나면 빈 줄 (2026-12-29 사용자: 다닥다닥 붙어 안 읽힘)
@@ -319,11 +344,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     if args.pick:
-        drafts = []
-        for f in sorted(drafts_dir.glob("*_*.json")):
-            if m := re.fullmatch(r"\d+_(\w+)", f.stem):
-                d = json.loads(f.read_text(encoding="utf-8"))
-                drafts.append({"id": m.group(1), "tags": d.get("tags") or [], "label": d.get("label")})
+        drafts = load_drafts(drafts_dir)
         logs = {name: load_log(pub_dir / f"{name}.json") for name in accounts}
         pairs = pick_pairs(drafts, list(accounts.values()), logs, int(pub["posts_per_run"]))
         print(f"[stage07] 한 번 돌기({mode}): " + (", ".join(f"{a}←{i}" for a, i in pairs) or "쓸 이슈 없음"))

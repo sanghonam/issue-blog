@@ -138,3 +138,19 @@ def test_markdown_marks_never_typed():
     acts = run.build_actions(draft)
     typed = "".join(t for a in acts if a["op"] == "text" for ln in a["lines"] for t, _ in ln)
     assert "**" not in typed and "==" not in typed and "18년 만" in typed
+
+
+def test_load_drafts_skips_fact_f(tmp_path):
+    """사실·발언 F가 남은 초안은 발행하지 않고, 길이·태그 F는 발행한다 (2026-12-30)."""
+    import json as _json
+    from stages.stage07_publish.run import load_drafts
+    def put(name, items):
+        (tmp_path / name).write_text(_json.dumps({"tags": ["가"], "label": "x", "review": {"grade": "F", "items": items}},
+                                                 ensure_ascii=False), encoding="utf-8")
+    put("01_i01.json", [{"id": "B-14", "grade": "F", "reason": "원문과 충돌"}])
+    put("02_i02.json", [{"id": "B-2", "grade": "F", "reason": "724자"}, {"id": "B-14", "grade": "W", "reason": "x"}])
+    put("03_i03.json", [])
+    skipped = []
+    got = load_drafts(tmp_path, skipped)
+    assert [d["id"] for d in got] == ["i02", "i03"]
+    assert skipped and skipped[0]["id"] == "i01" and "B-14" in skipped[0]["reason"]
