@@ -170,3 +170,19 @@ def test_pick_plan_one_per_group_and_limit():
     assert drop[7] is None                        # 묶음에 없던 7은 혼자 한 묶음 → 3장 넘어 빠짐
     use, drop = PR.pick_plan({"groups": [], "order": []}, n=2)
     assert use == [1, 2] and not drop             # 답이 비어도 다 쓴다
+
+
+def test_llm_queries_clean_and_fallback():
+    from types import SimpleNamespace as NS
+    from topics.fashion.photos import collect as CC
+    c = {"id": "f04", "person": "탑", "person_key": "탑", "item": "신발", "type": "정보형", "scene_used": "크리스마스 탑·나나 데이트",
+         "m1": {"brand": {"brand": "발렌시아가", "product": "스페이스 슈 실버"}}, "claims": [{"same_scene": True, "scene": "탑·나나 반려견과 외출"}]}
+    good = lambda **k: NS(ok=True, data={"queries": [{"role": "scene", "q": "빅뱅 탑 크리스마스 데이트"}, {"role": "with", "q": "탑 나나, 반려견 (외출)"},
+                                                     {"role": "item", "q": "탑 은색 발렌시아가 신발"}, {"role": "product", "q": "발렌시아가 스페이스 슈 실버 689242W0FOC8101"},
+                                                     {"role": "event", "q": "탑"}]})
+    qs, by = CC.llm_queries(c, good)
+    assert by == "llm" and [x["q"] for x in qs] == ["빅뱅 탑 크리스마스 데이트", "탑 나나 반려견 외출", "탑 은색 발렌시아가 신발", "발렌시아가 스페이스 슈 실버"]
+    qs, by = CC.llm_queries(c, lambda **k: NS(ok=False, data=None))
+    assert by == "rule" and qs == CC.google_queries(c)
+    qs, by = CC.llm_queries({**c, "type": "장면형"}, good)     # 장면형이면 product 검색어는 버림
+    assert "발렌시아가 스페이스 슈 실버" not in [x["q"] for x in qs]

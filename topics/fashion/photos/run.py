@@ -41,14 +41,15 @@ def fill_read(c: dict[str, Any], search_cache: Path, search_links: int = 5, max_
 GOOGLE_PER_QUERY = 12
 
 
-def google_photos(c: dict[str, Any], work: Path, script_fn: Callable[[Path], tuple[int, str]], date_iso: str) -> list[dict[str, Any]]:
+def google_photos(c: dict[str, Any], work: Path, script_fn: Callable[[Path], tuple[int, str]], date_iso: str,
+                  queries: list[dict[str, str]] | None = None) -> list[dict[str, Any]]:
     """연예 Stage 6 구글 이미지 검색(ego/google_images.mjs)을 그대로 부른다. 결과 하나 = 원본 사진 1장.
     2026-12-30 사용자 결정: 모자랄 때만 → 늘 (나연·공효진 글감은 구글을 안 써서 사진 2~4장). 검색어마다 6 → 12개, 탭 2 → 3."""
     scratch = (work / "google" / c["id"]).resolve()
     scratch.mkdir(parents=True, exist_ok=True)
     plan = {"space": f"fashion photos {date_iso} {c['id']}", "out_dir": str(scratch).replace("\\", "/"),
             "results": str(scratch / "results.json").replace("\\", "/"), "delay_ms": 1500, "per_query": GOOGLE_PER_QUERY, "tabs": 3,
-            "queries": C.google_queries(c)}
+            "queries": queries or C.google_queries(c)}
     (scratch / "plan.json").write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
     rc, _ = script_fn(scratch / "plan.json")
     try:
@@ -71,7 +72,7 @@ PARALLEL = 5  # 한꺼번에 검수할 글감 수 (2026-12-30 사용자 "동시�
 def run(cands: list[dict[str, Any]], ids: list[str], out: Path, date_iso: str, *, get_page: Callable[[str], str | None],
         browser: Browser | None, reviewer: Reviewer, script_fn: Callable[[Path], tuple[int, str]] | None,
         download_fn: Callable[[str, Path], bool] = C.download, log: Callable[[str], None] = print,
-        parallel: int = PARALLEL) -> dict[str, Any]:
+        parallel: int = PARALLEL, query_fn: Callable[[dict[str, Any]], tuple[list[dict[str, str]], str]] | None = None) -> dict[str, Any]:
     """글감마다 [사진 모으기 → 검수]. 모으기는 한 번에 한 글감(네이버·구글 요청 간격, 브라우저 하나),
     검수(LLM)는 글감 여러 개를 같이 돈다. 앞 글감을 검수하는 동안 다음 글감 사진을 모은다."""
     out.mkdir(parents=True, exist_ok=True)
@@ -81,6 +82,7 @@ def run(cands: list[dict[str, Any]], ids: list[str], out: Path, date_iso: str, *
 
     def one(i: str) -> dict[str, Any]:
         c = by_id[i]
+        qs, q_by = (query_fn(c) if query_fn and script_fn is not None else (C.google_queries(c), "rule"))  # LLM은 잠금 밖에서
         with net:
             t0 = time.time()
             photos = C.collect_blog(c, get_page, out, download_fn)
@@ -90,11 +92,12 @@ def run(cands: list[dict[str, Any]], ids: list[str], out: Path, date_iso: str, *
                 res = browser.fetch([{"id": c["id"], "url": url}], "photo_shop").get(c["id"]) or {}
                 photos += C.collect_shop(c, dict(res, url=url), out, download_fn)
             n_collect = len(photos)
-            extra = google_photos(c, out, script_fn, date_iso) if script_fn is not None else []  # 늘 (검수는 한 번에)
+            extra = google_photos(c, out, script_fn, date_iso, qs) if script_fn is not None else []  # 늘 (검수는 한 번에)
             t1 = time.time()
         log(f"  {i}: 블로그·쇼핑 {n_collect}장 + 구글 {len(extra)}장 → 검수 (모으기 {round(t1 - t0)}초)")
         rv = reviewer.review(c, photos + extra, out)
         rv["google_added"] = len(extra)
+        rv["google_queries"] = {"by": q_by, "q": [x["q"] for x in qs]}
         rv["collected"] = {"blog": sum(1 for p in photos if p["origin"] == "blog"),
                            "shop": sum(1 for p in photos if p["origin"] == "shop"), "all": n_collect}
         rv["sec_collect"], rv["sec_review"] = round(t1 - t0, 1), round(time.time() - t1, 1)
@@ -133,6 +136,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", default=None)
     ap.add_argument("--history", default=str(ROOT / "data" / "images"), help="우리 사진 이력 폴더 (읽기만)")
     ap.add_argument("--no-google", action="store_true")
+    ap.add_argument("--rule-queries", action="store_true", help="구글 검색어를 LLM 대신 규칙으로 만듦 (예전 방식)")
     a = ap.parse_args(argv)
     from common.http_client import HttpClient
     from common.llm import call_claude
@@ -155,7 +159,8 @@ def main(argv: list[str] | None = None) -> int:
     browser = Browser(out, "fashion photos")
     try:
         rep = run(cands, [x.strip() for x in a.ids.split(",") if x.strip()], out, a.date, get_page=get_page, browser=browser,
-                  reviewer=Reviewer(call_claude, history=history), script_fn=None if a.no_google else run_script)
+                  reviewer=Reviewer(call_claude, history=history), script_fn=None if a.no_google else run_script,
+                  query_fn=None if a.rule_queries else (lambda c: C.llm_queries(c, call_claude)))
     finally:
         browser.finish()
         http.close()

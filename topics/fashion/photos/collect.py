@@ -120,3 +120,59 @@ def google_queries(c: dict[str, Any]) -> list[dict[str, str]]:
     if c.get("type") == "정보형" and b:
         qs.append(M.shop_query(b))
     return [{"slot": "fashion", "q": q} for q in dict.fromkeys(q for q in qs if q.strip())]
+
+
+# ------------------------------------------------------------------ 구글 검색어를 LLM이 쓰기 (2026-12-30)
+QUERY_SYS = """너는 구글 이미지 검색어를 쓰는 사람이다. 스타 패션 글감 1개의 재료를 받는다: 인물, 아이템, 장면 설명, 장면 날짜, (정보형이면) 브랜드·제품명, 이 장면을 다룬 블로그들이 적은 장면 메모.
+이 장면에서 찍힌 그 인물의 사진을 찾을 검색어를 쓴다.
+
+역할별로 하나씩, 모두 4~5개:
+- scene: 인물 + 장면(행사·장소·상황). 예: "빅뱅 탑 크리스마스 데이트"
+- with: 인물 + 같이 나온 사람 + 상황. 같이 나온 사람이 재료에 없으면 인물 + 장면의 다른 표현
+- item: 인물 + 구체적인 아이템(색·종류·브랜드). 예: "탑 은색 발렌시아가 신발"
+- event: 행사·방송·출처의 정식 이름 + 인물 + 사진 종류(레드카펫, 포토월, 공항, 인스타). 행사가 없으면 인물 + 장면 + "패션"
+- product: 정보형일 때만. 브랜드 + 제품명(한글 이름 우선). 상품 사진을 찾는 검색어
+
+규칙
+1. 검색어는 2~5낱말. 문장, 쉼표, 따옴표, 괄호, 날짜 숫자, 모델번호는 넣지 않는다.
+2. 이름이 다른 뜻으로 읽히거나 흔하면(탑, 뷔, 수지, 나나, 로제 등) 그룹·직업을 붙인다(빅뱅 탑, 배우 수지). 재료나 널리 알려진 사실로 확실할 때만 붙인다.
+3. 재료에 없는 사람·행사·브랜드를 지어내지 않는다. 장면 설명에 "아님", "짐작"이라고 적힌 내용은 쓰지 않는다.
+4. 검색어끼리 같은 말만 순서 바꿔 되풀이하지 않는다."""
+QUERY_SCHEMA = {"type": "object", "properties": {"queries": {"type": "array", "items": {
+    "type": "object", "properties": {"role": {"type": "string", "enum": ["scene", "with", "item", "event", "product"]},
+                                     "q": {"type": "string"}},
+    "required": ["role", "q"], "additionalProperties": False}}}, "required": ["queries"], "additionalProperties": False}
+
+
+def clean_query(q: str) -> str:
+    q = re.sub(r"[\"'“”‘’()\[\],·:]", " ", str(q))
+    q = re.sub(r"\b[A-Z0-9]{8,}\b", " ", q)          # 모델번호
+    return " ".join(q.split()[:6])
+
+
+def llm_queries(c: dict[str, Any], call_fn: Any, model: str = "claude-haiku-5-5") -> tuple[list[dict[str, str]], str]:
+    """구글 검색어를 LLM이 쓴다. 실패하면 규칙 방식(google_queries). 돌려주는 것: (검색어들, "llm" | "rule").
+    2026-12-30 사용자: 규칙 방식이 '탑 신발', '탑 2026년 12월 25일 크리스마스,'를 만들어 구글 사진 26장 중 스타 사진 0장."""
+    info = c.get("type") == "정보형"
+    b = (c.get("m1") or {}).get("brand") or {}
+    notes = [x.get("scene") for x in c.get("claims") or [] if x.get("same_scene") and x.get("scene")][:5]
+    mat = {"인물": c.get("person"), "아이템": c.get("item"), "글 모양": c.get("type"),
+           "장면 설명": c.get("scene_used") or c.get("scene"), "장면 날짜": (c.get("m1") or {}).get("scene_date"),
+           "블로그들의 장면 메모": notes}
+    if info and b:
+        mat["브랜드"] = b.get("brand")
+        mat["제품명"] = b.get("product")
+    try:
+        res = call_fn(system=QUERY_SYS, user=json.dumps(mat, ensure_ascii=False, indent=1), schema=QUERY_SCHEMA, model=model, effort="low")
+        rows = res.data.get("queries") if getattr(res, "ok", False) and isinstance(res.data, dict) else None
+    except Exception:  # noqa: BLE001
+        rows = None
+    qs = []
+    for r in rows or []:
+        q = clean_query(r.get("q") or "")
+        if len(q.split()) >= 2 and (r.get("role") != "product" or info):
+            qs.append(q)
+    qs = list(dict.fromkeys(qs))[:5]
+    if len(qs) < 3:
+        return google_queries(c), "rule"
+    return [{"slot": "fashion", "q": q} for q in qs], "llm"
