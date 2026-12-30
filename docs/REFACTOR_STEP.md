@@ -65,7 +65,8 @@
 - **파일**: `tests/refactor/test_guard.py`, `tests/fixtures/refactor/BASELINE`
 - **검증**: `python -m pytest -q`
 - **완료 조건**:
-  - [ ] 기존 테스트가 `stage03-cluster`와 같음, 골든·harness가 BASELINE(Step 4 커밋)과 같음
+  - [x] 기존 테스트가 `stage03-cluster`와 같음, 골든·harness가 BASELINE(Step 4 커밋 afff2c5)과 같음
+  - [x] 검증 명령 통과
 - **커밋**: `test: 골든·기존 테스트 지킴이`
 
 (3단계 반복 STEP은 2단계를 마친 뒤 이어서 적는다.)
