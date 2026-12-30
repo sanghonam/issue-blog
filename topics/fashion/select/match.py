@@ -228,19 +228,38 @@ def scene_date(claims: list[dict[str, Any]]) -> date | None:
     return max(d for d, v in cnt.items() if v == top)
 
 
+def to_dt(s: str | None) -> datetime | None:
+    try:
+        return datetime.fromisoformat(s) if s and "T" in s else None
+    except ValueError:
+        return None
+
+
 def decide(claims: list[dict[str, Any]], ops: dict[str, str], today: date, scene_days: int = 7,
-           need_scene: int = 2, need_brand: int = 2) -> dict[str, Any]:
+           need_scene: int = 2, need_brand: int = 2, end: datetime | None = None,
+           undated: dict[str, Any] | None = None) -> dict[str, Any]:
     """1번(블로그끼리 맞춰 보기) 판정.
 
-    claims: 글마다 {blog, about, same_scene, scene_date, similar, brand, brand_en, product, price, posted}.
-    장면: 서로 다른 운영자 need_scene곳 이상 + 장면 날짜가 today로부터 scene_days일 이내.
+    claims: 글마다 {blog, about, same_scene, scene_date, date_basis, old_scene, old_evidence, similar, brand, brand_en,
+            product, price, posted(ISO 시각)}.
+    장면: 서로 다른 운영자 need_scene곳 이상이 같은 장면.
+    신선도 (2026-12-30 확정, topics/fashion/STEP.md):
+      - 글 속 장면 날짜가 있으면 today로부터 scene_days일 이내.
+      - 날짜가 없으면(undated.allow): 한 곳이라도 지난 행사·연도를 말하면(old_scene) 뺀다.
+        정보형은 쇼핑에서 지금 판매 중이어야 하고(F2-2가 확인, needs_sale), 장면형은 그 착장의 첫 블로그 글이
+        end로부터 undated.scene_first_post_hours시간 안이어야 한다.
     브랜드: 같은 장면 주장 중 운영자당 1개로 세어 need_brand곳 이상이 같은 브랜드.
     """
+    u = {"allow": True, "scene_first_post_hours": 48, "info_needs_sale": True, **(undated or {})}
     on = [c for c in claims if c.get("about") and c.get("same_scene")]
     scene_ops = {operator_of(c["blog"], ops) for c in on}
     sd = scene_date(on)
     days = (today - sd).days if sd else None
     fresh = days is not None and -1 <= days <= scene_days
+    old = [{"blog": c["blog"], "evidence": c.get("old_evidence") or ""} for c in on if c.get("old_scene")]
+    firsts = [t for t in (to_dt(c.get("posted")) for c in on) if t]
+    first = min(firsts) if firsts else None
+    first_h = round((end - first).total_seconds() / 3600, 1) if (end and first) else None
     seen, uniq = set(), []
     for c in on:
         if c.get("similar") or not brand_keys(c):
@@ -262,9 +281,10 @@ def decide(claims: list[dict[str, Any]], ops: dict[str, str], today: date, scene
             kinds.append(c)
     prices = [(parse_won(c.get("price")), to_date(c.get("posted"))) for c in agree]
     prices = [p for p in prices if p[0]]
-    return {
+    m1 = {
         "scene_blogs": len(scene_ops), "scene_date": sd.isoformat() if sd else None, "scene_days_ago": days,
-        "scene_fresh": fresh, "scene_ok": len(scene_ops) >= need_scene and fresh,
+        "scene_fresh": fresh, "old_evidence": old, "first_post": first.isoformat() if first else None,
+        "first_post_hours": first_h, "undated_rule": u, "need_scene": need_scene, "scene_days": scene_days,
         "brand_ok": bool(best), "brand": dict(best[1], support=best[0]) if best else None,
         "product_ok": bool(best) and product_agree(agree),
         "brand_conflict": len(kinds) >= 2 and not (best and best[0] >= len(uniq) - 1),
@@ -273,6 +293,32 @@ def decide(claims: list[dict[str, Any]], ops: dict[str, str], today: date, scene
         "blog_price_date": (prices[0][1].isoformat() if prices and prices[0][1] else None),
         "blog_price_conflict": len({p[0] for p in prices}) >= 2,
     }
+    return _judge_scene(m1)
+
+
+def _judge_scene(m1: dict[str, Any]) -> dict[str, Any]:
+    """장면 통과(scene_ok)와 날짜 없는 정보형의 판매 확인 필요(needs_sale)를 정한다."""
+    u = m1.get("undated_rule") or {"allow": False}
+    enough = m1["scene_blogs"] >= int(m1.get("need_scene", 2))
+    m1["dated"] = bool(m1.get("scene_date"))
+    fh = m1.get("first_post_hours")
+    m1["first_post_ok"] = fh is not None and fh <= float(u.get("scene_first_post_hours", 48))
+    m1["needs_sale"] = False
+    # 날짜가 없어도 첫 블로그 글이 장면 상한(7일)보다 오래됐으면 오래된 장면의 증거로 본다 (카리나 11월 공항 봄버 같은 경우)
+    # 읽은 글(≤7개) 중 첫 글이라 실제 첫 글보다 늦을 수는 있어도 이르지는 않다
+    stale_h = 24 * int(m1.get("scene_days", 7))
+    if not m1["dated"] and fh is not None and fh > stale_h and not any(o.get("blog") == "_first_post" for o in m1.get("old_evidence") or []):
+        m1["old_evidence"] = list(m1.get("old_evidence") or []) + [{"blog": "_first_post", "evidence": f"첫 글이 {fh / 24:.0f}일 전"}]
+    if m1["dated"]:
+        m1["scene_ok"] = enough and m1["scene_fresh"]
+    elif not u.get("allow") or m1.get("old_evidence"):
+        m1["scene_ok"] = False
+    elif m1.get("brand_ok") and u.get("info_needs_sale", True):
+        m1["scene_ok"] = enough            # 정보형 후보: 쇼핑에서 판매 중인지는 F2-2가 본다
+        m1["needs_sale"] = enough
+    else:
+        m1["scene_ok"] = enough and (m1.get("brand_ok") or m1["first_post_ok"])
+    return m1
 
 
 def refresh_scene(m1: dict[str, Any], today: date, scene_days: int = 7, need_scene: int = 2) -> dict[str, Any]:
@@ -280,8 +326,18 @@ def refresh_scene(m1: dict[str, Any], today: date, scene_days: int = 7, need_sce
     sd = to_date(m1.get("scene_date"))
     m1["scene_days_ago"] = (today - sd).days if sd else None
     m1["scene_fresh"] = sd is not None and -1 <= m1["scene_days_ago"] <= scene_days
-    m1["scene_ok"] = m1["scene_blogs"] >= need_scene and m1["scene_fresh"]
-    return m1
+    m1["need_scene"] = need_scene
+    m1["scene_days"] = scene_days
+    return _judge_scene(m1)
+
+
+def after_sale_check(m1: dict[str, Any], on_sale: bool) -> str | None:
+    """날짜 없는 정보형 후보의 쇼핑 확인 뒤 글 모양: 판매 중이면 정보형, 아니면 장면형 조건(첫 글 48시간)이 되면 장면형."""
+    if on_sale:
+        return "정보형"
+    m1["needs_sale"] = False
+    m1["sale_failed"] = True
+    return "장면형" if m1.get("first_post_ok") and not m1.get("old_evidence") else None
 
 
 def final_type(m1: dict[str, Any]) -> str | None:
@@ -298,7 +354,10 @@ def score(c: dict[str, Any]) -> dict[str, float]:
     s = {"화제성": 30 * min(len(c.get("blogs") or []), 4) / 4,
          "확산": 20 * min(m1["scene_blogs"], 6) / 6,
          "아이템": 15.0 if c.get("kind") in DISTINCT_KINDS else 7.0,
-         "신선도": 15 * max(0.0, 1 - max(m1["scene_days_ago"] or 0, 0) / 7)}
+         # 날짜 없는 장면은 첫 글이 얼마나 최근인지로 (48시간 → 0점 쪽)
+         "신선도": (15 * max(0.0, 1 - max(m1["scene_days_ago"], 0) / 7) if m1.get("scene_days_ago") is not None
+                    else 15 * max(0.0, 1 - (m1.get("first_post_hours") or 48) / 48) if m1.get("first_post_hours") is not None
+                    else 0.0)}
     if c.get("type") == "정보형":
         won = (c.get("price") or {}).get("won") or 0
         s["가격"] = 20.0 if (won >= 1_000_000 or 0 < won <= 100_000) else 12.0 if won else 6.0

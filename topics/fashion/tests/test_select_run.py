@@ -106,12 +106,12 @@ def test_shop_missing_uses_blog_price(tmp_path):
     p = json.loads((tmp_path / "o" / "picks.json").read_text(encoding="utf-8"))["정보형"][0]["price"]
     assert p["source"] == "blog" and p["won"] == 4100000 and "12월 30일 블로그 글 기준" in p["text"]
     c = json.loads((tmp_path / "o" / "candidates.json").read_text(encoding="utf-8"))
-    assert all(cl["posted"] == "2026-12-30" for x in c for cl in x["claims"])
+    assert all(cl["posted"].startswith("2026-12-30T10:00") for x in c for cl in x["claims"])
 
 
 def test_post_text_and_window():
     txt, posted = R.post_text(PAGE.format(ms=MS, t="가&amp;나\u200b"))
-    assert txt == "가&나" and posted == "2026-12-30"
+    assert txt == "가&나" and posted == "2026-12-30T10:00+09:00"
     end = R.window_end("2026-12-29", NOW)
     assert end.isoformat().startswith("2026-12-30T00:00")
     rows = [{"added_at": datetime(2026, 12, 28, 1, tzinfo=R.KST).isoformat()},
@@ -161,3 +161,32 @@ def test_browser_cache_by_url(tmp_path):
     # 다음 실행에서 번호가 바뀌어도 주소로 맞는 결과를 받는다
     r2 = b.fetch([{"id": "f01", "url": "https://x/b"}, {"id": "f02", "url": "https://x/a"}], "s")
     assert len(calls) == 1 and r2["f01"]["text"] == r1["f02"]["text"] == "결과 https://x/b"
+
+
+def test_reuse_candidates_skips_f1(tmp_path):
+    old = [{"person": "아이브 장원영", "item": "블랙 코트", "scene": "공항", "info_hint": True,
+            "posts": [{"blog_id": "a", "log_no": 224000000001, "title": "장원영 코트"},
+                      {"blog_id": "b", "log_no": 224000000011, "title": "장원영 코트"}],
+            "m1": {"x": 1}, "type": "정보형"}]
+    r = R.Runner("2026-12-30", tmp_path / "o", tmp_path / "c", [{"id": "a"}, {"id": "b"}], {}, http=FakeHttp(),
+                 llm=fake_llm, browser=Browser(tmp_path / "o", "t", runner=fake_ego, log=lambda m: None), now=NOW,
+                 log=lambda m: None)
+    rep = r.run(old)
+    assert rep["candidates"] == 1 and rep["picks"]["정보형"] == 1
+    assert not any("제목 판정" in k for k in rep["steps"])
+
+
+def test_rejudge_without_llm(tmp_path):
+    out = tmp_path / "o"
+    r = R.Runner("2026-12-30", out, tmp_path / "c", [{"id": b} for b in "abcd"], {}, http=FakeHttp(), llm=fake_llm,
+                 browser=Browser(out, "t", runner=fake_ego, log=lambda m: None), now=NOW, log=lambda m: None)
+    r.run()
+    saved = json.loads((out / "candidates.json").read_text(encoding="utf-8"))
+
+    def no_llm(**kw):
+        raise AssertionError("LLM을 부르면 안 됨")
+    r2 = R.Runner("2026-12-30", tmp_path / "o2", tmp_path / "c", [{"id": b} for b in "abcd"], {"scene_days": 0},
+                  http=None, llm=no_llm, browser=None, now=NOW, log=lambda m: None)
+    rep = r2.run(saved, rejudge=True)
+    # 장면 날짜 12-29는 상한 0일이면 오래됨
+    assert rep["picks"] == {"정보형": 0, "장면형": 0} and rep["dropped"] == {"장면 날짜 오래됨": 2} and rep["llm_calls"] == 0

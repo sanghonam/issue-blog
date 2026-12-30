@@ -127,3 +127,49 @@ def test_refresh_scene():
     d["scene_date"] = "2026-12-29"
     m.refresh_scene(d, TODAY)
     assert d["scene_ok"] and d["scene_days_ago"] == 1
+
+
+from datetime import datetime, timedelta, timezone  # noqa: E402
+
+END = datetime(2026, 12, 30, 21, 0, tzinfo=timezone(timedelta(hours=9)))
+
+
+def _u(blog, hours_ago, **kw):
+    return _cl(blog, scene_date="", date_basis="없음", posted=(END - timedelta(hours=hours_ago)).isoformat(), **kw)
+
+
+def test_undated_scene_first_post_48h():
+    d = m.decide([_u("a", 30), _u("b", 10)], {}, TODAY, end=END)
+    assert not d["dated"] and d["first_post_hours"] == 30 and d["scene_ok"] and m.final_type(d) == "장면형"
+    d = m.decide([_u("a", 60), _u("b", 10)], {}, TODAY, end=END)   # 첫 글이 60시간 전
+    assert not d["scene_ok"] and m.final_type(d) is None
+
+
+def test_undated_old_evidence_drops():
+    d = m.decide([_u("a", 5, old_scene=True, old_evidence="2024 AAA"), _u("b", 3)], {}, TODAY, end=END)
+    assert d["old_evidence"] == [{"blog": "a", "evidence": "2024 AAA"}] and m.final_type(d) is None
+
+
+def test_undated_info_needs_sale():
+    cl = [_u("a", 100, brand="휠라", product="에어플로우 다운"), _u("b", 90, brand="휠라", product="에어플로우 다운")]
+    d = m.decide(cl, {}, TODAY, end=END)
+    assert d["needs_sale"] and m.final_type(d) == "정보형"
+    assert m.after_sale_check(dict(d), True) == "정보형"
+    # 판매 중이 아니고 첫 글도 48시간 넘음 → 탈락
+    assert m.after_sale_check(dict(d), False) is None
+    d2 = m.decide([_u("a", 20, brand="휠라"), _u("b", 5, brand="휠라")], {}, TODAY, end=END)
+    assert m.after_sale_check(d2, False) == "장면형"
+
+
+def test_dated_still_capped_and_undated_off():
+    d = m.decide([_cl("a", scene_date="2026-12-20"), _cl("b", scene_date="2026-12-20")], {}, TODAY, end=END)
+    assert d["dated"] and not d["scene_ok"]
+    d = m.decide([_u("a", 5), _u("b", 3)], {}, TODAY, end=END, undated={"allow": False})
+    assert not d["scene_ok"]
+
+
+def test_undated_old_first_post_is_old_evidence():
+    # 날짜 없는 정보형이라도 첫 글이 7일보다 오래됐으면 오래된 장면 (판매 중이어도 뺌)
+    cl = [_u("a", 24 * 50, brand="프라다"), _u("b", 5, brand="프라다")]
+    d = m.decide(cl, {}, TODAY, end=END)
+    assert d["old_evidence"][-1]["evidence"] == "첫 글이 50일 전" and m.final_type(d) is None

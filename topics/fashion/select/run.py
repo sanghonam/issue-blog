@@ -39,7 +39,9 @@ DEFAULTS = {"lookback_hours": 48, "max_candidates": 18, "per_person": 2, "search
             "scene_days": 7, "need_scene": 2, "need_brand": 2, "llm_workers": 4, "model": "claude-haiku-5-5",
             "browser_space": "fashion pick", "title_batch": 60,
             # F2 확인 단계 순서. 새 확인(예: 뉴스)은 이름을 지어 Runner(checks=...)로 넘기고 여기 순서에 넣는다
-            "f2_checks": ["blogs", "shop"]}
+            "f2_checks": ["blogs", "shop"],
+            # 날짜 없는 착장 (2026-12-30 확정): 정보형은 지금 판매 중이면, 장면형은 첫 글이 48시간 안이면. 지난 일 언급이 있으면 뺌
+            "undated": {"allow": True, "scene_first_post_hours": 48, "info_needs_sale": True}}
 MOBILE_UA = ("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 "
              "(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1")
 
@@ -71,7 +73,7 @@ class Meter:
 
 # ------------------------------------------------------------------ 글 HTML → 텍스트 (순수)
 def post_text(page: str) -> tuple[str, str | None]:
-    """m.blog 글 HTML → (본문 텍스트, 발행일 YYYY-MM-DD)."""
+    """m.blog 글 HTML → (본문 텍스트, 발행 시각 ISO)."""
     start = page.find('<div class="se-main-container">')
     body = page[start:] if start >= 0 else ""
     end = body.find('<div class="_checkVisible"')
@@ -84,7 +86,7 @@ def post_text(page: str) -> tuple[str, str | None]:
         if t:
             lines.append(t)
     m = re.search(r'addDate\s*=\s*"(\d{12,})"', page)
-    posted = ts_date(int(m.group(1))) if m else None
+    posted = datetime.fromtimestamp(int(m.group(1)) / 1000, KST).isoformat(timespec="minutes") if m else None
     return "\n".join(lines), posted
 
 
@@ -122,9 +124,11 @@ class Runner:
         self.blogs = [b for b in blogs if b.get("enabled", True)]
         self.ops = {b["id"]: b["same_operator"] for b in blogs if b.get("same_operator")}
         self.s = {**DEFAULTS, **(settings or {})}
+        self.s["undated"] = {**DEFAULTS["undated"], **((settings or {}).get("undated") or {})}
         self.http, self._llm, self.browser = http, llm, browser
         self.now = now or datetime.now(KST)
         self.today = M.today_from(date_iso)
+        self.end = window_end(date_iso, self.now)
         self.log = log
         self.meter = Meter()
         self._pages: dict[str, str | None] = {}
@@ -229,7 +233,7 @@ class Runner:
         def check(c: dict[str, Any]) -> dict[str, Any]:
             got = texts[c["id"]]
             user = (f"연예인: {c['person']}\n아이템: {c['item']}\n기준 장면(제목에서 짐작): {c['scene']}\n\n"
-                    + "\n\n".join(f"[B{k}] ({bid}, 발행 {posted or '모름'})\n{txt}" for k, (bid, txt, posted) in enumerate(got, 1)))
+                    + "\n\n".join(f"[B{k}] ({bid}, 발행 {(posted or '모름')[:10]})\n{txt}" for k, (bid, txt, posted) in enumerate(got, 1)))
             d = (self.llm("F2-1 맞춰 보기(LLM)", P.CHECK_SYS, user, P.CHECK_SCHEMA) if got else None) or {"claims": []}
             names = {f"B{k}": bid for k, (bid, _, _) in enumerate(got, 1)}
             posted = {f"B{k}": p for k, (_, _, p) in enumerate(got, 1)}
@@ -247,7 +251,7 @@ class Runner:
             c["scene_used"] = d.get("scene_used") or ""
             c["claims"] = d.get("claims") or []
             c["m1"] = M.decide(c["claims"], self.ops, self.today, int(self.s["scene_days"]),
-                               int(self.s["need_scene"]), int(self.s["need_brand"]))
+                               int(self.s["need_scene"]), int(self.s["need_brand"]), end=self.end, undated=self.s["undated"])
             c["type"] = M.final_type(c["m1"])
         self.meter.wall("F2-1 맞춰 보기(LLM)", t0)
 
@@ -277,7 +281,10 @@ class Runner:
 
         for c, d in zip(info, self.pmap(judge, info)):
             c["m2"] = d
-            if d.get("same") and not d.get("sold_out"):
+            on_sale = bool(d.get("same") and not d.get("sold_out"))
+            if c["m1"].get("needs_sale"):
+                c["type"] = M.after_sale_check(c["m1"], on_sale)
+            if on_sale:
                 won = M.parse_won(d.get("official_price")) or M.parse_won(d.get("low_price"))
                 c["price"] = {"won": won, "source": "shop", "as_of": self.today.isoformat(),
                               "text": M.price_text(won, "shop", self.today), "seller": d.get("seller")}
@@ -298,7 +305,8 @@ class Runner:
             picks[c["type"]].append({
                 "id": c["id"], "person": c["person"], "item": c["item"], "scene": c.get("scene_used") or c["scene"],
                 "scene_date": c["m1"]["scene_date"], "score": c["score"]["합계"], "list_blogs": c["blogs"],
-                "scene_blogs": c["m1"]["scene_blogs"],
+                "scene_blogs": c["m1"]["scene_blogs"], "dated": c["m1"]["dated"],
+                "first_post_hours": c["m1"]["first_post_hours"],
                 **({"brand": b.get("brand") or b.get("brand_en"), "brand_en": b.get("brand_en"), "product": b.get("product"),
                     "brand_support": b.get("support"), "price": c.get("price")} if c["type"] == "정보형" else {}),
                 "sources": sorted({cl["blog"] for cl in c["claims"] if cl.get("about") and cl.get("same_scene")}),
@@ -308,15 +316,45 @@ class Runner:
         return picks
 
     # ---------------- 한 바퀴
-    def run(self) -> dict[str, Any]:
+    def rejudge(self, cands: list[dict[str, Any]]) -> None:
+        """LLM·브라우저 없이 저장된 F2 결과(claims·m2)에 지금 규칙(topic.yaml 값)을 다시 적용한다. 기준값 조정용."""
+        for c in cands:
+            c["m1"] = M.decide(c["claims"], self.ops, self.today, int(self.s["scene_days"]),
+                               int(self.s["need_scene"]), int(self.s["need_brand"]), end=self.end, undated=self.s["undated"])
+            c["type"] = M.final_type(c["m1"])
+            m2 = c.get("m2")
+            if c["type"] == "정보형" and m2 is None:
+                c["type"] = "장면형" if c["m1"].get("first_post_ok") and not c["m1"].get("old_evidence") else None
+                c["note"] = "쇼핑 확인 기록 없음 (--rejudge)"
+            elif c["m1"].get("needs_sale") and c["type"] == "정보형":
+                c["type"] = M.after_sale_check(c["m1"], bool(m2.get("same") and not m2.get("sold_out")))
+            if c["type"] != "정보형":
+                c.pop("price", None)
+
+    def run(self, cands: list[dict[str, Any]] | None = None, rejudge: bool = False) -> dict[str, Any]:
+        """cands를 주면 F1을 건너뛰고 그 후보로 F2·F3만 (지난 후보에 새 규칙 다시 적용).
+        rejudge=True면 F2도 다시 하지 않고 저장된 판정에 규칙만 다시 적용."""
         t_all = time.time()
+        if rejudge:
+            self.stats = {"posts": sum(len(c["posts"]) for c in cands), "groups": len(cands), "groups_2plus": 0,
+                          "candidates": len(cands)}
+            self.rejudge(cands)
+            return self.finish(cands, t_all)
         try:
-            cands = self.f1()
+            if cands is None:
+                cands = self.f1()
+            else:
+                cands = [reuse_candidate(c, k) for k, c in enumerate(cands, 1)]
+                self.stats = {"posts": sum(len(c["posts"]) for c in cands), "groups": len(cands), "groups_2plus": 0,
+                              "candidates": len(cands)}
             for name in self.s["f2_checks"]:
                 self.checks[name](self, cands)
         finally:
             if self.browser:
                 self.browser.finish()
+        return self.finish(cands, t_all)
+
+    def finish(self, cands: list[dict[str, Any]], t_all: float) -> dict[str, Any]:
         picks = self.f3(cands)
         dropped = Counter(drop_reason(c["m1"], int(self.s["need_scene"])) for c in cands if not c.get("type"))
         info = [c for c in cands if c.get("type") == "정보형"]
@@ -340,6 +378,18 @@ class Runner:
         return report
 
 
+def reuse_candidate(c: dict[str, Any], k: int) -> dict[str, Any]:
+    """지난 실행의 후보에서 F1 결과만 남긴다 (F2 결과는 버림). 예전 F2 비교 시험 모양도 받는다."""
+    keep = {x: c[x] for x in ("person", "item", "scene", "posts", "blogs", "info_hint") if x in c}
+    keep["person_key"] = c.get("person_key") or M.norm_person(c["person"])
+    keep["kind"] = c.get("kind") or M.item_kind(c["item"])
+    keep["blogs"] = keep.get("blogs") or sorted({p["blog_id"] for p in c["posts"]})
+    keep["info_hint"] = bool(keep.get("info_hint"))
+    keep["id"] = c.get("id") or f"f{k:02d}"
+    keep["expected"] = c.get("expected") or ("정보형" if keep["info_hint"] else "장면형")
+    return keep
+
+
 def brand_product(brand: str | None, product: str | None) -> str:
     """제품명이 이미 브랜드로 시작하면 브랜드를 한 번만 ('휠라 휠라 …' 막기)."""
     b, p = (brand or "").strip(), (product or "").strip()
@@ -349,7 +399,15 @@ def brand_product(brand: str | None, product: str | None) -> str:
 def drop_reason(m1: dict[str, Any], need_scene: int) -> str:
     if m1["scene_blogs"] < need_scene:
         return "장면 일치 블로그 부족"
-    return "장면 날짜 모름" if not m1["scene_date"] else "장면 날짜 오래됨"
+    if m1.get("scene_date"):
+        return "장면 날짜 오래됨"
+    if m1.get("old_evidence"):
+        return "날짜 없음·지난 일 언급"
+    if m1.get("sale_failed"):
+        return "날짜 없음·판매 중 아님·첫 글 48시간 넘음"
+    if (m1.get("undated_rule") or {}).get("allow"):
+        return "날짜 없음·첫 글 48시간 넘음"
+    return "장면 날짜 모름"
 
 
 def to_markdown(picks: dict[str, list[dict[str, Any]]], rep: dict[str, Any]) -> str:
@@ -377,6 +435,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--date", default="today", help="YYYY-MM-DD 또는 today")
     ap.add_argument("--out", default=None, help="기본 out/fashion/{date}/select")
     ap.add_argument("--max-candidates", type=int, default=None)
+    ap.add_argument("--candidates", default=None, help="지난 candidates.json으로 F2·F3만 다시 (F1 건너뜀)")
+    ap.add_argument("--rejudge", action="store_true", help="--candidates의 저장된 F2 판정에 규칙만 다시 (LLM·브라우저 없음)")
     a = ap.parse_args(argv)
     now = datetime.now(KST)
     date_iso = now.date().isoformat() if a.date == "today" else date.fromisoformat(a.date).isoformat()
@@ -390,7 +450,9 @@ def main(argv: list[str] | None = None) -> int:
     http = HttpClient(timeout=20, host_min_interval={"m.blog.naver.com": 1.5}, jitter=1.0, user_agent=MOBILE_UA)
     s = {**DEFAULTS, **settings}
     try:
-        r = Runner(date_iso, out, cache, blogs, settings, http=http, browser=Browser(out, s["browser_space"]), now=now).run()
+        given = json.loads(Path(a.candidates).read_text(encoding="utf-8")) if a.candidates else None
+        r = Runner(date_iso, out, cache, blogs, settings, http=http, browser=None if a.rejudge else Browser(out, s["browser_space"]),
+                   now=now).run(given, rejudge=a.rejudge)
     finally:
         http.close()
     print(json.dumps({k: r[k] for k in ("posts", "candidates", "picks", "dropped", "shop", "total_sec", "llm_calls", "cost_usd")},

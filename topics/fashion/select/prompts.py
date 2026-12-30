@@ -21,14 +21,18 @@ CHECK_SYS = (
     "적혀 있으면 그 글의 발행일로 계산한다. 행사 이름에 연도·회차가 있으면(예: 2024 AAA, 2026 가요대전) 그 행사 날짜를 쓴다. "
     "'최근', '요즘', '인스타그램에 올린 사진'처럼 날짜가 적혀 있지 않으면 발행일로 채우지 말고 빈 문자열.\n"
     "date_basis=scene_date를 어디서 얻었나: '적힌 날짜' | '상대 날짜'(어제·지난 ○일 등) | '행사 이름' | '없음'.\n"
+    "old_scene=글이 이 장면을 **지난 일**로 말하면 true: 지난 연도가 붙은 행사('2024 AAA'), '작년', '지난해', '몇 달 전', "
+    "'과거', '예전 사진', '○년 전'. '지난 25일'·'지난 주말'·'얼마 전'·'최근'·'요즘'처럼 최근을 가리키는 말, 과거 착장과 **비교**로만 꺼낸 말은 지난 일이 아니다. "
+    "old_evidence=그 근거가 된 말을 짧게(없으면 빈 문자열).\n"
     "brand·brand_en·product·price=글이 **분명히** 밝힌 것만(글에 적힌 대로). '비슷한 제품'·'추천템'·'따라 입기'면 similar=true, "
     "brand는 비운다. 추측 금지.")
 CHECK_SCHEMA = {"type": "object", "properties": {"scene_used": {"type": "string"}, "claims": {"type": "array", "items": {
     "type": "object", "properties": {
         "blog": {"type": "string"}, "about": {"type": "boolean"}, "scene": {"type": "string"}, "same_scene": {"type": "boolean"},
-        "scene_date": {"type": "string"}, "date_basis": {"type": "string"}, "similar": {"type": "boolean"}, "brand": {"type": "string"},
+        "scene_date": {"type": "string"}, "date_basis": {"type": "string"}, "old_scene": {"type": "boolean"},
+        "old_evidence": {"type": "string"}, "similar": {"type": "boolean"}, "brand": {"type": "string"},
         "brand_en": {"type": "string"}, "product": {"type": "string"}, "price": {"type": "string"}},
-    "required": ["blog", "about", "scene", "same_scene", "scene_date", "date_basis", "similar", "brand", "brand_en", "product", "price"]}}},
+    "required": ["blog", "about", "scene", "same_scene", "scene_date", "date_basis", "old_scene", "old_evidence", "similar", "brand", "brand_en", "product", "price"]}}},
     "required": ["scene_used", "claims"]}
 
 SHOP_SYS = (

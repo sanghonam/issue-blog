@@ -76,7 +76,9 @@ class Browser:
 
     def __init__(self, work: Path, space: str, runner: Callable[[str], str] = _run_ego, chunk: int = 20,
                  log: Callable[[str], None] = print) -> None:
-        self.work, self.space, self.runner, self.chunk, self.log = Path(work), space, runner, chunk, log
+        # 절대 경로로: ego-browser nodejs는 다른 폴더에서 돌아서 상대 경로면 결과 파일을 못 찾는다
+        self.work, self.space, self.runner, self.chunk, self.log = Path(work).resolve(), space, runner, chunk, log
+        self.work.mkdir(parents=True, exist_ok=True)
         self.used = False
 
     def fetch(self, jobs: list[dict[str, Any]], tag: str) -> dict[str, dict[str, Any]]:
