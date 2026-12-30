@@ -8,7 +8,7 @@
 
 ## 운영 중 주의
 
-- **이 폴더가 곧 운영 중인 코드다.** Claude 앱 루틴이 하루 9번, 계정 2개로 이 폴더에서 `run_once.py`를 돌려 바로 발행한다 (`docs/routines/`, `docs/OPERATIONS.md`).
+- **이 폴더가 곧 운영 중인 코드다.** Claude 앱 루틴이 하루 6번, 계정 2개로 이 폴더에서 `run_once.py`를 돌려 바로 발행한다 (`docs/routines/`, `docs/OPERATIONS.md`).
 - `data/run_once.lock`이 있으면 회차가 도는 중이다. 그동안은 `run_once.py`를 또 돌리거나, 운영 코드를 고치거나, 브랜치를 합치지 않는다.
 - `tests/refactor/`의 골든 비교 테스트는 지금 동작을 지키는 장치다. 통과시키려고 기준을 느슨하게 하거나 골든을 함부로 다시 만들지 않는다.
 - `topics/entertain/write/TITLE_RULES.md`·`BODY_RULES.md`는 글쓰기 프롬프트에 **전문이 그대로** 들어간다. 고치면 다음 회차 글이 바로 달라진다.

@@ -22,7 +22,8 @@ settings:
     lead_minutes: 20                # schedule일 때: 입력을 마친 뒤 이 시간 뒤로 예약
     minute_step: 10                 # 네이버 예약 분 단위
     runs:                           # 하루 실행 시각. 구간마다 count번 무작위, 같은 구간 안에서 시(hour)는 겹치지 않음
-      - {name: 새벽, start: "01:00", end: "06:00", count: 4}
-      - {name: 오전, start: "09:00", end: "12:00", count: 2}
-      - {name: 오후, start: "13:00", end: "18:00", count: 2}
-      - {name: 밤, start: "20:00", end: "23:00", count: 1}   # 2026-12-30 사용자 승인: 홈판 연예 글은 18~23시 발행이 50% (docs/HOMEFEED_ANALYSIS.md §10)
+      # 2026-12-31 사용자 결정: 하루 9번 → 6번 (새벽 4·오전 2·오후 2·밤 1 → 2·1·1·2, 밤은 홈판 연예 글이 몰리는 시간대라 2번). 글감이 모자라고 사진 최소 5장 기준까지 생겨 뒤 회차 글이 약해짐
+      - {name: 새벽, start: "01:00", end: "06:00", count: 2}
+      - {name: 오전, start: "09:00", end: "12:00", count: 1}
+      - {name: 오후, start: "13:00", end: "18:00", count: 1}
+      - {name: 밤, start: "20:00", end: "23:00", count: 2}   # 2026-12-30 사용자 승인: 홈판 연예 글은 18~23시 발행이 50% (docs/HOMEFEED_ANALYSIS.md §10)
