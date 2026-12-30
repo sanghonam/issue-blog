@@ -128,3 +128,22 @@ def test_judge_needs_face():
     assert PR.judge([star("예"), star("아니오")]) == (True, "사용")
     assert PR.judge([star("아니오"), star("아니오")])[1] == "글감 바꿈 (얼굴 보이는 스타 사진 없음)"
     assert PR.judge([star("예"), {"use": "상품 확인용 (모델 화보)"}])[1] == "글감 바꿈 (쓸 사진 2장 미만)"
+
+
+def test_split_two_panel(tmp_path):
+    """2단 사진은 경계에서 두 장으로, 한 장짜리 사진은 그대로."""
+    import numpy as np
+    from PIL import Image
+    from topics.fashion.photos.split import find_split, split_file
+    rng = np.random.default_rng(0)
+    left = rng.integers(0, 90, (500, 380, 3), dtype=np.uint8)
+    right = rng.integers(160, 255, (500, 400, 3), dtype=np.uint8)
+    two = tmp_path / "two.jpg"
+    Image.fromarray(np.concatenate([left, right], axis=1)).save(two)
+    kind, a, b = find_split(two)
+    assert kind == "v" and abs(a - 380) <= 2
+    files = split_file(two, tmp_path / "out", "two")
+    assert len(files) == 2 and all(min(Image.open(f).size) >= 300 for f in files)
+    one = tmp_path / "one.jpg"
+    Image.fromarray(rng.integers(0, 255, (500, 780, 3), dtype=np.uint8)).save(one)
+    assert find_split(one) is None

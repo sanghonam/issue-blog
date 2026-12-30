@@ -10,6 +10,7 @@
   3. 같은 사람: 스타 사진을 머리·문신·액세서리·배경으로 사람별로 묶어 그 스타의 묶음만 남긴다 (얼굴로 판별하지 않음.
      연예 Stage 6 ref_check는 옷이 같으면 통과라, 같은 옷을 입은 다른 사람을 못 거른다)
   4. 같은 원본 (연예 Stage 6 same_original): 여러 블로그에 똑같이 올라간 사진은 한 장만
+  3-1. 2단 사진: 같은 사람 검사까지 끝나고 남은 사진이 4장보다 적으면, 두 장을 붙인 2칸 사진을 경계에서 잘라 각각 다시 검사한다 (split.py, 2026-12-30 사용자)
   5. 대표 사진 1:1 (연예 Stage 6 square_main). 쓸 사진이 2장보다 적으면 그 글감은 바꾼다
 """
 from __future__ import annotations
@@ -24,8 +25,10 @@ from stages.stage06_images import review as R6  # 읽어 쓰기만 (공통 코�
 from stages.stage06_images.pick_main import square_main
 from stages.stage06_images.run import image_size
 from stages.stage06_images.search import DUP_MAX, dhash
+from topics.fashion.photos.split import split_file
 
 MIN_OK = 2
+SPLIT_BELOW = 4  # 남은 사진이 이보다 적으면 2단 사진을 잘라 쓴다 (2026-12-30 사용자)
 MIN_SIDE = 400
 KINDS = ["스타", "상품컷", "블로거 개인", "기타"]
 
@@ -47,6 +50,7 @@ text_heavy: 사진 위에 글자가 많으면 예 — 유튜브 자막, 블로�
 model_person: 상품컷에 사람(모델)이 입고 있으면 예, 상품만 있으면 아니오, 상품컷이 아니면 아니오
 product_match: 상품컷이면 설명한 제품과 같은 제품(같은 모델·색만 다를 수 있음)이면 맞음, 다른 제품이면 아님, 알 수 없으면 판단불가. 상품컷이 아니면 판단불가
 face_visible: 사람의 얼굴이 정면이나 옆으로 보이면 예, 뒷모습·얼굴을 가림·사람 없음이면 아니오
+panels: 서로 다른 사진을 이어 붙인 이미지면 붙은 사진 수(2, 3…), 한 장짜리 사진이면 1. 여러 장이 붙어 있으면 그 사진들 전체를 보고 판단한다
 press_mark: 사진에 언론사·연예 매체 표시가 찍혀 있으면 예 — 구석의 작은 로고라도(예: OSEN, imbc 연예, 디스패치, 텐아시아, 스포츠조선,
   뉴스1, 한경닷컴, 'ⓒ매체명'). 방송 화면 속 방송사 로고(SBS·tvN 등 송출 로고)와 행사장 배경 현수막 글자는 아니오
 reason: 근거 한 줄"""
@@ -60,8 +64,9 @@ CLASSIFY_SCHEMA: dict[str, Any] = {
                    "product_match": {"type": "string", "enum": ["맞음", "아님", "판단불가"]},
                    "press_mark": {"type": "string", "enum": ["예", "아니오"]},
                    "face_visible": {"type": "string", "enum": ["예", "아니오"]},
+                   "panels": {"type": "integer"},
                    "reason": {"type": "string"}},
-    "required": ["kind", "outfit_match", "ai_generated", "text_heavy", "model_person", "product_match", "press_mark", "face_visible", "reason"],
+    "required": ["kind", "outfit_match", "ai_generated", "text_heavy", "model_person", "product_match", "press_mark", "face_visible", "panels", "reason"],
     "additionalProperties": False,
 }
 
@@ -187,6 +192,7 @@ class Reviewer:
         b = (c.get("m1") or {}).get("brand") or {}
         target = (f"스타: {c['person']}\n착장: {c['item']}\n장면: {c.get('scene_used') or c.get('scene')}\n"
                   + (f"제품 (상품컷 판단용): {b.get('brand')} {b.get('brand_en') or ''} {b.get('product') or ''}\n" if info else ""))
+        photos = [p for p in photos if not p.get("split_from")]  # 반쪽은 이번 검수에서 새로 만든다 (구글로 채워 다시 검수할 때 겹치지 않게)
         # 0. 크기·비율·같은 파일·거의 같은 사진·이력
         seen_sha: dict[str, int] = {}
         for k, p in enumerate(photos, 1):
@@ -213,36 +219,73 @@ class Reviewer:
                 continue
             small = a if (a["width"] or 0) * (a["height"] or 0) < (bb["width"] or 0) * (bb["height"] or 0) else bb
             small["reject"] = f"같은 사진 (#{(bb if small is a else a)['n']})"
-        # 1. 분류
-        live = [p for p in photos if not p.get("reject")]
-
+        # 1. 분류  2. 워터마크 (Stage 6 검사 그대로, 자르지 않음)
         def cls(p):
             user = target + f"\n사진이 실린 곳: {'쇼핑 검색' if p['origin'] == 'shop' else '블로그 글 ' + p['blog']}\n사진 설명: {p.get('caption') or '(없음)'}"
             return self._ask(CLASSIFY_SYS, user, CLASSIFY_SCHEMA, [p["file"]])
-        for p, r in zip(live, self.pmap(cls, live)):
-            p["classify"] = r
-            p["kind"] = r.get("kind") or "분류 실패"
-            p["reject"] = classify_reject(r, info)
-        # 2. 워터마크 (Stage 6 검사 그대로, 자르지 않음)
-        live = [p for p in photos if not p.get("reject")]
-        for p, r in zip(live, self.pmap(lambda p: self._track(R6._wm_once(p["file"], self.call, self.model)), live)):
-            p["watermark"] = {k: r.get(k) for k in ("found", "overlay", "where", "text", "panels")}
-            p["reject"] = wm_reject(r)
+
+        def check(subset):
+            for p, r in zip(subset, self.pmap(cls, subset)):
+                p["classify"] = r
+                p["kind"] = r.get("kind") or "분류 실패"
+                p["reject"] = classify_reject(r, info)
+                parent = by_n.get(p.get("split_from"))
+                if (p["reject"] == "착장 확인 안 됨" and r.get("outfit_match") == "판단불가"
+                        and parent and (parent.get("classify") or {}).get("outfit_match") == "맞음"):
+                    # 같은 사진에서 자른 반쪽(뒷모습 등)은 원본의 착장 판정을 물려받는다 (2026-12-30 f04: 뒷모습이라 시스루가 안 보여 판단불가)
+                    p["reject"] = None
+                    p["outfit_from_parent"] = True
+            alive = [p for p in subset if not p.get("reject")]
+            for p, r in zip(alive, self.pmap(lambda p: self._track(R6._wm_once(p["file"], self.call, self.model)), alive)):
+                p["watermark"] = {k: r.get(k) for k in ("found", "overlay", "where", "text", "panels")}
+                p["reject"] = wm_reject(r)
+        by_n = {p["n"]: p for p in photos}
+        check([p for p in photos if not p.get("reject")])
         # 3. 같은 사람 (스타 사진만): 옷은 다 같으니 머리·문신·액세서리·배경으로 사람별로 묶고 그 스타의 묶음만 남긴다
         #    (2026-12-30 시험: 연예 Stage 6 ref_check는 '옷이 같으면 같음'이라 같은 드레스를 입은 다른 사람이 통과했다)
-        stars = [p for p in photos if not p.get("reject") and p["kind"] == "스타"][:PERSON_MAX]
-        if len(stars) >= 2:
-            names = {c.get("person_key") or "", *c["person"].replace(",", " ").split()}
-            named = {k for k, p in enumerate(stars, 1) if any(nm and nm in (p.get("caption") or "") for nm in names)}
-            r = self._ask(PERSON_SYS, target + f"\n사진 {len(stars)}장. 설명에 스타 이름이 있는 사진: {sorted(named) or '없음'}",
-                          PERSON_SCHEMA, [p["file"] for p in stars])
-            if r.get("ok"):
-                main_g = main_person_group(r.get("groups") or [], len(stars), named)
-                unsure = set(r.get("unsure") or [])
-                for k, p in enumerate(stars, 1):
-                    p["person_group"] = "스타 묶음" if k in main_g else ("판단불가" if k in unsure else "다른 묶음")
-                    if k not in main_g:
-                        p["reject"] = "다른 사람 (머리·액세서리·배경이 다름)" if k not in unsure else "사람 확인 안 됨"
+        def person_step():
+            stars = [p for p in photos if not p.get("reject") and p["kind"] == "스타"][:PERSON_MAX]
+            if len(stars) >= 2:
+                names = {c.get("person_key") or "", *c["person"].replace(",", " ").split()}
+                named = {k for k, p in enumerate(stars, 1) if any(nm and nm in (p.get("caption") or "") for nm in names)}
+                r = self._ask(PERSON_SYS, target + f"\n사진 {len(stars)}장. 설명에 스타 이름이 있는 사진: {sorted(named) or '없음'}",
+                              PERSON_SCHEMA, [p["file"] for p in stars])
+                if r.get("ok"):
+                    main_g = main_person_group(r.get("groups") or [], len(stars), named)
+                    unsure = set(r.get("unsure") or [])
+                    for k, p in enumerate(stars, 1):
+                        p["person_group"] = "스타 묶음" if k in main_g else ("판단불가" if k in unsure else "다른 묶음")
+                        if k not in main_g:
+                            p["reject"] = "다른 사람 (머리·액세서리·배경이 다름)" if k not in unsure else "사람 확인 안 됨"
+        person_step()
+        # 3-1. 2단 사진 자르기: 사람 검사까지 끝나고 남은 사진이 SPLIT_BELOW장보다 적을 때만, 2칸짜리를 경계에서 잘라 두 장으로 다시 검사
+        #      (2026-12-30 사용자 결정. 워터마크 자르기가 아니라 붙은 두 사진을 나누는 것)
+        if sum(1 for p in photos if not p.get("reject")) < SPLIT_BELOW:
+            halves = []
+            # 칸 수는 분류·워터마크 두 검사 중 하나라도 2칸이면 (2026-12-30 f04: 같은 사진을 워터마크 검사가 한 번은 2칸, 한 번은 1칸으로 봄)
+            for p in [p for p in photos if not p.get("reject") and not p.get("split_from")
+                      and 2 in ((p.get("watermark") or {}).get("panels"), (p.get("classify") or {}).get("panels"))]:
+                files = split_file(p["file"], work / "split", Path(p["file"]).stem)
+                if not files:
+                    continue
+                ns = []
+                for f in files:
+                    w, h = image_size(str(f))
+                    q = {k: p.get(k) for k in ("origin", "blog", "post_url", "src", "caption")}
+                    q.update(file=str(f), n=len(photos) + len(halves) + 1, width=w, height=h, split_from=p["n"])
+                    halves.append(q)
+                    ns.append(q["n"])
+                p["reject"] = f"2단 사진 → 잘라 씀 (#{ns[0]}·#{ns[1]})"
+            if halves:
+                photos.extend(halves)
+                check(halves)
+                person_step()  # 반쪽도 같은 사람 검사를 다시 받는다 (2단 비교 사진의 다른 사람 반쪽 거르기)
+                # 뒷모습 반쪽은 '사람 확인 안 됨'이 되기 쉽다. 짝 반쪽이 스타 묶음이면 같은 사진이니 통과 ('다른 사람'은 그대로 버림)
+                for q in halves:
+                    if q.get("reject") == "사람 확인 안 됨" and any(
+                            o is not q and o.get("split_from") == q["split_from"] and o.get("person_group") == "스타 묶음" for o in halves):
+                        q["reject"] = None
+                        q["person_from_pair"] = True
         # 4. 같은 원본 (남은 사진끼리, dHash가 못 잡는 다른 자르기)
         live = [p for p in photos if not p.get("reject")]
         if len(live) >= 2:
