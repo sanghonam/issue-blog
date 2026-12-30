@@ -1,3 +1,5 @@
+> **2026-12-31부터 쓰지 않음 (안 A).** 무인 실행에서 예약 바꾸기(`update_scheduled_task`)가 사람 승인에 막혀서 루틴을 껐다. 지금은 실행 루틴이 매일 고정 시각에 깨고 `run_once.py --slot N`이 그날 시각까지 기다린다 ([`run.md`](run.md), `docs/OPERATIONS.md` §2). 아래는 옛 지시문 보관.
+
 이슈 블로그 자동 발행의 그날 실행 시각을 정한다. 모든 보고는 한국어로 쓴다.
 
 작업 폴더: C:\Users\biosi\OneDrive\바탕 화면\issue_blog

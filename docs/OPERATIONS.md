@@ -12,10 +12,10 @@
 | 무엇 | 내용 |
 |---|---|
 | 실행 장치 | **Claude 데스크톱 앱 예약 작업(루틴)**. Windows 작업 스케줄러가 아니다 |
-| 계획 루틴 | `issue-blog-planner` — 매일 00:20. `schedule.py --json`으로 그날 시각 9개를 정해 실행 루틴의 `fireAt`을 바꾼다 ([`routines/planner.md`](routines/planner.md)) |
-| 실행 루틴 | `issue-blog-run-1`~`9` (한 번짜리). 정해진 시각에 `run_once.py`를 돌리고 결과를 보고 ([`routines/run.md`](routines/run.md)) |
+| 실행 루틴 | `issue-blog-run-1`~`9` (**매일 반복**). 고정 시각 00:45 01:45 02:45 03:45 08:45 09:45 12:45 13:45 19:45에 깨서 `run_once.py --slot N`을 돌린다. 그날 N번째 시각까지 기다렸다가 돌고 결과를 보고 ([`routines/run.md`](routines/run.md)) |
+| 계획 루틴 | `issue-blog-planner` — **2026-12-31부터 꺼 둠**. 무인 실행에서 예약 바꾸기가 승인에 막혀서 위 방식으로 바꿨다 ([`routines/planner.md`](routines/planner.md)) |
 | 하루 회차 | 새벽 4번(01–06시) · 오전 2번(09–12시) · 오후 2번(13–18시) · 밤 1번(20–23시) |
-| 시각 정하는 법 | 구간 안에서 무작위. 같은 구간 안에서는 시(hour)가 겹치지 않는다 |
+| 시각 정하는 법 | 구간 안에서 무작위. 같은 구간 안에서는 시(hour)가 겹치지 않는다. 날짜로 정해지는 무작위라 같은 날은 늘 같은 시각 (`python -X utf8 stages/stage07_publish/schedule.py --date today`로 보기) |
 | 한 회차 | 글 2편. 계정마다 1편, **서로 다른 이슈** |
 | 계정 | `issuekok`(happy-style 블로그) · `test1`(matguide 블로그). 둘 다 카테고리 `스타·연예` |
 | 발행 방식 | `now` — 입력이 끝나면 바로 발행 |
