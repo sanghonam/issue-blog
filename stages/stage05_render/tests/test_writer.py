@@ -147,3 +147,14 @@ def test_photos_placed_by_number():
     assert sum(b["type"] == "paragraph" for b in d["blocks"]) == 6  # 글은 모두 남음
     md = render_markdown(d, "C:/img/drafts")
     assert "![대표](../c.jpg)" in md and "사진 2/3장 사용" in md
+
+
+def test_emoji_plan_random_per_post():
+    import random
+    plans = [wr.emoji_plan("normal", random.Random(s)) for s in range(30)]
+    assert all(p["개수"] in (2, 3) and len(p["자리"]) == p["개수"] for p in plans)
+    assert all(set(p["후보(앞쪽 우선)"]) <= set(wr.EMOJI_POOL) for p in plans)
+    assert len({tuple(p["자리"]) for p in plans}) > 3            # 자리가 글마다 달라짐
+    assert len({p["후보(앞쪽 우선)"][0] for p in plans}) > 3      # 첫 후보도 달라짐
+    assert wr.emoji_plan("heavy") is None
+    assert "이번 글 이모지" in wr.build_user_message(MATERIAL, DATE, random.Random(1))

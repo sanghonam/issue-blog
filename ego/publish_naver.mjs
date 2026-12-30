@@ -442,6 +442,18 @@ try {
       } else if (a.op === "related") {
         // 글 끝 "같이 보면 좋은 글 👀": 본문 소제목과 같은 서식(소제목·굵게·가운데) + 에디터 링크 버튼으로 카드 (2026-12-29 사용자)
         if ((await lastKind()) !== "text") await goEnd();
+        // 앞 글과 붙지 않게 빈 줄 하나 (2026-12-30 사용자). 그냥 빈 줄은 소제목으로 바꿀 때 에디터가 지워서(시험 확인)
+        // 공백 한 칸 줄을 만든 뒤 다음 줄을 소제목으로
+        const curEmpty = await inFrame(() => {
+          const d = document.querySelector("iframe#mainFrame").contentDocument;
+          const n = d.getSelection()?.anchorNode;
+          const p = n && (n.nodeType === 3 ? n.parentElement : n).closest(".se-text-paragraph");
+          return !p || !p.innerText.trim();
+        });
+        if (!curEmpty) await enter();
+        await page.keyboard.type(" ");
+        await enter();
+        await ensureCenter();
         await page.click(SEL.formatBtn, { label: "글 서식 열기" });
         await page.click(SEL.formatTitle, { label: "소제목 고르기" });
         await ensureCenter();
@@ -500,6 +512,15 @@ try {
         boldBody: [...d.querySelectorAll(".se-component.se-text b")].map((e) => e.innerText.trim().slice(0, 20)),
         stickers: [...d.querySelectorAll(".se-component.se-sticker")].map((c) => c.innerHTML.match(/se-section-align-(\w+)|align-(\w+)/)?.[0] || "?"),
         captions: [...d.querySelectorAll(".se-component.se-image .se-caption")].map((c) => c.innerText.trim()),
+        // '같이 보면 좋은 글' 앞 빈 줄 확인: 마지막 소제목 안·바로 앞 칸의 문단(빈 문단은 "")
+        relatedGap: (() => {
+          const st = [...d.querySelectorAll(".se-component.se-sectionTitle")].pop();
+          if (!st) return null;
+          const paras = (c) => c ? [...c.querySelectorAll(".se-text-paragraph")].map((p) => p.innerText.trim()) : null;
+          const prev = st.previousElementSibling;
+          return { inside: paras(st), prevKind: prev && ((prev.className.match(/se-(text|sticker|image|horizontalLine|oglink)\b/) || [])[1] || "?"),
+                   prevParas: paras(prev)?.slice(-3) };
+        })(),
       };
     });
 
