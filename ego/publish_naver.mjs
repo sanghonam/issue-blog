@@ -32,7 +32,8 @@ const SEL = {
   formatTitle: "css:button[data-name=text-format][data-value=sectionTitle]",
   boldBtn: "css:.se-toolbar button[data-name=bold]",
   bgBtn: "css:.se-toolbar button[data-name=background-color]",
-  bgYellow: 'css:button.se-color-palette[data-color="#fff593"] >> nth=0',
+  bgYellow: 'css:button.se-color-palette[data-color="#fff8b2"] >> nth=0',  // 연노랑 (2026-12-30: 다른 연예 글에서 가장 흔한 형광펜 색)
+  bgYellowOld: 'css:button.se-color-palette[data-color="#fff593"] >> nth=0',
   bgNone: "css:button.se-color-palette-no-color >> nth=0",
   dividerBtn: 'role:button[name="구분선 추가"]',
   stickerBtn: "css:.se-toolbar button[data-name=sticker]",
@@ -123,7 +124,7 @@ async function highlightPrevLine(after, h) {
   for (let i = 0; i < after.length; i++) await page.keyboard.press("ArrowLeft");
   for (let i = 0; i < h.length; i++) await page.keyboard.press("Shift+ArrowLeft");
   await page.click(SEL.bgBtn, { label: "형광펜 열기" });
-  await page.click(SEL.bgYellow, { label: "노란 형광펜" });
+  await page.click(SEL.bgYellow, { label: "연노랑 형광펜" }).catch(() => page.click(SEL.bgYellowOld, { label: "노란 형광펜(대체)" }));
   await sleep(300);
   await page.keyboard.press("ArrowDown");
   await sleep(200);
@@ -132,6 +133,18 @@ async function highlightPrevLine(after, h) {
   await page.click(SEL.bgNone, { label: "형광펜 끄기" });
   await sleep(200);
   result.highlights = (result.highlights || 0) + 1;
+}
+// 굵게: 형광펜과 같은 방식. 줄을 다 치고 Enter 뒤 윗줄로 올라가 구절을 고르고 굵게 버튼(고른 곳만 바뀜)을 누른 뒤 돌아온다 (2026-12-30)
+async function boldPrevLine(after, h) {
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("End");
+  for (let i = 0; i < after.length; i++) await page.keyboard.press("ArrowLeft");
+  for (let i = 0; i < h.length; i++) await page.keyboard.press("Shift+ArrowLeft");
+  await page.click(SEL.boldBtn, { label: "구절 굵게" });
+  await sleep(300);
+  await page.keyboard.press("ArrowDown");
+  await sleep(200);
+  result.bolds = (result.bolds || 0) + 1;
 }
 async function clearBg() {
   await page.click(SEL.bgBtn, { label: "형광펜 열기" });
@@ -428,7 +441,8 @@ try {
           for (let k = segs.length - 1; k >= 0; k--) {
             if (!segs[k][1]) continue;
             const after = segs.slice(k + 1).map(([t]) => t).join("");
-            await highlightPrevLine(after, segs[k][0]);
+            if (segs[k][1] === "b") await boldPrevLine(after, segs[k][0]);  // 굵게
+            else await highlightPrevLine(after, segs[k][0]);              // 형광펜(true)
           }
           if (hasUrl) {
             // 네이버가 주소를 링크 카드로 바꾸는 동안 기다렸다가 맨 끝으로 (안 기다리면 다음 줄이 카드 앞뒤로 쪼개짐)
@@ -497,7 +511,7 @@ try {
       await sleep(rnd(BLOCK_PAUSE));
     }
 
-    const expected = (JOB.loadDraft ? [] : JOB.actions).filter((x) => x.op === "text").flatMap((x) => x.lines.flatMap((l) => l.filter(([, h]) => h).map(([t]) => t.trim())));
+    const expected = (JOB.loadDraft ? [] : JOB.actions).filter((x) => x.op === "text").flatMap((x) => x.lines.flatMap((l) => l.filter(([, h]) => h === true).map(([t]) => t.trim())));
     if (expected.length) await cleanupHighlights(expected);
     result.check = await inFrame(() => {
       const d = document.querySelector("iframe#mainFrame").contentDocument;

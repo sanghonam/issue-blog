@@ -17,8 +17,9 @@ import re
 from pathlib import Path
 from typing import Any, Callable
 
+HIGHLIGHT_MAX, BOLD_MAX = 2, 4  # 형광펜 1~2·굵게 2~4 (2026-12-30 홈판 분석: 다른 연예 글은 굵게가 가장 흔함)
 TAG_MAX = 10  # 목표 8~10개(검사는 6~10개 허용, checks.py B-10) (2026-12-30 홈판 분석: 연예 글 태그 중앙값 10개)
-PROMPT_VERSION = "writer-v12"  # v12: 태그 8~10개(2026-12-30 홈판 분석) / v11: 이모지 자리·후보 글마다 무작위(2026-12-30) / v7: 사진 용도(이번 장면·인물 사진) / v8: 분위기 반대 사진 피하기 / v9: 소제목·형광펜 구절
+PROMPT_VERSION = "writer-v13"  # v13: 굵게 2~4·형광펜 1~2(2026-12-30 홈판 분석) / v12: 태그 8~10개(2026-12-30 홈판 분석) / v11: 이모지 자리·후보 글마다 무작위(2026-12-30) / v7: 사진 용도(이번 장면·인물 사진) / v8: 분위기 반대 사진 피하기 / v9: 소제목·형광펜 구절
 MAX_BODY_PHOTOS = 9  # 사진 목표 10장 = 대표 1 + 본문 9 (BODY_RULES §4)
 ROOT = Path(__file__).resolve().parents[2]
 RULE_FILES = ("docs/TITLE_RULES.md", "docs/BODY_RULES.md")
@@ -72,7 +73,8 @@ BASE_INSTRUCTIONS = """너는 네이버 연예 블로그 글을 쓰는 작가다
   - heading: 장면이 크게 바뀌는 블록에만 소제목 1줄(8~16자, 마침표·번호 없이). 글 전체 1~2개(본문 1,000자 이상이면 최대 3개), 나머지 블록은 빈 문자열
     - 소제목 바로 뒤 블록의 첫 줄은 앞 글 없이 읽혀야 한다: 그런·그러다·이어·이렇게·이런·그래서 같은 잇는 말로 시작하지 않는다
     - 소제목 바로 앞 블록은 문장을 닫고 끝낸다(~텐데요·~는데요 같은 여운으로 끝내지 않는다)
-- highlights: 형광펜으로 칠할 핵심 구절 2~4개. 각 구절은 lines 한 줄 안에 **글자 그대로** 있는 부분(4~15자). 발언 핵심·숫자·반전 지점
+- bolds: **굵게** 할 구절 2~4개. 숫자(시청률·나이·회차·기간·금액)와 핵심 사실(수상·결혼·복귀·공개 같은 사건 한마디). 각 구절은 lines 한 줄 안에 **글자 그대로** 있는 부분(2~15자). 따옴표 발언은 고르지 않는다
+- highlights: 형광펜으로 칠할 구절 1~2개. 글에서 가장 중요한 한 가지(반전·결과)만. lines 한 줄 안에 글자 그대로 있는 부분(4~15자). bolds와 겹치지 않게
 - outro_lines: 마무리 2~3문장을 줄로 끊은 목록
 - mood: 감동·웃음·놀람·응원·설렘·무거움 중 하나 (스티커 고르기용)
 - sticker_after: 스티커 자리. 전개 블록 번호(1부터) 또는 0(마무리 뒤)
@@ -111,6 +113,7 @@ WRITER_SCHEMA: dict[str, Any] = {
         },
         "outro_lines": LINES,
         "highlights": {"type": "array", "items": {"type": "string"}},
+        "bolds": {"type": "array", "items": {"type": "string"}},
         "mood": {"type": "string", "enum": MOODS},
         "sticker_after": {"type": "integer"},
         "tags": {"type": "array", "items": {"type": "string"}},
@@ -200,10 +203,13 @@ def _highlights(raw: Any, blocks: list[dict[str, Any]], limit: int = 4) -> list[
     return out[:limit]
 
 
-def _mark(line: str, highlights: list[str]) -> str:
+def _mark(line: str, highlights: list[str], bolds: list[str] = ()) -> str:
     for h in highlights:
         if h in line:
             line = line.replace(h, f"=={h}==", 1)
+    for b in bolds:
+        if b in line:
+            line = line.replace(b, f"**{b}**", 1)
     return line
 
 
@@ -305,7 +311,8 @@ def assemble_draft(data: dict[str, Any], material: dict[str, Any], *, date: str,
         "title_candidates": candidates,
         "label": label,
         "blocks": blocks,
-        "highlights": _highlights(data.get("highlights"), blocks),
+        "highlights": (hl := _highlights(data.get("highlights"), blocks, limit=HIGHLIGHT_MAX)),
+        "bolds": [x for x in _highlights(data.get("bolds"), blocks, limit=BOLD_MAX + len(hl)) if x not in hl][:BOLD_MAX],
         "mood": mood,
         "tags": tags[:TAG_MAX],
         "model": model,
@@ -378,7 +385,7 @@ def render_markdown(draft: dict[str, Any], base_dir: str | Path | None = None) -
         elif b["type"] == "heading":
             out.append(f"### {b['text']}")
         elif b["type"] == "paragraph":
-            out.append("  \n".join(_mark(ln, draft.get("highlights") or []) for ln in b["lines"]))
+            out.append("  \n".join(_mark(ln, draft.get("highlights") or [], draft.get("bolds") or []) for ln in b["lines"]))
         elif b["type"] == "sources":
             out.append("참고: " + ", ".join(f"[{i['text']}]({i['url']})" for i in b["items"]))
         out.append("")

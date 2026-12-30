@@ -42,10 +42,16 @@ def test_runner_has_job(tmp_path):
     assert s.startswith("globalThis.JOB = {") and "한글" in s and "publish_naver.mjs" in s
 
 
-def test_quote_highlight_spans_lines():
-    got = run.mark_lines(['이효리는 "예전에 큰', '사고가 있었다"고 했습니다'], [], set())
-    assert got[0] == [["이효리는 ", False], ['"예전에 큰', True]]
-    assert got[1] == [['사고가 있었다"', True], ["고 했습니다", False]]
+def test_quotes_not_highlighted_bold_and_highlight_phrases():
+    # 2026-12-30: 따옴표 발언을 통째로 칠하지 않는다. 형광펜 구절(True)·굵게 구절("b")만, 글 전체에서 한 번씩
+    got = run.mark_lines(['이효리는 "예전에 큰', '사고가 있었다"고 했습니다', "시청률 12.3% 기록"],
+                         ["사고가 있었다"], set(), ["12.3%", "큰"])
+    assert got[0] == [['이효리는 "예전에 ', False], ["큰", "b"]]
+    assert got[1] == [["사고가 있었다", True], ['"고 했습니다', False]]
+    assert got[2] == [["시청률 ", False], ["12.3%", "b"], [" 기록", False]]
+    # 형광펜과 겹치는 굵게 구절은 건너뜀
+    got = run.mark_lines(["대상 수상 소감"], ["대상 수상"], set(), ["수상"])
+    assert got[0] == [["대상 수상", True], [" 소감", False]]
 
 
 def test_chunks_break_at_sentence_end():

@@ -39,7 +39,6 @@ PUBLISH_JS = ROOT / "ego" / "publish_naver.mjs"
 DONE = {"saved", "scheduled", "published"}
 
 
-QUOTE_CHARS = '"“”'
 CHUNK_MIN_LINES = 2  # 이 줄 수 이상 쌓이고 문장이 끝나면 빈 줄 (2026-12-29 사용자: 다닥다닥 붙어 안 읽힘)
 
 
@@ -85,24 +84,26 @@ def _segments(line: str, mask: list[bool]) -> list[list[Any]]:
     return merged
 
 
-def mark_lines(lines: list[str], phrases: list[str], used: set[str]) -> list[list[list[Any]]]:
-    """문단 줄마다 [[글자, 형광펜 여부], ...].
-    칠하는 곳: 큰따옴표 발언(따옴표 포함, 줄을 넘어가도 이어서) + 형광펜 구절(글 전체에서 처음 한 번)."""
+BOLD = "b"  # 구간 표시: False(그냥) · True(형광펜) · "b"(굵게)
+
+
+def mark_lines(lines: list[str], phrases: list[str], used: set[str], bolds: list[str] = ()) -> list[list[list[Any]]]:
+    """문단 줄마다 [[글자, 표시], ...]. 표시는 False · True(형광펜) · "b"(굵게).
+    형광펜 구절·굵게 구절은 글 전체에서 처음 한 번만. 따옴표 발언을 통째로 칠하던 것은 뺐다
+    (2026-12-30 사용자 승인, 홈판 분석 제안 6: 다른 연예 글은 발언이 아니라 숫자·핵심 사실을 굵게 강조)."""
     out = []
-    in_q = False
     for line in lines:
-        mask = [False] * len(line)
-        for i, ch in enumerate(line):
-            if ch in QUOTE_CHARS:
-                mask[i] = True
-                in_q = not in_q
-            elif in_q:
-                mask[i] = True
-        for h in phrases:
-            if h not in used and h in line:
+        mask: list[Any] = [False] * len(line)
+        for phrase_list, mark in ((phrases, True), (bolds, BOLD)):
+            for h in phrase_list:
+                key = (mark, h)
+                if key in used or h not in line:
+                    continue
                 i = line.index(h)
-                mask[i:i + len(h)] = [True] * len(h)
-                used.add(h)
+                if any(mask[i:i + len(h)]):
+                    continue  # 이미 표시한 곳과 겹치면 건너뜀
+                mask[i:i + len(h)] = [mark] * len(h)
+                used.add(key)
         out.append(_segments(line, mask))
     return out
 
@@ -113,12 +114,13 @@ def split_highlights(line: str, phrases: list[str], used: set[str]) -> list[list
 
 def build_actions(draft: dict[str, Any]) -> list[dict[str, Any]]:
     """초안 → 글쓰기 입력 순서.
-    - text의 lines는 줄마다 [[글자, 형광펜 여부], ...] (빈 줄은 [])
+    - text의 lines는 줄마다 [[글자, 표시], ...] (표시: False · True 형광펜 · "b" 굵게, 빈 줄은 [])
     - 문단 안은 읽기 단위(문장 끝, 2줄 이상)마다 빈 줄, 문단 사이도 빈 줄
     - 소제목 앞뒤는 빈 줄로 띄움, 마무리 앞 구분선 1개
     - 맨 끝 출처 링크와 사진 출처 설명은 넣지 않음(2026-12-29 사용자 결정)"""
     acts: list[dict[str, Any]] = [{"op": "title", "text": draft["title"]}]
     phrases = [h for h in draft.get("highlights") or [] if isinstance(h, str) and h.strip()]
+    bolds = [h for h in draft.get("bolds") or [] if isinstance(h, str) and h.strip()]
     used: set[str] = set()
     for b in draft.get("blocks") or []:
         t = b.get("type")
@@ -134,7 +136,7 @@ def build_actions(draft: dict[str, Any]) -> list[dict[str, Any]]:
                 continue
             if b.get("role") == "outro":
                 acts.append({"op": "divider"})  # 마무리 앞 구분선 1개 (본문 규칙 §5)
-            marked = mark_lines(lines, phrases, used)
+            marked = mark_lines(lines, phrases, used, bolds)
             segs: list[Any] = []
             k = 0
             for chunk in chunk_lines(lines):

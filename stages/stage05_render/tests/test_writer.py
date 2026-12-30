@@ -164,3 +164,13 @@ def test_tags_deduped_and_capped_at_10():
     out = dict(LLM_OUT, tags=["#이효리", "이효리", "저스트 메이크업"] + [f"태그{i}" for i in range(12)])
     d = wr.assemble_draft(out, MATERIAL, date=DATE, model="m")
     assert d["tags"][:2] == ["이효리", "저스트메이크업"] and len(d["tags"]) == 10
+
+
+def test_bolds_and_highlights_limits():
+    lines = [ln for s in LLM_OUT["sections"] for ln in s.get("lines") or []] + list(LLM_OUT.get("intro_lines") or [])
+    words = [w for ln in lines for w in ln.split() if len(w) >= 2][:8]
+    out = dict(LLM_OUT, highlights=words[:3], bolds=words[:1] + words[3:8] + ["본문에 없는 구절"])
+    d = wr.assemble_draft(out, MATERIAL, date=DATE, model="m")
+    assert d["highlights"] == words[:2]                          # 형광펜 최대 2
+    assert words[0] not in d["bolds"] and len(d["bolds"]) == 4   # 형광펜과 겹치면 빼고 최대 4, 본문에 없는 것 빼기
+    assert "**" in wr.render_markdown(d)
