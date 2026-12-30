@@ -147,8 +147,22 @@ def assemble(d: dict[str, Any], mat: dict[str, Any]) -> list[dict[str, Any]]:
     return B
 
 
+def paragraphs(lines: list[str]) -> list[list[str]]:
+    """빈 문자열 = 문단 사이 빈 줄."""
+    out, cur = [], []
+    for ln in lines:
+        if ln.strip():
+            cur.append(ln)
+        elif cur:
+            out.append(cur)
+            cur = []
+    if cur:
+        out.append(cur)
+    return out
+
+
 def body_lines(blocks: list[dict[str, Any]], with_info: bool = True) -> list[str]:
-    return [ln for b in blocks if b["kind"] == "text" or (with_info and b["kind"] == "info") for ln in b["lines"]]
+    return [ln for b in blocks if b["kind"] == "text" or (with_info and b["kind"] == "info") for ln in b["lines"] if ln.strip()]
 
 
 def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, Any]) -> dict[str, list[str]]:
@@ -195,7 +209,13 @@ def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, A
         W.append(f"본문 {n}자 (목표 {lo}~{hi}자)")
     tags = d.get("tags") or []
     if not TAG_RANGE[0] <= len(tags) <= TAG_RANGE[1]:
-        W.append(f"태그 {len(tags)}개 (4~6개)")
+        W.append(f"태그 {len(tags)}개 ({TAG_RANGE[0]}~{TAG_RANGE[1]}개)")
+    for blk_lines in [b["lines"] for b in blocks if b["kind"] == "text"]:
+        for para in paragraphs(blk_lines):
+            if len(para) > 4:
+                E.append(f"문단 {len(para)}줄 (2~3줄, 최대 4줄): '{para[0]}…'")
+            elif len(para) == 4:
+                W.append(f"문단 4줄: '{para[0]}…'")
     if mat["type"] == "장면형":
         E += [f"장면형 태그에 브랜드 '{t}'" for t in tags if any(w.replace(" ", "") in t for w in banned_words(mat))]
     em = len(EMOJI.findall(text))

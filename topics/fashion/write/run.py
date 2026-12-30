@@ -135,7 +135,7 @@ def to_markdown(mat: dict[str, Any], w: dict[str, Any]) -> str:
         elif b["kind"] == "heading":
             L.append(f"> {b['text']}")
         else:
-            L += b["lines"]
+            L += [ln for ln in b["lines"]]
         L.append("")
     L += ["태그: " + " ".join("#" + t for t in d["tags"]), "", "## 검사",
           *[f"- ❌ {e}" for e in w["check"]["errors"]], *[f"- ⚠️ {x}" for x in w["check"]["warnings"]],
@@ -149,7 +149,7 @@ def to_html(items: list[tuple[dict[str, Any], dict[str, Any]]]) -> str:
 .wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:center}.post{background:#fff;width:440px;padding:22px 18px;border-radius:10px;box-shadow:0 1px 4px #0002}
 .meta{width:440px;font-size:13px;background:#fff;border-radius:10px;padding:14px 16px;box-shadow:0 1px 4px #0002;align-self:flex-start}
 h1{font-size:20px;line-height:1.4;margin:4px 0 14px}.post img{width:100%;border-radius:4px;margin:6px 0}.sq{aspect-ratio:1/1;object-fit:cover}
-p{text-align:center;margin:12px 0;line-height:1.75;font-size:15px}.q{border-left:3px solid #999;margin:18px 10px;padding:6px 12px;color:#333;text-align:center;font-weight:bold}
+p{text-align:center;margin:0 0 26px;line-height:1.8;font-size:15px}.q{border-left:3px solid #999;margin:18px 10px;padding:6px 12px;color:#333;text-align:center;font-weight:bold}
 .info{background:#fafafa;border:1px solid #e3e3e3;border-radius:6px;padding:10px 14px;margin:14px 0;font-size:14px;line-height:1.8}
 mark{background:#fff8b2}.tags{color:#0a6ebd;font-size:13px;margin-top:16px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:4px;font-size:12px;vertical-align:top}
 .fail{color:#a33}.best{background:#e8f6ea}"""
@@ -167,8 +167,8 @@ mark{background:#fff8b2}.tags{color:#0a6ebd;font-size:13px;margin-top:16px}table
                 H.append(f'<div class="q">{html.escape(b["text"])}</div>')
             elif b["kind"] == "info":
                 H.append('<div class="info">' + "<br>".join(_mark(x, d) for x in b["lines"]) + "</div>")
-            else:
-                H.append("<p>" + "<br>".join(_mark(x, d) for x in b["lines"]) + "</p>")
+            else:  # 문단마다 <p>, 문단 사이·블록 사이 빈 줄 (실제 블로그처럼)
+                H.append("".join("<p>" + "<br>".join(_mark(x, d) for x in para) + "</p>" for para in K.paragraphs(b["lines"])))
         H.append('<div class="tags">' + " ".join("#" + html.escape(t) for t in d["tags"]) + "</div></div>")
         H.append(f'<div class="meta"><b>{mat["id"]} · {mat["type"]}</b> · {html.escape(mat["person"])} {html.escape(mat["item"])}<br>'
                  f'장면: {html.escape(mat["scene"] or "")}<br>본문 {w["check"]["chars"][0]}자 · 사진 {len(mat["photos"])}장 · ${w["cost_usd"]}'

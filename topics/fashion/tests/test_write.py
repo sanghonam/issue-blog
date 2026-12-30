@@ -18,8 +18,8 @@ def out(**kw):
     d = {"title_candidates": [], "intro_lines": ["차정원이 부산 바닷가에서", "실버 패딩을 입었어요"],
          "styling_blocks": [{"photo_no": 2, "heading": "", "lines": ["블랙 비니랑 같이", "입어서 더 귀여워요 😊"]}],
          "info_heading": "차정원 패딩 정보", "product_photo_no": 3, "product_lines": ["가볍게 입기 좋아요"],
-         "styling_tip_lines": [f"비슷하게 입는 방법 {k}번째 줄이에요" for k in range(40)], "outro_lines": ["겨울 바다 코디로 좋아요"], "bolds": ["실버 패딩"], "highlights": [],
-         "tags": ["차정원", "패딩", "부산", "휠라"]}
+         "styling_tip_lines": [ln for k in range(20) for ln in (f"비슷하게 입는 방법 {k}번째 줄이에요", f"이어지는 설명 {k}번째예요", "")], "outro_lines": ["겨울 바다 코디로 좋아요"], "bolds": ["실버 패딩"], "highlights": [],
+         "tags": ["차정원", "패딩", "부산", "휠라", "차정원패딩", "실버패딩", "겨울코디"]}
     d.update(kw)
     return d
 
@@ -78,3 +78,12 @@ def test_write_one_retries_on_error():
     w = W.write_one(INFO, llm, "fake", log=lambda m: None)
     assert len(calls) == 2 and "고쳐서" in calls[1] and w["check"]["errors"] == [] and w["title"] == title["text"]
     assert "<h1>" in W.to_html([(INFO, w)]) and "사진 출처" in W.to_markdown(INFO, w)
+
+
+def test_paragraph_rule():
+    assert K.paragraphs(["a", "b", "", "c", "", ""]) == [["a", "b"], ["c"]]
+    long = out(intro_lines=["한 줄", "두 줄", "세 줄", "네 줄", "다섯 줄"])
+    e = K.body_check(long, K.assemble(long, INFO), INFO)["errors"]
+    assert any("문단 5줄" in x for x in e)
+    assert "<p>한 줄<br>두 줄</p><p>세 줄</p>" in W.to_html([(INFO, {"title": "t", "data": out(), "title_rows": [], "cost_usd": 0,
+        "check": {"errors": [], "warnings": [], "chars": [0]}, "blocks": [{"kind": "text", "lines": ["한 줄", "두 줄", "", "세 줄"]}]})])
