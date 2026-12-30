@@ -66,7 +66,7 @@ def append_log(log_path: Path, message: str) -> None:
 
 def default_fetch(cache_dir: Path) -> tuple[FetchFn, Callable[[], None]]:
     from common.http_client import HttpClient
-    from stages.stage01_collect.news import fetch_article
+    from topics.entertain.collect.news import fetch_article  # 연예 기사 본문 (DESIGN §9.10: 패션 때 주제에서 받게)
 
     client = HttpClient()
     return (lambda office, article: fetch_article(client, office, article, cache_dir=cache_dir)), client.close

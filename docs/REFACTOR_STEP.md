@@ -88,3 +88,16 @@
   - [x] `run_once.py --topic nope` → 종료 코드 2, `schedule.py --date today --json` 그대로 동작
   - 바뀐 것(동작 아님): `run.log`의 `[start] … sources=` 경로가 `sources.yaml` → `settings.yaml`. 단계 `--help`의 `--sources` 설명 문구는 C14(도움말 같음) 때문에 그대로 둠 — 지금도 "파일 하나를 직접 줄 때" 뜻으로 맞음
 - **커밋**: `refactor: 주제 틀 (topics/, 설정 겹쳐 읽기, run_once --topic)`
+
+### Step 7. (반복 2) 연예 수집 코드 옮기기 — C1
+- **목표**: `news.py`·`blogs.py`·`parsers.py`·`newsstand_ct6.mjs`를 `topics/entertain/collect/`로.
+- **파일**: `topics/entertain/collect/{news,blogs,parsers}.py`, `newsstand_ct6.mjs`(옮김), `stages/stage01_collect/{news,blogs,parsers}.py`(옛 경로 별칭), `stages/stage05_render/run.py`, `stages/stage06_images/{article_list,article_photos}.py`(새 경로로 불러옴)
+- **구현 내용**:
+  - 옛 경로 파일은 `sys.modules[__name__] = 새 모듈` 별칭 (DESIGN §9.9). 기존 테스트의 `import news`·`monkeypatch`가 그대로 진짜 모듈에 닿음
+  - `newsstand_ct6.mjs`가 프로젝트 루트를 "두 단계 위"로 계산하던 것을 "세 단계 위"로 (옮긴 깊이만큼). 자동 테스트가 없는 스크립트라 경로를 따로 확인
+  - Stage 5·6이 연예 기사 본문 코드를 직접 쓰는 곳은 새 경로로 바꾸고 표시만 남김(DESIGN §9.10, 패션 때 다시)
+- **검증**: `python -m pytest -q`
+- **완료 조건**:
+  - [x] 전체 430 passed, 1 skipped / `tests/refactor` 68 passed (C1 수집 결과·요청·캐시·로그 같음)
+  - [x] `path.resolve('topics/entertain/collect','..','..','..')` = 프로젝트 루트
+- **커밋**: `refactor: 연예 수집 코드를 topics/entertain/collect로`

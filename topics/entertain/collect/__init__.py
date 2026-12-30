@@ -25,8 +25,8 @@ def start_note(ctx: CollectContext) -> str:
 
 
 def collect(ctx: CollectContext) -> CollectResult:
-    from stages.stage01_collect.blogs import collect_blogs
-    from stages.stage01_collect.news import collect_news
+    from topics.entertain.collect.blogs import collect_blogs
+    from topics.entertain.collect.news import collect_news
 
     news_ran, blogs_ran = _ran(ctx)
     o = ctx.options

@@ -44,7 +44,7 @@ def search_links(html_text: str) -> list[tuple[str, str]]:
 def parse_article(html_text: str, oid: str, aid: str) -> dict[str, Any]:
     """네이버 뉴스·엔터 기사 → 제목·매체·시각·첫 문단·사진(설명 포함).
     사진: 본문의 `imgnews…/image/{oid}/{yyyy}/{mm}/{dd}/…` 이미지. 바로 뒤 `<em class="img_desc">`가 그 사진 설명."""
-    from stages.stage01_collect.parsers import extract_news_article
+    from topics.entertain.collect.parsers import extract_news_article  # DESIGN §9.10
 
     try:
         meta = extract_news_article(html_text)

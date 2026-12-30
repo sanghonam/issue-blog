@@ -1,7 +1,7 @@
-// Stage 01 Step 3: 뉴스스탠드 스포츠/연예(ct6) 수집 (ego-browser 스크립트)
+// Stage 01 Step 3 (연예 수집기): 뉴스스탠드 스포츠/연예(ct6) 수집 (ego-browser 스크립트)
 //
 // 실행:
-//   ego-browser nodejs -e "await import('file:///C:/Users/biosi/OneDrive/바탕 화면/issue_blog/stages/stage01_collect/newsstand_ct6.mjs')"
+//   ego-browser nodejs -e "await import('file:///C:/Users/biosi/OneDrive/바탕 화면/issue_blog/topics/entertain/collect/newsstand_ct6.mjs')"
 //
 // 하는 일:
 //   1. https://newsstand.naver.com/?list=ct6 열기 (언론사 패널 3곳이 iframe으로 렌더됨)
@@ -20,7 +20,7 @@ const ROUNDS = 2; // sources.yaml settings.news.newsstand_rounds 기본값
 const URL = "https://newsstand.naver.com/?list=ct6";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const projectRoot = path.resolve(here, "..", "..");
+const projectRoot = path.resolve(here, "..", "..", ".."); // topics/entertain/collect → 프로젝트 루트 (2026-12-30 옮김)
 const nowKst = new Date(Date.now() + 9 * 60 * 60 * 1000);
 const date = nowKst.toISOString().slice(0, 10); // YYYY-MM-DD (KST)
 const outDir = path.join(projectRoot, "data", "cache", "news", date);

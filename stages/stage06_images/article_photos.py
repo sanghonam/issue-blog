@@ -50,7 +50,7 @@ def default_html(cache_dir: Path) -> HtmlFn:
         if path.is_file():
             return path.read_text(encoding="utf-8", errors="replace")
         from common.http_client import HttpClient
-        from stages.stage01_collect.news import NEWS_ARTICLE_URL
+        from topics.entertain.collect.news import NEWS_ARTICLE_URL  # DESIGN §9.10
 
         client = HttpClient()
         try:
