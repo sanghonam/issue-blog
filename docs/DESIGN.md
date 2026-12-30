@@ -84,6 +84,8 @@ sources.yaml ──┐
 
 ## 3. 디렉터리 구조
 
+> **경로 읽는 법 (2026-12-30 주제별 구조, §9.7)**: 이 절의 `out/{date}/…`는 지금 `out/<주제>/{date}/…`(연예 `out/entertain/{date}/…`), `data/cache/{news,raw,extract}/…`는 `data/cache/<주제>/…`(연예 `data/cache/entertain/…`)다. 설정 `sources.yaml`은 `settings.yaml`(공통) + `topics/<주제>/topic.yaml`(주제)로 나뉘었다(§9.6). 아래 본문은 그 전에 쓴 글이라 예전 표기를 그대로 둔다.
+
 > 2026-12-30: 주제를 늘릴 수 있게 `topics/<주제>/`로 나누는 설계는 **§9 주제별 구조**에 있다. 아래 트리는 처음 설계(issuebot/) 기록이다.
 
 ```
@@ -225,6 +227,8 @@ settings:
 ---
 
 ## 5. 단계별 상세 설계
+
+> **경로 읽는 법 (2026-12-30 주제별 구조, §9.7)**: 이 절의 `out/{date}/…`는 지금 `out/<주제>/{date}/…`(연예 `out/entertain/{date}/…`), `data/cache/{news,raw,extract}/…`는 `data/cache/<주제>/…`(연예 `data/cache/entertain/…`)다. 설정 `sources.yaml`은 `settings.yaml`(공통) + `topics/<주제>/topic.yaml`(주제)로 나뉘었다(§9.6). 아래 본문은 그 전에 쓴 글이라 예전 표기를 그대로 둔다.
 
 ### Stage 1. collect — 수집 (1-A 뉴스 / 1-B 블로그)
 

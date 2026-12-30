@@ -46,9 +46,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--batch-size", type=int, default=None, help="한 호출당 항목 수 (기본: settings.llm.batch_size)")
     parser.add_argument("--limit", type=int, default=None, help="앞에서 N개 항목만 (시험용)")
     parser.add_argument("--refresh", action="store_true", help="추출 캐시 무시")
-    parser.add_argument("--sources", default=None, help="sources.yaml 경로")
-    parser.add_argument("--out-dir", default=None, help="출력 루트 (기본: sources.yaml 옆 out/)")
-    parser.add_argument("--cache-dir", default=None, help="캐시 루트 (기본: sources.yaml 옆 data/cache/)")
+    parser.add_argument("--sources", default=None, help="설정 파일 하나를 직접 줄 때 (기본: settings.yaml + topics/<주제>/topic.yaml)")
+    parser.add_argument("--out-dir", default=None, help="출력 루트 (기본: out/<주제>/, 연예 out/entertain/)")
+    parser.add_argument("--cache-dir", default=None, help="캐시 루트 (기본: data/cache/<주제>/)")
     return parser.parse_args(argv)
 
 

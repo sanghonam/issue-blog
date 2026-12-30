@@ -57,9 +57,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--skip-bodies", action="store_true", help="본문(기사·블로그) 수집 생략")
     parser.add_argument("--refresh", action="store_true", help="캐시를 무시하고 재다운로드")
     parser.add_argument("--body-top-n", type=int, default=None, help="본문을 받을 상위 기사 수 (기본: settings.news.body_top_n)")
-    parser.add_argument("--sources", default=None, help="sources.yaml 경로 (기본: 프로젝트 루트)")
-    parser.add_argument("--out-dir", default=None, help="출력 루트 디렉터리 (기본: sources.yaml 옆 out/)")
-    parser.add_argument("--cache-dir", default=None, help="캐시 루트 디렉터리 (기본: sources.yaml 옆 data/cache/)")
+    parser.add_argument("--sources", default=None, help="설정 파일 하나를 직접 줄 때 (기본: settings.yaml + topics/<주제>/topic.yaml)")
+    parser.add_argument("--out-dir", default=None, help="출력 루트 (기본: out/<주제>/, 연예 out/entertain/)")
+    parser.add_argument("--cache-dir", default=None, help="캐시 루트 (기본: data/cache/<주제>/)")
     return parser.parse_args(argv)
 
 

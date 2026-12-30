@@ -33,9 +33,9 @@ TOP_IN_REPORT = 15
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="stage03_cluster", description="추출 결과를 같은 사건끼리 규칙으로 묶기")
     parser.add_argument("--date", default="today", help="대상 날짜: today 또는 YYYY-MM-DD (KST)")
-    parser.add_argument("--input", default="extracted.jsonl", help="out/{date}/ 안의 추출 파일 이름 (기본: extracted.jsonl)")
-    parser.add_argument("--sources", default=None, help="sources.yaml 경로")
-    parser.add_argument("--out-dir", default=None, help="출력 루트 (기본: sources.yaml 옆 out/)")
+    parser.add_argument("--input", default="extracted.jsonl", help="out/<주제>/{date}/ 안의 추출 파일 이름 (기본: extracted.jsonl)")
+    parser.add_argument("--sources", default=None, help="설정 파일 하나를 직접 줄 때 (기본: settings.yaml + topics/<주제>/topic.yaml)")
+    parser.add_argument("--out-dir", default=None, help="출력 루트 (기본: out/<주제>/, 연예 out/entertain/)")
     return parser.parse_args(argv)
 
 

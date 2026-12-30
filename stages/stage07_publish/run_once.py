@@ -113,7 +113,7 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="run_once", description="한 번 돌기: 이슈 가져오기 → 작성 → 발행")
     p.add_argument("--date", default="today")
     p.add_argument("--mode", default=None, choices=list(MODES), help="이번만 발행 방식 바꾸기")
-    p.add_argument("--out-dir", default=None, help="Stage 1~6·5 결과 폴더 (기본: out/). 발행 기록은 항상 out/{date}/publish")
+    p.add_argument("--out-dir", default=None, help="Stage 1~7 결과 폴더 (기본: out/<주제>/, 연예 out/entertain/). 발행 기록은 그 안 {date}/publish")
     p.add_argument("--until", default=None, choices=STEPS, help="이 단계까지만")
     p.add_argument("--from", dest="start", default=None, choices=["images", "publish"], help="이 단계부터 (앞 단계 결과가 있을 때)")
     p.add_argument("--topic", default=DEFAULT_TOPIC, help=f"주제 (topics/<주제>, 기본 {DEFAULT_TOPIC})")

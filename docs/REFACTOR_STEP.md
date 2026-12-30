@@ -212,3 +212,17 @@
   - [x] 전체 통과, 골든·하네스·기존 테스트 변경 없음
   - [x] 옮긴 뒤 실제 데이터 결과가 옛 코드와 같음
 - **커밋**: `refactor: 결과물·캐시를 주제 폴더 안으로 (out/<주제>/)`
+
+### Step 16. 옮긴 기록 속 경로·도움말 설명·설계 문서 정리 (2026-12-30)
+- **왜**: Step 15 뒤 점검에서 나온 3가지. ① 초안 JSON의 대표 사진이 절대경로(`…/out/<날짜>/images/…`)라 기록을 옮기면 옛 초안을 `--from publish`로 다시 낼 때 사진이 조용히 빠짐 ② 단계 `--help`가 "sources.yaml 옆 out/"이라고 틀리게 안내 ③ DESIGN 본문의 옛 경로 표기
+- **파일**: `tools/move_to_topic_dirs.py`, `tests/test_move_to_topic_dirs.py`, `stages/stage0{1,2,3}_*/run.py`·`stages/stage07_publish/{run,run_once}.py`(도움말 문구만), `tests/fixtures/refactor/golden/c14_help.json`(다시 만듦), `docs/DESIGN.md`
+- **구현 내용**:
+  - 옮기기 도구가 옮긴 날짜 폴더 안 `.json`·`.jsonl`·`.md`의 그 폴더 절대경로(`/`·JSON `\\`·`\` 세 모양)를 새 위치로 고침. 프로젝트 루트로 시작하는 경로만 고침(사진 저장소 `data/images/` 경로·그냥 글자는 안 건드림)
+  - 도움말: `--sources` "설정 파일 하나를 직접 줄 때 (기본: settings.yaml + topics/<주제>/topic.yaml)", `--out-dir` "출력 루트 (기본: out/<주제>/, 연예 out/entertain/)", `--cache-dir` "캐시 루트 (기본: data/cache/<주제>/)" 등. 인자·기본값·동작은 그대로
+  - **C14 골든 다시 만듦**(사용자 결정에 따른 의도한 변경): `c14_help.json`만. 바뀐 줄을 하나씩 출력해 고친 설명 줄만 다른 것을 확인(그 밖의 줄·종료 코드 같음). 지킴이 `BASELINE`은 다음 커밋에서 이 커밋으로 바꿈(골든을 바꾼 커밋을 가리켜야 하므로 커밋 둘)
+  - DESIGN §3·§5 머리에 "경로 읽는 법" 안내(본문은 그때 기록이라 예전 표기 유지)
+- **검증**:
+  - `python -m pytest -q`
+  - 실제 출력 파일(.json·.jsonl·.md) 복사본으로 옮기기 `--apply` → 100개 파일 경로 고침, 옛 위치를 가리키는 루트 경로 0개
+  - 실제 발행 폴더 미리보기: 회차가 도는 중이라(잠금 있음) 종료 코드 3으로 거부 — 의도한 동작
+- **커밋**: `fix: 옮긴 기록 속 경로 고치기, 도움말 위치 설명 (C14 골든 갱신)` + `test: 골든 지킴이 BASELINE 갱신`
