@@ -1,0 +1,37 @@
+# -*- coding: utf-8 -*-
+"""패션 글 → Stage 7 초안 변환과 회차 고르기 (LLM·브라우저 없음)."""
+from topics.fashion import run_once as R
+from topics.fashion.publish.draft import to_draft
+from stages.stage07_publish.run import blocked_reason, build_actions
+
+MAT = {"id": "f01", "type": "정보형", "person": "차정원", "item": "패딩",
+       "photos": [{"no": 1, "file": "a.jpg", "main_file": "a_1x1.jpg"}, {"no": 2, "file": "b.jpg"}]}
+
+
+def w(errors=()):
+    return {"title": "차정원 실버 패딩.. 그 패딩 얼마야?", "data": {"tags": ["차정원", "패딩"], "highlights": [], "bolds": []},
+            "check": {"errors": list(errors)}, "qa": {"model": "m"},
+            "blocks": [{"kind": "photo", "no": 1}, {"kind": "text", "lines": ["첫 줄이에요", "둘째 줄이에요", "", "다음 문단이에요"]},
+                       {"kind": "heading", "text": "정보"}, {"kind": "info", "lines": ["● 브랜드 : 휠라"]}, {"kind": "photo", "no": 2}]}
+
+
+def test_to_draft_blocks_and_actions():
+    d = to_draft(MAT, w())
+    assert [b["type"] for b in d["blocks"]] == ["image_slot", "paragraph", "paragraph", "heading", "paragraph", "image_slot"]
+    assert d["blocks"][0]["file"] == "a_1x1.jpg" and d["label"] == "차정원 패딩" and not blocked_reason(d)
+    acts = build_actions(d)
+    assert acts[0] == {"op": "title", "text": "차정원 실버 패딩.. 그 패딩 얼마야?"} and not any(a["op"] == "divider" for a in acts)
+
+
+def test_fact_error_blocks_publish():
+    d = to_draft(MAT, w(["없는 사실: '밤에' (재료에 없음)", "본문 400자로 짧음"]))
+    assert "B-14" in blocked_reason(d)
+    assert not blocked_reason(to_draft(MAT, w(["본문 400자로 짧음"])))
+
+
+def test_order_and_drop_recent():
+    picks = {"정보형": [{"id": "a", "person": "윤아"}, {"id": "b", "person": "차정원"}], "장면형": [{"id": "c", "person": "전소연"}]}
+    order = R.order_picks(picks)
+    assert [c["id"] for c in order] == ["a", "c", "b"]
+    keep, dropped = R.drop_recent(order, [{"tags": ["윤아", "벨트"], "label": "윤아 벨트"}])
+    assert [c["id"] for c in keep] == ["c", "b"] and dropped == ["a 윤아"]

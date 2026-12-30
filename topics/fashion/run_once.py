@@ -1,0 +1,198 @@
+# -*- coding: utf-8 -*-
+"""스타 패션 한 회차: 글감 고르기 → 사진 → 글쓰기·사실 검수 → 발행 초안 → 계정마다 1편 발행.
+
+    python -X utf8 topics/fashion/run_once.py                 # 설정 mode대로 (settings.publish.mode)
+    python -X utf8 topics/fashion/run_once.py --mode save     # 이번만 임시저장
+    python -X utf8 topics/fashion/run_once.py --until write   # 글까지만 (발행 안 함)
+
+- 계정: publish_accounts.yaml에서 topic: fashion인 계정 (계정 하나 = ego lite 프로필 하나). 한 회차에 계정마다 다른 글 1편.
+- 연예 run_once.py(stages/stage07_publish)는 연예 단계가 코드에 박혀 있어 쓰지 않는다. 발행은 Stage 7 run.py를 그대로 부른다.
+- 결과: out/fashion/{date}/run_{HHMMSS}/ (select·photos·write), 초안은 out/fashion/{date}/drafts/, 발행 기록은 out/fashion/{date}/publish/.
+- 최근 dedup_days일에 어느 패션 계정이든 쓴 인물은 다시 쓰지 않는다 (Stage 7 same_issue: 첫 태그 = 인물).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from common.config import KST  # noqa: E402
+from common.topic import ENV_NAME  # noqa: E402
+
+TOPIC = "fashion"
+PY = [sys.executable, "-X", "utf8"]
+SPARE = 2  # 사진·글에서 빠질 때를 위해 계정 수보다 더 볼 글감 수
+
+
+def order_picks(picks: dict[str, list[dict[str, Any]]]) -> list[dict[str, Any]]:
+    """정보형·장면형을 번갈아 점수순으로 (한 회차에 한쪽만 몰리지 않게)."""
+    a, b = list(picks.get("정보형") or []), list(picks.get("장면형") or [])
+    out = []
+    while a or b:
+        for lst in (a, b):
+            if lst:
+                out.append(lst.pop(0))
+    return out
+
+
+def _norm(s: str) -> str:
+    return str(s).replace(" ", "").lower()
+
+
+def drop_recent(cands: list[dict[str, Any]], posted: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str]]:
+    """최근에 쓴 인물(발행 기록의 첫 태그·label 앞부분)과 같은 인물의 글감은 뺀다."""
+    seen = {_norm((e.get("tags") or [""])[0]) for e in posted} | {_norm((e.get("label") or "").split(" ")[0]) for e in posted}
+    seen.discard("")
+    keep, dropped = [], []
+    for c in cands:
+        if _norm(c["person"]) in seen:
+            dropped.append(f"{c['id']} {c['person']}")
+        else:
+            keep.append(c)
+    return keep, dropped
+
+
+def step(name: str, cmd: list[str], log: list[dict[str, Any]]) -> int:
+    t0 = time.time()
+    print(f"[fashion] {name} 시작: {' '.join(cmd)}", flush=True)
+    proc = subprocess.run(PY + cmd, cwd=ROOT, env={**os.environ, ENV_NAME: TOPIC}, capture_output=True)
+    out = proc.stdout.decode("utf-8", "replace") + proc.stderr.decode("utf-8", "replace")
+    tail = out.strip().splitlines()[-6:]
+    log.append({"step": name, "rc": proc.returncode, "seconds": round(time.time() - t0, 1), "tail": tail})
+    print("\n".join("   " + x for x in tail), flush=True)
+    return proc.returncode
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--date", default="today")
+    ap.add_argument("--mode", default=None, choices=["now", "schedule", "save"])
+    ap.add_argument("--until", default=None, choices=["select", "photos", "write", "drafts"])
+    ap.add_argument("--select-dir", default=None, help="시험용: 이미 돌린 select 폴더를 다시 씀 (고르기 건너뜀)")
+    a = ap.parse_args(argv)
+    os.environ[ENV_NAME] = TOPIC
+    from common.config import load_config, resolve_date
+    from stages.stage07_publish.accounts import accounts_for_topic, load_accounts
+    from stages.stage07_publish.run import DONE, load_log
+    from stages.stage07_publish.schedule import settings as publish_settings
+    from topics.fashion.publish.draft import to_draft
+
+    config = load_config()
+    pub = publish_settings(config.settings.get("publish"))
+    mode = a.mode or pub["mode"]
+    date_iso = resolve_date(a.date).iso_date
+    accounts = accounts_for_topic(load_accounts(None, pub), TOPIC)
+    if not accounts:
+        print("[fashion] topic: fashion 계정이 없음 (publish_accounts.yaml)", file=sys.stderr)
+        return 2
+    day = config.out_root / date_iso
+    lock = ROOT / "data" / "run_once_fashion.lock"
+    if lock.exists():
+        print(f"[fashion] 다른 회차가 도는 중 ({lock})", file=sys.stderr)
+        return 2
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    lock.write_text(datetime.now(KST).isoformat(), encoding="utf-8")
+    stamp = datetime.now(KST).strftime("%H%M%S")
+    work = day / f"run_{stamp}"
+    run: dict[str, Any] = {"started": datetime.now(KST).isoformat(timespec="seconds"), "mode": mode,
+                           "accounts": [x["name"] for x in accounts], "steps": []}
+    log = run["steps"]
+
+    def finish(code: int) -> int:
+        run["ended"] = datetime.now(KST).isoformat(timespec="seconds")
+        (day / "runs").mkdir(parents=True, exist_ok=True)
+        p = day / "runs" / f"{stamp}.json"
+        p.write_text(json.dumps(run, ensure_ascii=False, indent=1), encoding="utf-8")
+        lock.unlink(missing_ok=True)
+        print(f"[fashion] 끝 rc={code} → {p}")
+        return code
+
+    try:
+        sel = Path(a.select_dir) if a.select_dir else work / "select"
+        if not a.select_dir and step("select", ["topics/fashion/select/run.py", "--date", date_iso, "--out", str(sel)], log):
+            return finish(2)
+        if a.until == "select":
+            return finish(0)
+        # 최근에 쓴 인물 빼고 계정 수 + 여유분
+        days = int(pub.get("dedup_days") or 1)
+        from datetime import date, timedelta
+        posted = []
+        for k in range(max(1, days)):
+            for f in sorted((config.out_root / (date.fromisoformat(date_iso) - timedelta(days=k)).isoformat() / "publish").glob("*.json")):
+                posted += [e for e in load_log(f).get("posts", {}).values() if e.get("status") in DONE]
+        picks = order_picks(json.loads((sel / "picks.json").read_text(encoding="utf-8")))
+        picks, dropped = drop_recent(picks, posted)
+        want = [c["id"] for c in picks[:len(accounts) + SPARE]]
+        run["picks"] = {"chosen": want, "dropped_recent": dropped}
+        print(f"[fashion] 글감: {want} (최근에 쓴 인물 뺌: {dropped or '없음'})")
+        if not want:
+            return finish(0)
+        if step("photos", ["topics/fashion/photos/run.py", "--date", date_iso, "--candidates", str(sel / "candidates.json"),
+                           "--ids", ",".join(want), "--out", str(work / "photos")], log):
+            return finish(2)
+        ph = {r["id"]: r for r in json.loads((work / "photos" / "photos.json").read_text(encoding="utf-8"))["items"]}
+        ok = [i for i in want if (ph.get(i) or {}).get("decision") == "사용"][:len(accounts)]
+        run["photos_ok"] = ok
+        print(f"[fashion] 사진 통과: {ok}")
+        if a.until == "photos" or not ok:
+            return finish(0)
+        if step("write", ["topics/fashion/write/run.py", "--date", date_iso, "--candidates", str(sel / "candidates.json"),
+                          "--photos", str(work / "photos" / "photos.json"), "--ids", ",".join(ok), "--out", str(work / "write")], log):
+            return finish(2)
+        if a.until == "write":
+            return finish(0)
+        drafts = day / "drafts"
+        if drafts.exists():  # 앞 회차 초안은 옮겨 둔다
+            old = day / "drafts_old" / stamp
+            old.mkdir(parents=True, exist_ok=True)
+            for f in drafts.glob("*.json"):
+                f.rename(old / f.name)
+        drafts.mkdir(parents=True, exist_ok=True)
+        made = []
+        for k, i in enumerate(ok, 1):
+            f = work / "write" / f"{i}.json"
+            if not f.exists():
+                continue
+            d = json.loads(f.read_text(encoding="utf-8"))
+            dr = to_draft(d["material"], d["write"])
+            (drafts / f"{k:02d}_{i}.json").write_text(json.dumps(dr, ensure_ascii=False, indent=1), encoding="utf-8")
+            made.append(i)
+        run["drafts"] = made
+        if a.until == "drafts" or not made:
+            return finish(0)
+        # 계정마다 1편 (글 순서 = 정보형·장면형 번갈아 점수순)
+        from stages.stage07_publish.run import blocked_reason
+        pairs, k = [], 0
+        for acc in accounts:
+            while k < len(made):
+                i = made[k]
+                k += 1
+                dr = json.loads(next(drafts.glob(f"*_{i}.json")).read_text(encoding="utf-8"))
+                if why := blocked_reason(dr):
+                    print(f"[fashion] {i} 발행 안 함 (사실 검수 남음): {why}")
+                    run.setdefault("blocked", []).append({"id": i, "why": why})
+                    continue
+                pairs.append((acc["name"], i))
+                break
+        run["pairs"] = pairs
+        for acc_name, i in pairs:
+            step(f"publish {acc_name} {i}", ["stages/stage07_publish/run.py", "--date", date_iso, "--only", i, "--account", acc_name,
+                                             "--mode", mode, "--drafts-dir", str(drafts)], log)
+        return finish(0 if all(s["rc"] == 0 for s in log) else 2)
+    except Exception as e:  # noqa: BLE001
+        run["error"] = repr(e)
+        return finish(2)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
