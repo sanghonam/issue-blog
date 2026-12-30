@@ -19,3 +19,15 @@ def test_drop_posted_replaces_with_pool_issue():
     assert res == {"dropped": ["i02"], "chosen": ["i01", "i03"]}
     assert [(i["id"], i["selected"], i["post_order"]) for i in issues] == [
         ("i01", True, 1), ("i02", False, None), ("i03", True, 2), ("i04", False, None)]
+
+
+def test_archive_drafts_moves_previous_run(tmp_path):
+    d = tmp_path / "drafts"
+    d.mkdir()
+    for n in ["01_i01.json", "01_i01.md", "02_i03.json", "render_note.txt"]:
+        (d / n).write_text("x", encoding="utf-8")
+    dest = tmp_path / "drafts_old" / "044000"
+    assert ro.archive_drafts(d, dest) == 3
+    assert sorted(p.name for p in d.iterdir()) == ["render_note.txt"]
+    assert sorted(p.name for p in dest.iterdir()) == ["01_i01.json", "01_i01.md", "02_i03.json"]
+    assert ro.archive_drafts(tmp_path / "없음", dest) == 0

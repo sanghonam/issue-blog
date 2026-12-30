@@ -165,8 +165,26 @@ async function cleanupHighlights(expected) {
 const cardTitles = () => inFrame(() => [...document.querySelector("iframe#mainFrame").contentDocument
   .querySelectorAll(".se-component.se-oglink .se-oglink-title")].map((e) => e.innerText.trim()));
 const sameTitle = (a, b) => !!a && !!b && a.replace(/\s+/g, "") === b.replace(/\s+/g, "");
+// 링크 창은 열릴 때 클립보드를 읽어 주소를 미리 채우려 한다. 그 프로필에 클립보드 허락이 없으면
+// 브라우저 권한 창이 떠서 작업이 사람에게 넘어간다(2026-12-30 03:56 test1 김연경 글).
+// 주소는 어차피 직접 치므로, 이 페이지에서만 클립보드 읽기를 빈 값으로 바꿔 권한 창이 뜨지 않게 한다.
+async function muteClipboardRead() {
+  await inFrame(() => {
+    const wins = [window, document.querySelector("iframe#mainFrame")?.contentWindow].filter(Boolean);
+    for (const w of wins) {
+      const cb = w.navigator.clipboard;
+      if (!cb || cb.__muted) continue;
+      try {
+        Object.defineProperty(cb, "readText", { value: async () => "", configurable: true });
+        Object.defineProperty(cb, "read", { value: async () => [], configurable: true });
+        cb.__muted = true;
+      } catch { /* 못 바꾸면 그대로 */ }
+    }
+  });
+}
 async function addLinkCard(url, want) {
   const n = await countOglink();
+  await muteClipboardRead();
   await page.click(SEL.linkBtn, { label: "링크 버튼 열기" });
   await page.waitForSelector(SEL.linkInput, { timeout: 10000 });
   await sleep(500);

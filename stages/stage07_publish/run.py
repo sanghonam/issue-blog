@@ -171,13 +171,23 @@ def load_log(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"posts": {}}
 
 
+def same_draft(log_entry: dict[str, Any], draft: dict[str, Any]) -> bool:
+    """발행 기록의 글과 이 초안이 같은 글인지 (제목으로). 번호는 회차마다 새로 매겨져 믿을 수 없음."""
+    return bool(draft.get("title")) and log_entry.get("title") == draft.get("title")
+
+
+def _norm(t: Any) -> str:
+    return str(t).replace(" ", "").lower()
+
+
 def same_issue(a: dict[str, Any], b: dict[str, Any]) -> bool:
-    """실행마다 이슈 번호가 새로 매겨지므로 내용으로 비교: 머리말이 같거나 태그(인물·프로그램)가 2개 이상 겹치면 같은 이슈."""
+    """실행마다 이슈 번호가 새로 매겨지므로 내용으로 비교: 머리말이 같거나, 주인공(첫 태그)이 같으면 같은 이슈.
+    예전엔 '태그 2개 이상 겹침'이었는데, 같은 시상식(MBC방송연예대상)에 서로 이름이 나오는 다른 주인공 글
+    (김연경 대상 ↔ 전현무 사과)을 같은 이슈로 봐서 02:50 회차가 아무것도 발행하지 않았다 (2026-12-30)."""
     if a.get("label") and a.get("label") == b.get("label"):
         return True
-    ta = {str(t).replace(" ", "").lower() for t in a.get("tags") or []}
-    tb = {str(t).replace(" ", "").lower() for t in b.get("tags") or []}
-    return len(ta & tb) >= 2
+    ta, tb = a.get("tags") or [], b.get("tags") or []
+    return bool(ta and tb) and _norm(ta[0]) == _norm(tb[0])
 
 
 def pick_pairs(drafts: list[dict[str, Any]], accounts: list[dict[str, Any]], logs: dict[str, dict[str, Any]],
@@ -318,8 +328,8 @@ def main(argv: list[str] | None = None) -> int:
         log_path = pub_dir / f"{acc['name']}.json"
         log = load_log(log_path)
         prev = log["posts"].get(issue_id)
-        if prev and prev.get("draft_dir") not in (None, str(drafts_dir)) and not args.force:
-            prev = None  # 다른 실행의 같은 번호는 다른 이슈일 수 있음 (내용 비교는 --pick이 함)
+        if prev and not same_draft(prev, draft) and not args.force:
+            prev = None  # 회차마다 번호가 새로 매겨져 같은 번호도 다른 글 (2026-12-30 04:47 회차가 01:13 글로 착각해 건너뜀)
         if prev and prev.get("status") in DONE and not args.force:
             print(f"[stage07] 이미 {prev['status']}: {acc['name']} {issue_id} — 건너뜀 (--force로 다시)")
             return 0
@@ -346,8 +356,7 @@ def main(argv: list[str] | None = None) -> int:
         (shot_dir / "ego.log").write_text(out + proc.stderr.decode("utf-8", "replace"), encoding="utf-8")
         res = json.loads(result_path.read_text(encoding="utf-8")) if result_path.is_file() else {"status": "error", "error": out[-500:]}
         old = log["posts"].get(issue_id)
-        same_run = not old or old.get("draft_dir") in (None, str(drafts_dir))
-        key = issue_id if same_run else f"{issue_id}@{stamp}"  # 다른 실행의 같은 번호는 따로 기록
+        key = issue_id if not old or same_draft(old, draft) else f"{issue_id}@{stamp}"  # 같은 번호의 다른 글은 따로 기록
         log["posts"][key] = {"draft_dir": str(drafts_dir), "status": res.get("status"), "title": draft.get("title"), "draft": draft_path.name,
                                    "at": datetime.now(KST).isoformat(timespec="seconds"), "blog": res.get("blogUrl"),
                                    "chars": res.get("chars"), "images": res.get("images"), "check": res.get("check"),

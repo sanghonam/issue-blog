@@ -83,3 +83,19 @@ def test_pick_pairs_extra_goes_to_random_account():
     got = run.pick_pairs(drafts, accs, {}, 2, extra=True, rng=random.Random(0))
     assert got[:2] == [("a", "i01"), ("b", "i02")] and got[2][1] == "i03" and got[2][0] in ("a", "b")
     assert run.pick_pairs(drafts[:2], accs, {}, 2, extra=True) == [("a", "i01"), ("b", "i02")]  # 2편뿐이면 1편씩
+
+
+def test_same_issue_ignores_shared_event_tags():
+    # 2026-12-30: 같은 시상식 다른 주인공을 같은 이슈로 봐서 회차가 통째로 비었던 일
+    hyunmoo = {"tags": ["전현무", "기안84", "MBC방송연예대상", "올해의예능인상"], "label": "2026 MBC 방송연예대상 : 전현무 편"}
+    yeonkyung = {"tags": ["김연경", "신인감독김연경2", "MBC방송연예대상", "기안84", "전현무"], "label": "2026 MBC 방송연예대상 : 김연경 편"}
+    hyunmoo2 = {"tags": ["전현무", "MBC방송연예대상", "장도연"], "label": "다른 머리말"}
+    assert not run.same_issue(yeonkyung, hyunmoo)
+    assert run.same_issue(hyunmoo2, hyunmoo)  # 주인공이 같으면 같은 이슈
+    assert not run.same_issue({"tags": []}, {"tags": []})
+
+
+def test_same_draft_by_title_not_number():
+    assert run.same_draft({"title": "김민경 근황"}, {"title": "김민경 근황"})
+    assert not run.same_draft({"title": "전현무 사과"}, {"title": "이민정 도쿄여행"})  # 같은 i02라도 다른 글
+    assert not run.same_draft({"title": None}, {"title": None})

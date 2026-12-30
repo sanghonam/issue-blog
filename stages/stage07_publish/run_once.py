@@ -64,6 +64,18 @@ def drop_posted(issues: list[dict[str, Any]], posted: list[dict[str, Any]], need
     return {"dropped": dropped, "chosen": [i["id"] for i in chosen]}
 
 
+def archive_drafts(drafts_dir: Path, dest: Path) -> int:
+    """앞 회차 초안을 옮겨 둔다. 이슈 번호는 회차마다 새로 매겨져서, 남겨 두면 이번 회차 초안과
+    섞여 엉뚱한 글이 배정·발행될 수 있음 (2026-12-30 02:50 회차의 02_i01이 04:47 회차에 남아 있던 일)."""
+    files = [f for f in drafts_dir.glob("*_*.*") if f.suffix in (".json", ".md")] if drafts_dir.is_dir() else []
+    if not files:
+        return 0
+    dest.mkdir(parents=True, exist_ok=True)
+    for f in files:
+        f.replace(dest / f.name)
+    return len(files)
+
+
 def stage(cmd: list[str], log: list[dict[str, Any]], name: str) -> int:
     t = time.perf_counter()
     proc = subprocess.run(PY + cmd, cwd=ROOT, capture_output=True)
@@ -153,6 +165,10 @@ def _main(args: argparse.Namespace) -> int:
         ("main_photo", ["stages/stage06_images/pick_main.py", "--date", date_iso]),
         ("write", ["stages/stage05_render/run.py", "--date", date_iso]),
     ] if args.start != "publish" else []:
+        if name == "write":
+            moved = archive_drafts(day_dir / "drafts", day_dir / "drafts_old" / datetime.now(KST).strftime("%H%M%S"))
+            if moved:
+                print(f"[run_once] 앞 회차 초안 {moved}개를 drafts_old로 옮김")
         if stage(cmd + od, log, name) != 0:
             return finish(2)
         if args.until == name:
