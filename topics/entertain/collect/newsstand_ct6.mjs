@@ -7,7 +7,7 @@
 //   1. https://newsstand.naver.com/?list=ct6 열기 (언론사 패널 3곳이 iframe으로 렌더됨)
 //   2. 각 패널의 iframe에서 언론사명 + 기사 링크/제목 추출
 //   3. page.reload()로 다른 언론사 세트를 ROUNDS회 순회, URL 기준 중복 제거
-//   4. data/cache/news/{KST 오늘}/newsstand_ct6.json 저장
+//   4. data/cache/entertain/news/{KST 오늘}/newsstand_ct6.json 저장
 //      { collected_at, date, rounds, items: [{title, press, url}] }
 //   - 이미지/썸네일은 저장하지 않음(제목·언론사·링크만)
 //   - news.py의 collect_news()가 settings.news.newsstand_ct6=true 일 때 이 파일을 읽어 병합
@@ -23,7 +23,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(here, "..", "..", ".."); // topics/entertain/collect → 프로젝트 루트 (2026-12-30 옮김)
 const nowKst = new Date(Date.now() + 9 * 60 * 60 * 1000);
 const date = nowKst.toISOString().slice(0, 10); // YYYY-MM-DD (KST)
-const outDir = path.join(projectRoot, "data", "cache", "news", date);
+const outDir = path.join(projectRoot, "data", "cache", "entertain", "news", date); // 주제별 캐시 (DESIGN §9.7)
 const outFile = path.join(outDir, "newsstand_ct6.json");
 
 function kstIso() {

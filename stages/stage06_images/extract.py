@@ -35,6 +35,7 @@ from stages.stage06_images import query_plan as qp  # noqa: E402
 from stages.stage06_images import search as se  # noqa: E402
 from stages.stage06_images.review import review_candidates  # noqa: E402
 from stages.stage06_images.store import ImageStore, load_accounts, norm_name  # noqa: E402
+from common.topic import cache_rel, current_topic, out_rel  # noqa: E402,F401  주제별 위치 (DESIGN §9.7)
 
 TABS = 3     # 구글 검색 동시 탭 수 (2026-12-29 속도 개선)
 WORKERS = 3  # 이슈 몇 개의 사진을 동시에 모을지 (2026-12-29 사용자: 동시에 처리 가능한 건 동시에)
@@ -272,7 +273,7 @@ def main(argv: list[str] | None = None, *, script_fn: ScriptFn | None = None, ar
     ap.add_argument("--person-photos", action="store_true", help="장면이 달라도 주인공 1명 인물 사진은 통과 (I-3b)")
     args = ap.parse_args(argv)
     date_iso = resolve_date(args.date).iso_date
-    out_dir = (Path(args.out_dir) if args.out_dir else ROOT / "out") / date_iso
+    out_dir = (Path(args.out_dir) if args.out_dir else ROOT / out_rel(current_topic())) / date_iso
     try:
         issues = {i["id"]: i for i in json.loads((out_dir / "issues.json").read_text(encoding="utf-8"))["issues"]}
     except (OSError, ValueError, KeyError):
@@ -289,7 +290,7 @@ def main(argv: list[str] | None = None, *, script_fn: ScriptFn | None = None, ar
 
         def article_fn(issue: dict[str, Any], wd: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
             info = al.pick_articles(issue, issue.get("_photo_queries") or [], date_iso, call_fn or call_claude, model,
-                                    text_fn, ROOT / "data" / "cache" / "news" / date_iso)
+                                    text_fn, ROOT / cache_rel(current_topic()) / "news" / date_iso)
             t = time.perf_counter()
             pages = al.to_pages(info["picked"], wd, ap_.default_download)
             info["timing"]["download_s"] = round(time.perf_counter() - t, 1)

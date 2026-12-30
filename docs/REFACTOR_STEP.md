@@ -193,3 +193,22 @@
   - [x] 원래 폴더의 미커밋 수정(`docs/WORKFLOW.md`)과 이 브랜치가 바꾼 파일이 겹치지 않음, 새 파일(`settings.yaml`·`topics/`)과 같은 이름의 파일도 원래 폴더에 없음
   - [x] `stage03-cluster`가 이 브랜치의 조상 → 충돌 없이 합쳐짐
 - **커밋**: `docs: SETUP·루틴 문서와 주제별 구조 합치는 법`
+
+### Step 15. 결과물·캐시를 주제 폴더 안으로 (2026-12-30 사용자 결정)
+- **왜**: 사용자 "각각 결과물에 대한 out은 그 토픽 안으로 들어가야", "합치는 시점에 루틴 경로도 변경". 처음 설계(§9.7)는 루틴·기록 때문에 연예만 `out/{date}/`에 남겼다 → 의도한 동작 변경. 근거·날짜는 DESIGN §9.7에 적음.
+- **파일**: `common/topic.py`, `common/config.py`, `stages/stage07_publish/run_once.py`, `stages/stage06_images/{run,extract,pick_main,queries,review,search}.py`, `topics/entertain/collect/newsstand_ct6.mjs`, `tools/move_to_topic_dirs.py`(새), `tests/test_move_to_topic_dirs.py`·`tests/test_topic_paths.py`(새), `tests/refactor/test_topics.py`(경로 기대값 4줄), `docs/{DESIGN,SETUP}.md`, `docs/routines/run.md`, `AGENTS.md`
+- **구현 내용**:
+  - 모든 주제: 결과물 `out/<주제>/{date}/`, 캐시 `data/cache/<주제>/`. 발행 기록도 `out/<주제>/{date}/publish/`(계정마다 주제 하나). 잠금 `data/run_once.lock`·사진 저장소 `data/images/`는 그대로
+  - `--sources`·`SOURCES_PATH`로 파일 하나를 직접 주면 예전처럼 그 옆 `out/` (기존 테스트 그대로 통과)
+  - Stage 6이 `ROOT/"out"`·`ROOT/data/cache/news`를 직접 쓰던 곳도 주제 위치로
+  - `tools/move_to_topic_dirs.py`: 예전 위치 → 주제 폴더 (미리보기 기본, `--apply`로 실행, 잠금 있으면 거부, 덮어쓰기 거부, 지우는 것 없음)
+  - 루틴 프롬프트 `docs/routines/run.md`: `out/<오늘 날짜>/runs/` → `out/entertain/<오늘 날짜>/runs/`. 등록된 루틴은 합칠 때 바꿈(SETUP 6번)
+- **골든·비교 테스트**: 골든 파일·하네스는 안 바뀜(하네스가 `--out-dir`을 직접 넘김 → C13·C16 그대로 통과). 기본 위치를 확인하는 `test_topics.py::test_topic_paths`의 기대값 4줄만 새 위치로(사용자 결정에 따른 의도한 변경). 기존 테스트(`stages/*/tests`, `tests/test_common.py` 등)는 그대로
+- **검증**:
+  - `python -m pytest -q` → 436 passed, 1 skipped
+  - 실제 발행 폴더에 옮기기 스크립트 미리보기만 → 5건(`out/2026-12-29`, `out/2026-12-30`, `data/cache/{extract,news,raw}`), 아무것도 안 옮김
+  - 합치는 날 흉내(임시 폴더): 오늘 실제 데이터를 예전 위치에 둠 → 옮기기 `--apply` → 새 코드를 `--out-dir` 없이 Stage 2~4 실행 → 옛 코드(예전 위치) 결과와 파일 10개 모두 같음, 추출 캐시 82건 그대로 씀, 예전 위치가 다시 생기지 않음
+- **완료 조건**:
+  - [x] 전체 통과, 골든·하네스·기존 테스트 변경 없음
+  - [x] 옮긴 뒤 실제 데이터 결과가 옛 코드와 같음
+- **커밋**: `refactor: 결과물·캐시를 주제 폴더 안으로 (out/<주제>/)`

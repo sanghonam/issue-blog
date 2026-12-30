@@ -28,6 +28,7 @@ if str(ROOT) not in sys.path:
 from common.config import resolve_date  # noqa: E402
 from common.jsonl import write_json  # noqa: E402
 from stages.stage06_images.store import ImageStore, norm_name  # noqa: E402
+from common.topic import cache_rel, current_topic, out_rel  # noqa: E402,F401  주제별 위치 (DESIGN §9.7)
 
 SCRIPT = ROOT / "ego" / "google_images.mjs"
 MAX_QUERIES = 7
@@ -271,7 +272,7 @@ def main(argv: list[str] | None = None, *, script_fn: Callable[[Path], tuple[int
     ap.add_argument("--images-dir", default=None)
     args = ap.parse_args(argv)
     date_iso = resolve_date(args.date).iso_date
-    out_dir = (Path(args.out_dir) if args.out_dir else ROOT / "out") / date_iso
+    out_dir = (Path(args.out_dir) if args.out_dir else ROOT / out_rel(current_topic())) / date_iso
     try:
         issues = {i["id"]: i for i in json.loads((out_dir / "issues.json").read_text(encoding="utf-8"))["issues"]}
     except (OSError, ValueError, KeyError):
@@ -310,7 +311,7 @@ def main(argv: list[str] | None = None, *, script_fn: Callable[[Path], tuple[int
         if article_fn is None:
             from stages.stage06_images import article_photos as ap_
 
-            html_fn = ap_.default_html(ROOT / "data" / "cache" / "news" / date_iso)
+            html_fn = ap_.default_html(ROOT / cache_rel(current_topic()) / "news" / date_iso)
             article_fn = lambda issue, wd: ap_.collect(issue, wd, html_fn)  # noqa: E731
         scratch.mkdir(parents=True, exist_ok=True)
         art = article_fn(issues[iid], scratch)

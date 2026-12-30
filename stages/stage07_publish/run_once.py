@@ -34,7 +34,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from common.config import KST, load_config, resolve_date  # noqa: E402
-from common.topic import DEFAULT_TOPIC, ENV_NAME, check_name, lock_name, out_rel, topic_dir  # noqa: E402
+from common.topic import DEFAULT_TOPIC, ENV_NAME, check_name, lock_name, topic_dir  # noqa: E402
 from stages.stage07_publish.accounts import AccountError, accounts_for_topic, load_accounts  # noqa: E402
 from stages.stage07_publish.run import DONE, load_log, pick_pairs, same_issue  # noqa: E402
 from stages.stage07_publish.schedule import MODES, ScheduleError, settings as publish_settings  # noqa: E402
@@ -158,9 +158,9 @@ def _main(args: argparse.Namespace) -> int:
         return 2
     mode = args.mode or pub["mode"]
     date_iso = resolve_date(args.date).iso_date
-    out_root = Path(args.out_dir) if args.out_dir else config.root / out_rel(args.topic)
+    out_root = Path(args.out_dir) if args.out_dir else config.out_root  # out/<주제>/ (DESIGN §9.7)
     day_dir = out_root / date_iso
-    pub_dir = config.root / "out" / date_iso / "publish"  # 발행 기록은 주제와 상관없이 한곳 (계정 하루 몫, DESIGN §9.7)
+    pub_dir = out_root / date_iso / "publish"  # 발행 기록도 주제 폴더 안 (계정마다 주제가 하나)
     n = min(int(pub["posts_per_run"]), len(accounts))
     od = ["--out-dir", str(out_root)]
     run = {"started": datetime.now(KST).isoformat(timespec="seconds"), "mode": mode, "posts": n, "steps": []}

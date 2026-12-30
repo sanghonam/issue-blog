@@ -55,14 +55,15 @@ class Config:
 
     @property
     def out_root(self) -> Path:
-        """출력 루트: 연예 out/, 다른 주제 out/topics/<주제>/ (DESIGN §9.7)."""
+        """출력 루트: out/<주제>/ (DESIGN §9.7). 파일 하나만 읽은 경우(--sources·SOURCES_PATH)는 예전처럼 그 파일 옆 out/."""
         from common.topic import out_rel
-        return self.root / out_rel(self.topic)
+        return self.root / (out_rel(self.topic) if self.topic_path is not None else "out")
 
     @property
     def cache_root(self) -> Path:
+        """캐시 루트: data/cache/<주제>/. 파일 하나만 읽은 경우는 그 파일 옆 data/cache/."""
         from common.topic import cache_rel
-        return self.root / cache_rel(self.topic)
+        return self.root / (cache_rel(self.topic) if self.topic_path is not None else Path("data") / "cache")
 
     @property
     def enabled_blogs(self) -> list[dict[str, Any]]:

@@ -60,5 +60,5 @@ python stages/stage01_collect/run.py --date today   # Stage 1 실행 (구현 후
 - `common/` — 여러 단계가 공유하는 유틸
 - `stages/stageNN_<이름>/` — 단계별 코드 + `STEP.md` + `tests/`
 - `docs/` — 설계·규칙 문서
-- `out/{date}/` — 결과물 (비커밋)
+- `out/<주제>/{date}/` — 결과물 (비커밋, 연예는 `out/entertain/{date}/`)
 - `data/` — 원본 캐시 (비커밋)

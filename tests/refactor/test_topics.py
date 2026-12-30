@@ -26,10 +26,11 @@ def test_topic_paths():
     assert tp.DEFAULT_TOPIC == "entertain"
     assert tp.current_topic() == "entertain"
     assert tp.topic_dir("_dummy") == h.ROOT / "topics" / "_dummy"
-    assert tp.out_root("entertain") == h.ROOT / "out"
-    assert tp.out_root("_dummy") == h.ROOT / "out" / "topics" / "_dummy"
-    assert tp.cache_root("entertain") == h.ROOT / "data" / "cache"
-    assert tp.cache_root("_dummy") == h.ROOT / "data" / "cache" / "topics" / "_dummy"
+    # 2026-12-30 사용자 결정: 결과물·캐시는 모든 주제가 주제 폴더 안 (연예도 out/entertain/, DESIGN §9.7)
+    assert tp.out_root("entertain") == h.ROOT / "out" / "entertain"
+    assert tp.out_root("_dummy") == h.ROOT / "out" / "_dummy"
+    assert tp.cache_root("entertain") == h.ROOT / "data" / "cache" / "entertain"
+    assert tp.cache_root("_dummy") == h.ROOT / "data" / "cache" / "_dummy"
     assert tp.lock_path("entertain") == h.ROOT / "data" / "run_once.lock"
     assert tp.lock_path("_dummy") == h.ROOT / "data" / "run_once._dummy.lock"
     for bad in ("", "Fashion", "../x", "a-b"):

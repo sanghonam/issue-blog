@@ -65,15 +65,17 @@ def settings_defaults(name: str) -> dict:
 
 
 def out_rel(name: str) -> Path:
-    """프로젝트 루트 기준 출력 폴더. 연예는 지금처럼 out/, 다른 주제는 out/topics/<주제>/."""
-    return Path("out") if check_name(name) == DEFAULT_TOPIC else Path("out") / "topics" / name
+    """프로젝트 루트 기준 출력 폴더: out/<주제>/ (연예도 out/entertain/, 2026-12-30 사용자 결정 — DESIGN §9.7)."""
+    return Path("out") / check_name(name)
 
 
 def cache_rel(name: str) -> Path:
-    return Path("data") / "cache" if check_name(name) == DEFAULT_TOPIC else Path("data") / "cache" / "topics" / name
+    """프로젝트 루트 기준 캐시 폴더: data/cache/<주제>/."""
+    return Path("data") / "cache" / check_name(name)
 
 
 def lock_name(name: str) -> str:
+    """잠금은 결과물이 아니라서 data/ 바로 아래 (연예 data/run_once.lock은 그대로)."""
     return "run_once.lock" if check_name(name) == DEFAULT_TOPIC else f"run_once.{name}.lock"
 
 

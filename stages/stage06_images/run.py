@@ -27,6 +27,7 @@ if str(ROOT) not in sys.path:
 from common.config import resolve_date  # noqa: E402
 from common.jsonl import write_json  # noqa: E402
 from stages.stage06_images.store import Accounts, ImageStore, load_accounts, norm_name  # noqa: E402
+from common.topic import cache_rel, current_topic, out_rel  # noqa: E402,F401  주제별 위치 (DESIGN §9.7)
 
 COLLECTOR = ROOT / "ego" / "collect_images.mjs"
 SINCE_DAYS = 7  # 이슈 시작 시각 기준 며칠 전 게시물까지
@@ -170,7 +171,7 @@ def main(argv: list[str] | None = None, *, collect_fn: Callable[[Path], tuple[in
     ap.add_argument("--images-dir", default=None)
     args = ap.parse_args(argv)
     date_iso = resolve_date(args.date).iso_date
-    out_root = Path(args.out_dir) if args.out_dir else ROOT / "out"
+    out_root = Path(args.out_dir) if args.out_dir else ROOT / out_rel(current_topic())
     out_dir = out_root / date_iso
     try:
         entries = json.loads((out_dir / "image_queries.json").read_text(encoding="utf-8"))["issues"]

@@ -1021,10 +1021,14 @@ topics/
   - `run_once.py`는 자식 단계를 부를 때 `ISSUE_TOPIC`을 넘긴다. 단계 인자 목록은 지금과 같다.
 - 모르는 주제 이름이면 설정 오류로 멈춘다(종료 코드 2, 지금의 설정 오류와 같음).
 - 출력 위치
-  - 연예: 지금과 같이 `out/{date}/…`, 캐시 `data/cache/{news,raw,extract}/…`, 잠금 `data/run_once.lock` (루틴·기록이 이 경로에 의존 → 검수 조건 9).
-  - 다른 주제: `out/topics/<주제>/{date}/…`, 캐시 `data/cache/topics/<주제>/…`, 잠금 `data/run_once.<주제>.lock`.
-    주제끼리 회차가 겹쳐도 서로 막지 않는다(계정·브라우저 프로필이 다르기 때문).
-  - 발행 기록은 주제와 상관없이 지금처럼 `out/{date}/publish/{계정}.json` 한 곳. 최근 쓴 이슈 거르기는 모든 계정 기록을 본다(다른 주제가 같은 스타를 같은 날 다시 쓰지 않게).
+  - **모든 주제가 주제 폴더 안** (2026-12-30 사용자 결정 "각각 결과물 out은 그 토픽 안으로", 처음 설계는 연예만 `out/{date}/`에 남겼음):
+    - 결과물 `out/<주제>/{date}/…` (연예 `out/entertain/{date}/…`), 캐시 `data/cache/<주제>/…` (연예 `data/cache/entertain/{news,raw,extract}/…`)
+    - 발행 기록도 그 주제 안: `out/<주제>/{date}/publish/{계정}.json`. 계정마다 주제가 하나(§9.8)라 계정 하루 몫이 나뉘지 않는다.
+      최근 쓴 이슈 거르기는 **같은 주제 기록만** 본다. 지금은 연예뿐이라 결과가 같다. 다른 주제가 같은 스타를 다룰 때 서로 거를지는 그 주제를 만들 때 정한다.
+    - 잠금은 결과물이 아니라서 `data/` 바로 아래: 연예 `data/run_once.lock`(그대로), 다른 주제 `data/run_once.<주제>.lock`. 주제끼리 회차가 겹쳐도 서로 막지 않는다(계정·브라우저 프로필이 다르기 때문).
+    - 사진 저장소 `data/images/`는 그대로(사진 파일 모음, 주제와 상관없음).
+    - `--sources`·`SOURCES_PATH`로 파일 하나를 직접 주면 예전처럼 그 파일 옆 `out/`·`data/cache/` (기존 테스트·시험용).
+  - 예전 위치 기록은 합칠 때 `tools/move_to_topic_dirs.py --apply`로 한 번 옮긴다(최근 3일 발행 기록·전날 `issues.json`을 이어 읽어야 함). 루틴 프롬프트의 `out/<오늘 날짜>/runs/`도 그때 `out/entertain/<오늘 날짜>/runs/`로 바꾼다(`docs/SETUP.md` "주제별 구조 합치기").
 
 ### 9.8 계정별 주제 — `publish_accounts.yaml`의 `topic`
 ```yaml
@@ -1069,8 +1073,8 @@ accounts:
   - `current_topic()` — 환경변수 `ISSUE_TOPIC`, 없으면 `entertain`
   - `topic_dir(name)` — `topics/<name>`. 이름 규칙(§9.5)에 안 맞으면 `ValueError`
   - `load_topic(name)` — `topics.<name>` 패키지. 하위 모듈(예: `.collect`)을 속성으로 쓸 수 있게 불러 둔다
-  - `out_root(name)` — 연예 `out/`, 다른 주제 `out/topics/<name>/`
-  - `cache_root(name)` — 연예 `data/cache/`, 다른 주제 `data/cache/topics/<name>/`
+  - `out_root(name)` — `out/<name>/` (2026-12-30 변경, §9.7. 처음엔 연예만 `out/`)
+  - `cache_root(name)` — `data/cache/<name>/`
   - `lock_path(name)` — 연예 `data/run_once.lock`, 다른 주제 `data/run_once.<name>.lock`
 - `common.config.load_config()` — 인자·`SOURCES_PATH`가 없으면 `current_topic()`의 주제로 겹쳐 읽는다. 모르는 주제는 `ValueError` 또는 `FileNotFoundError`(단계 `run.py`는 이걸 설정 오류로 받아 종료 코드 2)
 - `stages/stage07_publish/accounts.py`의 `accounts_for_topic(accounts, topic)` — `topic`이 없는 계정은 `entertain`
