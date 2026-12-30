@@ -1,0 +1,35 @@
+# 스타 패션 글감 고르기 (F1~F3) — STEP 진행표
+
+> 목적: 패션 블로그 목록 30곳에서 오늘의 연예인 착장 글감을 찾고(F1), 블로그끼리 맞춰 보고 쇼핑 가격을 확인해(F2), 점수를 매겨 정보형·장면형 글감을 고른다(F3).
+> 근거: `docs/research/FASHION_BLOGS.md` §5·§8 (F2 비교 시험 `de2420c`). 사진(4)과 글쓰기·발행 연결은 사진 방식이 정해진 뒤에 한다.
+> 경계: 패션 코드는 `topics/fashion/`에만 둔다. `stages/`·`common/`·`topics/entertain/`은 고치지 않는다(읽어 쓰기만). 사진 파일은 받지 않는다. 사람 확인 단계는 없다.
+
+**F2 확인 규칙 (2026-12-30 사용자 승인 "ㅇㅇ", 구현 세션 경유)**
+- 장면형: 1번(블로그끼리 맞춰 보기)만. 서로 다른 블로그 2곳 이상이 같은 인물·장면 + 장면 날짜가 7일 이내(블로그 글 속 날짜로).
+- 정보형: 1번 + 2번(네이버 쇼핑 지금 가격·판매 여부) 항상 둘 다. 1번에서 브랜드가 확인되지 않으면 정보형에서 빼고, 장면형 조건이 되면 장면형으로 돌린다. 쇼핑에 없으면 블로그 가격에 '○월 ○일 기준'을 붙인다.
+- 뉴스 검색 없음. 사람 확인 없음.
+
+**Stage 1 수집 틀에 끼우지 않은 이유**: 구조 개편 골든 테스트 `tests/refactor/test_topics.py::test_fashion_skeleton`이 "패션 `collect()`는 NotImplementedError"를 확인한다. 골든 테스트는 고치지 않기로 해서, F1~F3은 `topics/fashion/select/run.py --date`로 따로 돈다. 틀에 끼우려면 그 테스트를 바꿔야 한다(승인 필요).
+
+### Step 1. 맞춰 보기 계산 (LLM·네트워크 없는 순수 함수)
+- **파일**: `topics/fashion/select/match.py`, `topics/fashion/tests/test_match.py`
+- **구현 내용**: 브랜드 정규화·비교(영문·한글), 블로그 일치(운영자당 1곳), 가격 읽기(원), 쇼핑 검색어, 글 표시 → 블로그 아이디, URL 중복 제거, 인물·아이템 묶기, 후보 고르기, F2 판정(장면 7일 조건 포함), 가격 표기('○월 ○일 기준'), F3 점수
+- **검증**: `python -m pytest topics/fashion -q`
+- **완료 조건**:
+  - [x] 가짜 데이터로 F2 판정(같은 운영자 1곳, 옛 장면 탈락, 정보형→장면형 돌리기)과 F3 점수 확인
+- **커밋**: `feat(fashion): Step 1 글감 맞춰 보기 계산`
+
+### Step 2. 실행기 (F1 수집 → F2 확인 → F3 고르기)
+- **파일**: `topics/fashion/select/prompts.py`, `topics/fashion/select/browser.py`, `topics/fashion/select/run.py`, `topics/fashion/topic.yaml`(블로그 목록·설정), `topics/fashion/tests/test_run.py`
+- **구현 내용**: 목록 30곳 최근 글(공개 API, 1.5초 간격) → Haiku 제목 판정 → 후보. 1번: 목록 글 + 네이버 블로그 검색(ego-browser) 상위 글 본문(텍스트만) → Haiku. 2번: 쇼핑 검색(ego-browser) → Haiku. LLM은 4개씩 동시에. 단계별 시간·LLM 호출·비용을 `select_report.json`에. 결과 `out/fashion/{date}/select/`
+- **검증**: `python -m pytest topics/fashion -q` (가짜 LLM·브라우저로 실행기 한 바퀴) + 전체 `python -m pytest -q`
+- **완료 조건**:
+  - [ ] 가짜 입력으로 F1→F3 한 바퀴, 결과 파일 모양 확인
+- **커밋**: `feat(fashion): Step 2 글감 고르기 실행기`
+
+### Step 3. 하루치 실행·보고
+- **파일**: `topics/fashion/README.md`(F1~F3 절 추가), 이 `STEP.md`
+- **검증**: `python topics/fashion/select/run.py --date <오늘>`
+- **완료 조건**:
+  - [ ] 하루치 결과: 정보형·장면형 글감 수, 걸린 시간·비용
+- **커밋**: `docs(fashion): Step 3 하루치 글감 고르기 결과`
