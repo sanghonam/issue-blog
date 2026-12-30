@@ -129,12 +129,9 @@ def product_highlight(mat: dict[str, Any], d: dict[str, Any]) -> list[str]:
         b = mat.get("brand") or {}
         name = b.get("product") or b.get("brand")
         return [name] if name else (d.get("highlights") or [])[:1]
-    if d.get("highlights"):
-        return d["highlights"][:1]
-    # 장면형인데 LLM이 안 골랐으면 글에 그대로 있는 아이템 이름
-    text = "\n".join(ln for sec in d.get("sections") or [] for bl in sec.get("blocks") or [] for ln in bl.get("lines") or [])
-    text += "\n" + "\n".join(d.get("scene_lines") or []) + "\n" + "\n".join(d.get("intro_lines") or [])
-    return [mat["item"]] if mat.get("item") and mat["item"] in text else []
+    # 장면형: 구체적인 이름(두 단어 이상, 예: "스트래플리스 블랙 롱드레스")일 때만. "드레스"처럼 한 단어면 칠하지 않는다
+    # (2026-12-30 사용자 "명확한 제품 이름이 있으면 하고 없으면 안 해야지")
+    return [h for h in (d.get("highlights") or [])[:1] if len(h.split()) >= 2]
 
 
 def info_lines(mat: dict[str, Any]) -> list[str]:

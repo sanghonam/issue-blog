@@ -127,11 +127,15 @@ def _thumb(path: str, side: int = 560) -> str:
 
 
 def _mark(line: str, d: dict[str, Any]) -> str:
+    """발행 코드(stage07 mark_lines)처럼 글 전체에서 처음 한 번만 칠한다. d["_used"]에 칠한 구절을 모은다."""
+    used = d.setdefault("_used", set())
     s = html.escape(line)
-    for h in d.get("_hl") or d.get("highlights") or []:
-        s = s.replace(html.escape(h), f'<mark>{html.escape(h)}</mark>')
-    for b in d.get("bolds") or []:
-        s = s.replace(html.escape(b), f"<b>{html.escape(b)}</b>")
+    for tag, phrases in (("mark", d.get("_hl") or d.get("highlights") or []), ("b", d.get("bolds") or [])):
+        for h in phrases:
+            if (tag, h) in used or html.escape(h) not in s:
+                continue
+            s = s.replace(html.escape(h), f"<{tag}>{html.escape(h)}</{tag}>", 1)
+            used.add((tag, h))
     return s
 
 
