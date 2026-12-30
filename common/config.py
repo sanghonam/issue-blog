@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
 """설정·날짜 유틸.
 
-- load_config(): sources.yaml 로드 + settings 기본값 병합
+- load_config(): 설정 겹쳐 읽기 (DESIGN §9.6)
+  공통 기본값 → 주제 기본값 → settings.yaml → topics/<주제>/topic.yaml
+  파일을 직접 주거나 SOURCES_PATH가 있으면 예전처럼 그 파일 하나만 읽는다(기존 테스트·--sources 호환)
 - resolve_date(): KST 기준 대상 날짜 확정
 - load_env(): .env 로드 (선택)
 """
@@ -19,22 +21,14 @@ import yaml
 
 KST = ZoneInfo("Asia/Seoul")
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_SOURCES_PATH = PROJECT_ROOT / "sources.yaml"
+DEFAULT_SOURCES_PATH = PROJECT_ROOT / "settings.yaml"  # 공통 설정 (2026-12-30: sources.yaml을 공통·주제로 나눔)
 
-DEFAULT_SETTINGS: dict[str, Any] = {
+# 1. 공통 기본값 (주제와 상관없는 값)
+COMMON_DEFAULTS: dict[str, Any] = {
     "timezone": "Asia/Seoul",
     "posts_per_day": 5,
     "cluster_window_hours": 72,
     "body_excerpt_chars": 2500,
-    "news": {
-        "enabled": True,
-        "ranking_sources": ["most_viewed", "five_minutes", "sympathy"],
-        "trend_keywords": True,
-        "newsstand_ct6": False,
-        "newsstand_rounds": 2,
-        "fetch_article_body": True,
-        "body_top_n": 15,
-    },
     # LLM 호출 — Claude Code CLI `claude -p` (DESIGN §4.4, 2026-12-29)
     "llm": {
         "extract_model": "claude-haiku-5-5",
@@ -44,16 +38,6 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "effort": "low",
         "timeout_sec": 300,
         "batch_size": 8,
-    },
-    "scoring": {
-        "heat_weights": {"reach": 40, "spread": 25, "velocity": 20, "substance": 15},
-        "pick_weights": {"heat": 0.6, "opportunity": 0.4},
-        "candidate_ratio": 4,
-        "anchor_ratio": 0.4,
-        "reach_weights": {"most_viewed": 40, "five_minutes": 15, "sympathy": 20, "trend": 15},
-        "blog_point": 5,
-        "press_point": 2.5,
-        "snapshot_interval_hours": 1,
     },
 }
 
@@ -66,6 +50,19 @@ class Config:
     root: Path
     blogs: list[dict[str, Any]]
     settings: dict[str, Any]
+    topic: str = "entertain"
+    topic_path: Path | None = None  # topics/<주제>/topic.yaml (파일 하나만 읽은 경우 None)
+
+    @property
+    def out_root(self) -> Path:
+        """출력 루트: 연예 out/, 다른 주제 out/topics/<주제>/ (DESIGN §9.7)."""
+        from common.topic import out_rel
+        return self.root / out_rel(self.topic)
+
+    @property
+    def cache_root(self) -> Path:
+        from common.topic import cache_rel
+        return self.root / cache_rel(self.topic)
 
     @property
     def enabled_blogs(self) -> list[dict[str, Any]]:
@@ -100,34 +97,62 @@ def _normalize_blog(raw: Any, index: int) -> dict[str, Any]:
     }
 
 
-def load_config(path: str | Path | None = None) -> Config:
-    """sources.yaml을 읽어 Config 반환.
-
-    path 우선순위: 인자 > 환경변수 SOURCES_PATH > 프로젝트 루트 sources.yaml
-    """
-    source = Path(path) if path is not None else Path(os.environ.get("SOURCES_PATH", DEFAULT_SOURCES_PATH))
-    source = source.resolve()
+def _read_yaml(source: Path, label: str) -> dict[str, Any]:
     if not source.is_file():
-        raise FileNotFoundError(f"sources.yaml을 찾을 수 없습니다: {source}")
-
+        raise FileNotFoundError(f"{label}을 찾을 수 없습니다: {source}")
     with source.open("r", encoding="utf-8") as f:
         data = yaml.safe_load(f)
     if data is None:
         data = {}
     if not isinstance(data, dict):
-        raise ValueError(f"sources.yaml 형식이 올바르지 않습니다(최상위 매핑 필요): {source}")
+        raise ValueError(f"{label} 형식이 올바르지 않습니다(최상위 매핑 필요): {source}")
+    return data
 
+
+def _read_blogs(data: dict[str, Any], source: Path) -> list[dict[str, Any]]:
     raw_blogs = data.get("blogs") or []
     if not isinstance(raw_blogs, list):
-        raise ValueError(f"sources.yaml 형식이 올바르지 않습니다: 'blogs'는 리스트여야 합니다: {source}")
+        raise ValueError(f"{source.name} 형식이 올바르지 않습니다: 'blogs'는 리스트여야 합니다: {source}")
     blogs = [_normalize_blog(raw, i) for i, raw in enumerate(raw_blogs)]
     ids = [b["id"] for b in blogs]
     dup = sorted({x for x in ids if ids.count(x) > 1})
     if dup:
-        raise ValueError(f"sources.yaml에 중복 blog id가 있습니다: {dup}")
+        raise ValueError(f"{source.name}에 중복 blog id가 있습니다: {dup}")
+    return blogs
 
-    settings = deep_merge(DEFAULT_SETTINGS, data.get("settings") or {})
-    return Config(sources_path=source, root=source.parent, blogs=blogs, settings=settings)
+
+def default_settings(topic: str) -> dict[str, Any]:
+    """설정 읽는 순서 1·2번: 공통 기본값 + 주제 코드 기본값."""
+    from common.topic import settings_defaults
+    return deep_merge(COMMON_DEFAULTS, settings_defaults(topic))
+
+
+def load_config(path: str | Path | None = None) -> Config:
+    """설정을 읽어 Config 반환 (DESIGN §9.6).
+
+    - 인자 path 또는 환경변수 SOURCES_PATH가 있으면: 그 파일 하나(blogs + settings)를 읽는다. root = 그 파일 폴더
+    - 없으면: 주제(ISSUE_TOPIC, 기본 entertain)로 겹쳐 읽는다. root = 프로젝트 루트
+      공통 기본값 → 주제 기본값 → settings.yaml → topics/<주제>/topic.yaml
+    """
+    from common.topic import current_topic, topic_file
+
+    topic = current_topic()
+    explicit = path if path is not None else os.environ.get("SOURCES_PATH")
+    if explicit:
+        source = Path(explicit).resolve()
+        data = _read_yaml(source, "sources.yaml")
+        blogs = _read_blogs(data, source)
+        settings = deep_merge(default_settings(topic), data.get("settings") or {})
+        return Config(sources_path=source, root=source.parent, blogs=blogs, settings=settings, topic=topic)
+
+    tfile = topic_file(topic)
+    if not tfile.is_file():
+        raise FileNotFoundError(f"주제 설정을 찾을 수 없습니다: {topic} ({tfile})")
+    common = _read_yaml(DEFAULT_SOURCES_PATH.resolve(), "settings.yaml")
+    tdata = _read_yaml(tfile, "topic.yaml")
+    settings = deep_merge(deep_merge(default_settings(topic), common.get("settings") or {}), tdata.get("settings") or {})
+    return Config(sources_path=DEFAULT_SOURCES_PATH.resolve(), root=PROJECT_ROOT, blogs=_read_blogs(tdata, tfile),
+                  settings=settings, topic=topic, topic_path=tfile)
 
 
 @dataclass(frozen=True)

@@ -1,3 +1,5 @@
+# 연예 주제 — 소스 블로그 목록 + 주제 settings (docs/DESIGN.md §9.6)
+# 공통 설정은 프로젝트 루트 settings.yaml. 이 파일의 settings가 그것을 덮어쓴다.
 # 소스 블로그 목록 — Stage 01 collect(1-B)가 읽는 파일
 # - id: blog.naver.com/{id} 의 아이디 (주소에 /글번호가 있어도 무시하고 아이디만)
 # - categories: [] = 전체 카테고리, categoryNo 지정 시 그 카테고리 글만 수집
@@ -39,10 +41,7 @@ blogs:
     categories: []
     exclude_title: []
 settings:
-  timezone: Asia/Seoul
   posts_per_day: 5                  # 하루 발행 편수 (이슈 1개 = 포스트 1편)
-  cluster_window_hours: 72
-  body_excerpt_chars: 2500
   news:
     enabled: true
     ranking_sources: [most_viewed, five_minutes, sympathy]
@@ -51,27 +50,6 @@ settings:
     newsstand_rounds: 2
     fetch_article_body: true
     body_top_n: 15
-  llm:                              # Claude Code CLI(claude -p) 역할별 모델 (docs/DESIGN.md §4.4)
-    extract_model: claude-haiku-5-5 # ① 글별 추출 (대량·단순)
-    merge_model: claude-haiku-5-5   # ② 클러스터 최종 병합 (12-29 비교 후 확정)
-    writer_model: claude-opus-5-5   # ③ 본문 작성
-    concurrency: 4                  # 동시에 부를 호출 수 (추출 배치·글쓰기, 2026-12-29 사용자: 동시에 처리 가능한 건 동시에)
-    qa_model: claude-haiku-5-5      # ④ 팩트체크
-    effort: low                     # low | medium | high | xhigh | max
-    timeout_sec: 300
-    batch_size: 8
-  publish:                          # Stage 7 발행 (2026-12-29 사용자 결정: 이슈 글이라 하루 여러 번, 계정마다 다른 주제)
-    mode: now                       # now(즉시 발행) | schedule(예약 발행) | save(임시저장만, 시험용) — 이 한 줄로 바꿈
-    posts_per_run: 2                # 한 번 돌 때 글 수. 계정마다 1편, 서로 다른 주제
-    dedup_days: 3                   # 오늘 포함 최근 이 일수 동안 쓴 이슈(같은 주인공·머리말)는 다시 안 씀 (2026-12-30 사용자)
-    topic: null                     # 네이버 발행 창 "주제"(예: 스타·연예인). 지금은 고르지 않음. 카테고리는 계정별(publish_accounts.yaml category, 2026-12-29 사용자: 스타·연예)
-    lead_minutes: 20                # schedule일 때: 입력을 마친 뒤 이 시간 뒤로 예약
-    minute_step: 10                 # 네이버 예약 분 단위
-    runs:                           # 하루 실행 시각. 구간마다 count번 무작위, 같은 구간 안에서 시(hour)는 겹치지 않음
-      - {name: 새벽, start: "01:00", end: "06:00", count: 4}
-      - {name: 오전, start: "09:00", end: "12:00", count: 2}
-      - {name: 오후, start: "13:00", end: "18:00", count: 2}
-      - {name: 밤, start: "20:00", end: "23:00", count: 1}   # 2026-12-30 사용자 승인: 홈판 연예 글은 18~23시 발행이 50% (docs/HOMEFEED_ANALYSIS.md §10)
   scoring:
     heat_weights: {reach: 40, spread: 25, velocity: 20, substance: 15}
     pick_weights: {heat: 0.6, opportunity: 0.4}

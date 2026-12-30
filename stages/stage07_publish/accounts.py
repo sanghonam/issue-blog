@@ -46,6 +46,12 @@ def load_accounts(path: Path | str | None = None, publish_cfg: dict[str, Any] | 
     return out
 
 
+def accounts_for_topic(accounts: list[dict[str, Any]], topic: str) -> list[dict[str, Any]]:
+    """이 주제를 쓰는 계정만 (publish_accounts.yaml의 topic, 없으면 entertain — DESIGN §9.8).
+    settings.publish.topic(네이버 발행 창의 '주제' 칸)과는 다른 값이다."""
+    return [a for a in accounts if str(a.get("topic") or "entertain") == topic]
+
+
 def assign_posts(issue_ids: list[str], accounts: list[dict[str, Any]],
                  already: dict[str, list[str]] | None = None) -> dict[str, list[str]]:
     """글(이슈 id 순서) → 계정별 목록. 목록 순서대로 돌려가며, 하루 편수 한도 안에서.

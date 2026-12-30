@@ -69,4 +69,22 @@
   - [x] 검증 명령 통과
 - **커밋**: `test: 골든·기존 테스트 지킴이`
 
-(3단계 반복 STEP은 2단계를 마친 뒤 이어서 적는다.)
+---
+## 3단계 — 구조 옮기기 (/loop 반복, 2026-12-30 시작)
+> 반복마다: 미충족 조건 하나 → 옮기기·고치기 → 전체 pytest → 통과하면 커밋. 골든·비교·기존 테스트는 고치지 않는다.
+> 멈춤: 모든 조건 충족 + 전체 통과 / 반복 20번 초과 / 같은 실패 3번.
+
+### Step 6. (반복 1) 주제 틀 — 설정 겹쳐 읽기·--topic·계정 주제·가짜 주제·패션 빈 틀
+- **목표**: `topics/`를 만들고 새 기능 조건(C12-b·C15·C18)을 채운다. `topics/`가 생기면 새 기능 테스트가 돌기 시작하므로 틀 전체를 한 번에.
+- **파일**: `common/topic.py`(새), `common/collect.py`(새), `common/config.py`, `settings.yaml`(새), `topics/entertain/{__init__.py,topic.yaml,collect/__init__.py}`, `topics/_dummy/…`, `topics/fashion/{README.md,…}`, `stages/stage01_collect/run.py`, `stages/stage07_publish/{run_once.py,accounts.py}`, `sources.yaml`(지움)
+- **구현 내용**:
+  - `sources.yaml` → `settings.yaml`(공통: timezone·cluster_window_hours·body_excerpt_chars·llm·publish) + `topics/entertain/topic.yaml`(blogs·posts_per_day·news·scoring). 주석도 함께 옮김
+  - `load_config()`: 공통 기본값 → 주제 기본값(`topics/entertain.SETTINGS_DEFAULTS`) → settings.yaml → topic.yaml. 파일을 직접 주면 예전처럼 그 파일 하나
+  - Stage 1 실행 틀은 공통, 수집은 `topics/entertain/collect.collect(ctx)`. 받자마자 쓰기(`ctx.write`)로 파일 쓰는 시점도 예전과 같게
+  - `run_once.py --topic`(기본 entertain): 자식 단계에 `ISSUE_TOPIC`, 주제별 잠금·출력 위치, 그 주제 계정만
+- **검증**: `python -m pytest -q`, `python -m pytest tests/refactor -q -rs`
+- **완료 조건**:
+  - [x] 전체 430 passed, 1 skipped(원래 있던 것). `tests/refactor` 68 passed, 건너뜀 0
+  - [x] `run_once.py --topic nope` → 종료 코드 2, `schedule.py --date today --json` 그대로 동작
+  - 바뀐 것(동작 아님): `run.log`의 `[start] … sources=` 경로가 `sources.yaml` → `settings.yaml`. 단계 `--help`의 `--sources` 설명 문구는 C14(도움말 같음) 때문에 그대로 둠 — 지금도 "파일 하나를 직접 줄 때" 뜻으로 맞음
+- **커밋**: `refactor: 주제 틀 (topics/, 설정 겹쳐 읽기, run_once --topic)`
