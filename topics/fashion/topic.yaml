@@ -34,10 +34,52 @@ blogs:
   - {id: sstsym, name: "sstsym님의 블로그", group: core, score: 68.9, same_operator: null, enabled: true}
   - {id: ksi507, name: "areyoudoing", group: user, score: 68.0, same_operator: guess_1, enabled: true}
   - {id: take1345, name: "코코디", group: user, score: 64.4, same_operator: guess_1, enabled: true}
+  # 2026-12-31 추가 40곳 (사용자 "더 늘려": 32곳으로는 7일 안 장면이 9개뿐이라 계정 3개 몫이 모자람). 같은 점수표에서 다음 순위,
+  # 연예인 패션 글 80% 이상 + 하루 1.5~20개 + 업체 아님. 하루 20개 넘는 곳은 뺌(같은 장면을 여러 번 올려 "여러 곳 일치"를 부풀릴 수 있음)
+  - {id: gaga08260, name: "ma favorite things :)", group: more, score: 68.8, same_operator: null, enabled: true}
+  - {id: you_chan0223, name: "유찬의 Fashion Archive", group: more, score: 68.5, same_operator: null, enabled: true}
+  - {id: yomall0336, name: "하루정리", group: more, score: 67.4, same_operator: null, enabled: true}
+  - {id: daddy0424_, name: "이슈 시그널", group: more, score: 67.0, same_operator: null, enabled: true}
+  - {id: kkyymm0419_, name: "별걸 다 찾아봄", group: more, score: 66.9, same_operator: null, enabled: true}
+  - {id: aapron, name: "톡톡튀는 스타일", group: more, score: 66.7, same_operator: null, enabled: true}
+  - {id: wldms7122, name: "똑똑한 코디네이터", group: more, score: 66.1, same_operator: null, enabled: true}
+  - {id: yhkim5616lmy, name: "Yellow house", group: more, score: 66.1, same_operator: null, enabled: true}
+  - {id: semingg, name: "세밍데이 l 뷰티&패션스타일", group: more, score: 66.0, same_operator: null, enabled: true}
+  - {id: snoopy6300, name: "행복한너구리님의 블로그", group: more, score: 65.6, same_operator: null, enabled: true}
+  - {id: doubledice, name: "Double Dice", group: more, score: 65.3, same_operator: null, enabled: true}
+  - {id: review934, name: "슈가양의 달콤한공간", group: more, score: 65.3, same_operator: null, enabled: true}
+  - {id: digital-easynote, name: "소피의 셀럽룩 수다", group: more, score: 65.2, same_operator: null, enabled: true}
+  - {id: ellaspick, name: "더벅머리 돌고래", group: more, score: 65.0, same_operator: null, enabled: true}
+  - {id: immsil, name: "키티엘 에디터", group: more, score: 65.0, same_operator: null, enabled: true}
+  - {id: lob118, name: "제이의 셀럽북", group: more, score: 65.0, same_operator: null, enabled: true}
+  - {id: scatego, name: "사탕봉지", group: more, score: 65.0, same_operator: null, enabled: true}
+  - {id: tenbillionsound, name: "셀럽 다이어리", group: more, score: 65.0, same_operator: null, enabled: true}
+  - {id: wantto012b, name: "애둘과 함께하는 일상:)", group: more, score: 65.0, same_operator: null, enabled: true}
+  - {id: wearpick, name: "wearpick | 연예인 패션, 여기서 한 번에", group: more, score: 65.0, same_operator: null, enabled: true}
+  - {id: hbk4657, name: "설핏", group: more, score: 64.9, same_operator: null, enabled: true}
+  - {id: gydls008, name: "인사이드 패션", group: more, score: 64.7, same_operator: null, enabled: true}
+  - {id: llom22, name: "지금픽Pick", group: more, score: 64.5, same_operator: null, enabled: true}
+  - {id: taean2, name: "샤니", group: more, score: 64.3, same_operator: null, enabled: true}
+  - {id: yhskgb, name: "알뜰한 하루님의블로그", group: more, score: 64.2, same_operator: null, enabled: true}
+  - {id: forsins, name: "보구리의 패션로그", group: more, score: 63.2, same_operator: null, enabled: true}
+  - {id: mira841213, name: "김미의 패션n쇼핑", group: more, score: 63.2, same_operator: null, enabled: true}
+  - {id: smfqkfl, name: "하루모퉁이", group: more, score: 63.0, same_operator: null, enabled: true}
+  - {id: park49216, name: "씬포스트", group: more, score: 62.5, same_operator: null, enabled: true}
+  - {id: hahahohohihi_365, name: "설렘꾹꾹", group: more, score: 62.1, same_operator: null, enabled: true}
+  - {id: momonezip_, name: "글로우 저널", group: more, score: 62.0, same_operator: null, enabled: true}
+  - {id: sy80-70, name: "OBJET EDIT", group: more, score: 62.0, same_operator: null, enabled: true}
+  - {id: mooimori, name: "패션블로그˚₊‧ 모모리", group: more, score: 61.8, same_operator: null, enabled: true}
+  - {id: coverlookmag, name: "커버룩 | 패션·셀럽 매거진", group: more, score: 61.6, same_operator: null, enabled: true}
+  - {id: kimyahot_, name: "셀럽 옷장 따져보기", group: more, score: 61.5, same_operator: null, enabled: true}
+  - {id: tjlove080776, name: "셀럽 레이더", group: more, score: 61.5, same_operator: null, enabled: true}
+  - {id: tmddnr07, name: "패션 한 컷, 다온서랍", group: more, score: 61.5, same_operator: null, enabled: true}
+  - {id: naivewitch1313, name: "순진한마녀", group: more, score: 61.1, same_operator: null, enabled: true}
+  - {id: rlaehdrb2214, name: "동동주", group: more, score: 61.1, same_operator: null, enabled: true}
+  - {id: uj1299, name: "옷장지기 패션 드라마 블로그", group: more, score: 61.1, same_operator: null, enabled: true}
 settings:
   select:
     lookback_hours: 48     # 목록 블로그에서 볼 글 (끝 시각 기준 앞 48시간). 24시간이면 2곳 이상 묶음 12→4 (README §7)
-    max_candidates: 18     # F2로 넘길 후보 수 (F2 비교 시험과 같은 크기)
+    max_candidates: 30     # F2로 넘길 후보 수 (2026-12-31: 18 → 30, 블로그를 72곳으로 늘리면서)
     per_person: 2          # 같은 인물은 후보 2개까지
     search_links: 5        # 후보마다 네이버 블로그 검색 상위 글 몇 개를 더 볼지
     max_texts: 7           # 후보마다 읽을 글 수 (목록 글 + 검색 글)

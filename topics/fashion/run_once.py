@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -67,7 +68,8 @@ def drop_recent(cands: list[dict[str, Any]], posted: list[dict[str, Any]]) -> tu
     seen.discard("")
     keep, dropped = [], []
     for c in cands:
-        if _norm(c["person"]) in seen:
+        names = {_norm(c["person"])} | {_norm(t) for t in re.split(r"[\s,·]+", str(c["person"])) if len(t) >= 2}  # '트와이스 나연' = '나연'
+        if names & seen:
             dropped.append(f"{c['id']} {c['person']}")
         else:
             keep.append(c)

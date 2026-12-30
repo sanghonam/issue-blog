@@ -41,3 +41,8 @@ def test_saved_posts_do_not_count_as_used():
     logs = [{"posts": {"f01": {"status": "saved", "label": "차정원 패딩"}, "f03": {"status": "published", "label": "나연 드레스"}}},
             {"posts": {"f05": {"status": "scheduled", "label": "전소연 드레스"}, "f09": {"status": "failed", "label": "로제 드레스"}}}]
     assert [e["label"] for e in R.used_posts(logs)] == ["나연 드레스", "전소연 드레스"]
+
+
+def test_drop_recent_matches_name_with_group():
+    keep, dropped = R.drop_recent([{"id": "f03", "person": "트와이스 나연"}, {"id": "f08", "person": "송지효"}], [{"tags": ["나연"], "label": "나연 드레스"}])
+    assert [c["id"] for c in keep] == ["f08"] and dropped == ["f03 트와이스 나연"]
