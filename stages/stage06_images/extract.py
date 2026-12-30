@@ -31,6 +31,7 @@ if str(ROOT) not in sys.path:
 from common.config import resolve_date  # noqa: E402
 from common.jsonl import write_json  # noqa: E402
 from stages.stage06_images import article_list as al  # noqa: E402
+from stages.stage06_images import page_check  # noqa: E402
 from stages.stage06_images import query_plan as qp  # noqa: E402
 from stages.stage06_images import search as se  # noqa: E402
 from stages.stage06_images.review import review_candidates  # noqa: E402
@@ -108,7 +109,8 @@ def load_plan(path: Path) -> dict[str, Any] | None:
 
 def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageStore, accounts: Any,
                   call_fn: Callable[..., Any], model: str, script_fn: ScriptFn, article_fn: ArticleFn,
-                  target: int = TARGET) -> dict[str, Any]:
+                  target: int = TARGET, page_fn: Any = None) -> dict[str, Any]:
+    """page_fn: 기사 페이지 HTML을 받는 함수(page_check). 주면 구글 사진 중 페이지 안 다른 기사 사진을 거른다."""
     date_iso = out_dir.name
     work = out_dir / "images"
     work.mkdir(parents=True, exist_ok=True)
@@ -146,6 +148,7 @@ def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageSt
                                           "pages": art, "error": None}]
     used: set[str] = set()
     cache: dict[str, Any] = {}  # 회차마다 전체 재검수하되, 이미 판정한 사진은 모델을 다시 부르지 않음
+    page_done: dict[str, Any] = {}  # 다른 기사 사진 판정 (사진별, 회차마다 다시 안 봄)
     for r, stages in enumerate([(), *ROUND_GROUPS]):
         info: dict[str, Any] = {"queries": ["이슈 기사"], "timing": {}}
         if r > 0:
@@ -153,6 +156,9 @@ def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageSt
             all_queries += new_q
         cands = se.register({"queries": all_queries}, issue, store, keep)
         t = time.perf_counter()
+        n_other = page_check.mark(cands, page_fn, page_done)
+        if n_other:
+            print(f"{iid} {r}회차: 페이지 안 다른 기사 사진 {n_other}장 제외 ({time.perf_counter() - t:.1f}초)")
         reviewed, c = review_candidates(cands, {}, issue, accounts, call_fn, model, cache=cache)
         info["timing"]["review_s"] = round(time.perf_counter() - t, 1)
         cost += c
@@ -310,6 +316,7 @@ def main(argv: list[str] | None = None, *, script_fn: ScriptFn | None = None, ar
             info["articles"] = [{k: a.get(k) for k in ("press", "published_at", "title", "url", "status", "score")}
                                 | {"photos": len(a.get("photos") or [])} for a in info["articles"]]
             return pages, info
+    page_fn = page_check.default_page_fn() if script_fn is None else None  # 시험(가짜 검색)에서는 페이지를 받지 않음
     store = ImageStore(args.images_dir) if args.images_dir else ImageStore()
     accounts = load_accounts(args.accounts)
     code = 0
@@ -323,7 +330,7 @@ def main(argv: list[str] | None = None, *, script_fn: ScriptFn | None = None, ar
                                person_photos=args.person_photos)
             else:
                 doc = extract_issue(issue["id"], issue, out_dir, store, accounts, call_fn or call_claude, model,
-                                    script_fn or se.run_script, article_fn, target=args.target)
+                                    script_fn or se.run_script, article_fn, target=args.target, page_fn=page_fn)
             return int(doc.get("passed") or 0)
         sel = fill_posts(list(issues.values()), photos_fn, workers=WORKERS)
         write_json(out_dir / "images" / "selection.json", {"date": date_iso, "min_ok": MIN_OK, **sel})
@@ -340,7 +347,7 @@ def main(argv: list[str] | None = None, *, script_fn: ScriptFn | None = None, ar
             rereview(iid, issues[iid], out_dir, accounts, call_fn or call_claude, model, person_photos=args.person_photos)
             continue
         extract_issue(iid, issues[iid], out_dir, store, accounts, call_fn or call_claude, model,
-                      script_fn or se.run_script, article_fn, target=args.target)
+                      script_fn or se.run_script, article_fn, target=args.target, page_fn=page_fn)
     return code
 
 

@@ -84,6 +84,8 @@ def person_check(candidate: dict[str, Any], main: str, accounts: Accounts) -> tu
     """('pass'|'fail'|'unknown'|'skip', 사유)."""
     if candidate.get("slot") == "program":
         return "skip", "프로그램 사진(인물 확인 생략)"
+    if candidate.get("other_article"):  # 기사 페이지 안 관련 기사·사이드바 사진 (page_check, 2026-12-30 사용자: 절대 쓰지 않음)
+        return "fail", "기사 본문 사진이 아니라 페이지 안 다른 기사(관련 기사·사이드바)의 사진"
     if other_post_thumb(candidate):
         return "fail", "기사 본문 사진이 아니라 다른 기사의 썸네일(사진 주소의 게시글 번호가 다름)"
     cap = " ".join(str(candidate.get("caption") or "").split())
