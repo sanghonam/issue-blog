@@ -9,7 +9,7 @@
 흐름: drafts/{NN}_{id}.json → 입력 순서(actions) → ego/publish_naver.mjs(ego-browser) → publish/{account}.json 기록
 - 계정: publish_accounts.yaml (커밋 안 함). 계정 하나 = ego lite 프로필 하나
 - 같은 계정에 이미 저장·예약·발행된 이슈는 다시 하지 않음 (--force로 무시)
-- 발행 방식: sources.yaml settings.publish.mode (now 즉시 / schedule 예약 / save 임시저장). --mode로 이번만 바꿈
+- 발행 방식: settings.yaml settings.publish.mode (now 즉시 / schedule 예약 / save 임시저장). --mode로 이번만 바꿈
 
 종료 코드: 0 = 저장·예약·발행됨, 1 = 로그인 필요, 2 = 입력 없음·설정 오류·실패
 """

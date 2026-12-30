@@ -1,6 +1,6 @@
 # research — 조사 기록
 
-설계·규칙을 정할 때 근거로 삼은 조사를 주제별 폴더로 모은다. 규칙 문서(`docs/DESIGN.md`, `docs/TITLE_RULES.md` 등)는 여기 보고서를 링크로 참조한다.
+설계·규칙을 정할 때 근거로 삼은 조사를 주제별 폴더로 모은다. 규칙 문서(`docs/DESIGN.md`, `topics/entertain/write/TITLE_RULES.md`·`BODY_RULES.md` 등)는 여기 보고서를 링크로 참조한다.
 
 ## 폴더 규칙
 
@@ -21,9 +21,9 @@ data/research/{주제}/{YYYY-MM-DD}/  ← 원자료·집계 JSON (data/ 규칙�
 
 | 날짜 | 주제 | 보고서 | 반영한 문서 |
 |---|---|---|---|
-| 2026-12-29 | 홈판 노출 블로그 제목 분석 (연예 `dearwinterrain`, 경제 `simusimuchig11`, 각 300개) | [title_analysis/report_2026-12-29.md](title_analysis/report_2026-12-29.md) | [TITLE_RULES.md](../TITLE_RULES.md), [DESIGN.md](../DESIGN.md) Stage 5 |
-| 2026-12-29 | 홈판 노출 블로그 글 본문 구조 분석 (같은 두 블로그, 각 20개: 반응 상위·중간·하위) | [post_structure/report_2026-12-29.md](post_structure/report_2026-12-29.md) | 없음 (Stage 5 본문 규칙 후보만 제시) |
-| 2026-12-30 | 홈판 노출 연예 블로그 벤치마킹 (홈피드 9회차 카드 6,781장, 글 1,530개, 블로그 722곳) | [../HOMEFEED_ANALYSIS.md](../HOMEFEED_ANALYSIS.md) (코드 `stages/stage08_homefeed/`) | 없음 (반영 제안만, 사용자 확인 대기) |
+| 2026-12-29 | 홈판 노출 블로그 제목 분석 (연예 `dearwinterrain`, 경제 `simusimuchig11`, 각 300개) | [title_analysis/report_2026-12-29.md](title_analysis/report_2026-12-29.md) | [TITLE_RULES.md](../../topics/entertain/write/TITLE_RULES.md), [DESIGN.md](../DESIGN.md) Stage 5 |
+| 2026-12-29 | 홈판 노출 블로그 글 본문 구조 분석 (같은 두 블로그, 각 20개: 반응 상위·중간·하위) | [post_structure/report_2026-12-29.md](post_structure/report_2026-12-29.md) | [BODY_RULES.md](../../topics/entertain/write/BODY_RULES.md)의 근거로 반영됨 (2026-12-29 채택, 이후 사용자 결정으로 일부 수치·사진 방식 바뀜) |
+| 2026-12-30 | 홈판 노출 연예 블로그 벤치마킹 (홈피드 9회차 카드 6,781장, 글 1,530개, 블로그 722곳) | [../HOMEFEED_ANALYSIS.md](../HOMEFEED_ANALYSIS.md) (코드 `stages/stage08_homefeed/`) | 일부 반영 (2026-12-30 사용자 승인분: 태그 8~10개, 굵게 2~4·형광펜 1~2, 소제목 굵게+19, 이모지 1~2, 스티커 뺌, 제목 이름 앞쪽, 밤 발행 회차 등). 제안 목록은 [HOMEFEED_CHANGE_PROPOSAL.md](../HOMEFEED_CHANGE_PROPOSAL.md) |
 
 ## 다시 실행하기
 
@@ -34,7 +34,7 @@ D=data/research/title_analysis/2026-12-29
 S=docs/research/title_analysis/scripts
 python $S/fetch.py $D/posts.json                     # 수집 (블로그 ID를 뒤에 붙이면 다른 블로그도 수집)
 python $S/analyze.py $D/posts.json $D/stats.json      # 길이·특수문자·후킹 타입·구조 집계 → 보고서 §1~§7
-python $S/hook_subtypes.py $D/posts.json              # 후킹 세부 타입 비교 → TITLE_RULES.md §2 수치
+python $S/hook_subtypes.py $D/posts.json              # 후킹 세부 타입 비교 → topics/entertain/write/TITLE_RULES.md §2 수치
 ```
 - 수집은 그날의 최신 글 300개라서, 다시 수집하면 결과가 달라진다. 비교할 때는 날짜 폴더를 새로 만든다.
 
