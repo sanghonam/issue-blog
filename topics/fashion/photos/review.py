@@ -31,7 +31,7 @@ from stages.stage06_images.run import image_size
 from stages.stage06_images.search import DUP_MAX, dhash
 from topics.fashion.photos.split import split_file
 
-MIN_OK = 2
+MIN_OK = 4  # 글에 들어갈 사진 수 (2026-12-30 사용자: 2 → 4)
 SPLIT_BELOW = 10 ** 6  # 2단 사진은 늘 잘라 쓴다. 2026-12-30 처음엔 4장 미만일 때만 → 같은 날 사용자: 핏덕 나연 글에 2단 사진이 대표로 나가서 늘 자르기로
 MIN_SIDE = 400
 KINDS = ["스타", "상품컷", "블로거 개인", "기타"]
@@ -148,11 +148,14 @@ def main_person_group(groups: list[list[int]], n: int, named: set[int]) -> set[i
 
 # ------------------------------------------------------------------ 순수 판정
 def judge(kept: list[dict[str, Any]]) -> tuple[bool, str]:
-    """남은 사진으로 글감을 쓸지. 쓸 사진(모델 화보 빼고) 2장 이상 + 얼굴이 보이는 스타 사진 1장 이상(대표 사진감).
+    """남은 사진으로 글감을 쓸지. 글에 들어갈 사진 MIN_OK(4)장 이상 + 얼굴이 보이는 스타 사진 1장 이상(대표 사진감).
+    글에 들어갈 사진 = 스타 사진 전부 + 상품 사진 1장(있으면). 모델 화보는 글에 안 들어가 세지 않는다.
+    (2026-12-30 사용자 "사진은 최소 4장은 있어야 할 듯": 탑 신발 글이 스타 사진 2장 + 상품 사진 1장으로 나갔다. 처음 기준은 2장)
     (2026-12-30 시험: f14 수지는 산타 탈·스티커로 얼굴 가린 사진만 남아, 누구 글인지 사진으로 알 수 없었다)"""
     usable = [p for p in kept if p.get("use") != "상품 확인용 (모델 화보)"]
-    if len(usable) < MIN_OK:
-        return False, "글감 바꿈 (쓸 사진 2장 미만)"
+    n_post = sum(p.get("use") == "스타 사진" for p in usable) + (1 if any(p.get("use") == "상품 사진" for p in usable) else 0)
+    if n_post < MIN_OK:
+        return False, f"글감 바꿈 (글에 넣을 사진 {MIN_OK}장 미만)"
     if not any(p.get("use") == "스타 사진" and (p.get("classify") or {}).get("face_visible") == "예" for p in usable):
         return False, "글감 바꿈 (얼굴 보이는 스타 사진 없음)"
     return True, "사용"

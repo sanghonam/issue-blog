@@ -110,9 +110,9 @@ def test_review_pipeline(tmp_path):
 def test_run_with_fakes(tmp_path):
     src = tmp_path / "src"
     src.mkdir()
-    files = {f"https://x/{k}.jpg": _img(src / f"{k}.jpg", (k * 40, 10, 10), mark=(0, k * 60, 0)) for k in range(3)}
+    files = {f"https://x/{k}.jpg": _img(src / f"{k}.jpg", (k * 40, 10, 10), mark=(0, k * 60, 0)) for k in range(4)}
     page = "".join(f"""<div class="se-component se-image"><a data-linkdata='{{"src" : "https://x/{k}.jpg", "originalWidth" : "800", "originalHeight" : "1000"}}'></a></div>"""
-                   for k in range(3))
+                   for k in range(4))
     c = {"id": "f04", "person": "전소연", "person_key": "전소연", "item": "드레스", "type": "장면형", "m1": {},
          "claims": [{"blog": "a", "about": True, "same_scene": True}], "read": [{"blog": "a", "url": "https://m.blog.naver.com/a/1"}]}
 
@@ -122,7 +122,7 @@ def test_run_with_fakes(tmp_path):
         return True
     rep = RUN.run([c], ["f04"], tmp_path / "out", "2026-12-30", get_page=lambda u: page, browser=None,
                   reviewer=PR.Reviewer(FakeModel(), workers=2), script_fn=None, download_fn=dl, log=lambda m: None)
-    assert rep["items"][0]["kept"] == 3 and rep["items"][0]["collected"]["blog"] == 3
+    assert rep["items"][0]["kept"] == 4 and rep["items"][0]["collected"]["blog"] == 4
     assert json.loads((tmp_path / "out" / "photos.json").read_text(encoding="utf-8"))["items"][0]["decision"] == "사용"
 
 
@@ -134,9 +134,12 @@ def test_main_person_group():
 
 def test_judge_needs_face():
     star = lambda face: {"use": "스타 사진", "classify": {"face_visible": face}}
-    assert PR.judge([star("예"), star("아니오")]) == (True, "사용")
-    assert PR.judge([star("아니오"), star("아니오")])[1] == "글감 바꿈 (얼굴 보이는 스타 사진 없음)"
-    assert PR.judge([star("예"), {"use": "상품 확인용 (모델 화보)"}])[1] == "글감 바꿈 (쓸 사진 2장 미만)"
+    prod = {"use": "상품 사진"}
+    assert PR.judge([star("예"), star("아니오"), star("아니오"), star("아니오")]) == (True, "사용")
+    assert PR.judge([star("예"), star("아니오"), star("아니오"), prod, prod]) == (True, "사용")   # 스타 3 + 상품 1
+    assert PR.judge([star("아니오")] * 4)[1] == "글감 바꿈 (얼굴 보이는 스타 사진 없음)"
+    assert PR.judge([star("예"), star("예"), prod, prod, prod])[1] == "글감 바꿈 (글에 넣을 사진 4장 미만)"   # 탑 신발: 스타 2 + 상품
+    assert PR.judge([star("예"), star("예"), star("예"), {"use": "상품 확인용 (모델 화보)"}])[1] == "글감 바꿈 (글에 넣을 사진 4장 미만)"
 
 
 def test_split_two_panel(tmp_path):
