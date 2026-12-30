@@ -226,6 +226,16 @@
   - [x] 전체 pytest 통과 (443 passed, 2 skipped)
 - **커밋**: `fix(stage07): 사실·발언 F가 남은 초안은 발행하지 않기`
 
+### Step 5l. 깨진 이모지 문자로 회차가 멈추지 않게 (2026-12-30)
+
+- **목표**: 12-30 17:00 회차가 사진 단계에서 멈췄다(종료 코드 2). 기사 페이지 글에 반쪽 이모지(`\ud83d`)가 섞여 LLM에 보낼 때 UTF-8 변환이 실패했다(`common/llm.py` `user.encode`, `article_list.filter_pages`에서 부름).
+- **파일**: `common/llm.py`(`clean_text`, `call_claude` 시작에서 system·user 정리), `tests/test_llm.py`
+- **구현**: 짝 잃은 서로게이트는 지우고, 짝이 맞는 것은 원래 이모지로 합친다. 모든 LLM 호출이 이 한 곳을 지나므로 다른 단계도 같이 막힌다.
+- **검증**: `python -m pytest -q`
+- [x] 반쪽 이모지가 든 글도 보낼 수 있고, 정상 이모지는 그대로 (테스트)
+- [x] 전체 pytest 통과 (445 passed, 2 skipped)
+- **커밋**: `fix(common): LLM에 보내기 전 깨진 이모지 문자 지우기`
+
 ## 기록
 
 - (2026-12-29) Step 2 진행 중: 기본 프로필에서 글쓰기 화면(`GoBlogWrite.naver` → 내 블로그 글쓰기) 열림, 이미 로그인 상태.
