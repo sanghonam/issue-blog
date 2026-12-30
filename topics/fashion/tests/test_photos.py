@@ -34,6 +34,7 @@ def test_classify_reject_rules():
     assert PR.classify_reject(dict(base, ai_generated="예"), False) == "AI 생성 이미지"
     assert PR.classify_reject(dict(base, kind="블로거 개인"), False) == "블로거 개인 사진"
     assert PR.classify_reject(dict(base, text_heavy="예"), False) == "글자 많은 캡처"
+    assert PR.classify_reject(dict(base, press_mark="예"), False) == "워터마크 (자르지 않고 버림)"
     assert PR.classify_reject(dict(base, outfit_match="아님"), False) == "다른 착장"
     shop = dict(base, kind="상품컷", product_match="맞음", model_person="예")
     assert PR.classify_reject(shop, info=False) == "상품컷 (장면형이라 안 씀)"
@@ -66,13 +67,14 @@ class FakeModel:
             kind = "블로거 개인" if "blogger" in f else "상품컷" if "shop" in f else "스타"
             return SimpleNamespace(ok=True, cost_usd=cost, data={
                 "kind": kind, "outfit_match": "맞음", "ai_generated": "예" if "ai" in f else "아니오", "text_heavy": "아니오",
-                "model_person": "아니오", "product_match": "맞음", "reason": "가짜"})
+                "model_person": "아니오", "product_match": "맞음", "press_mark": "아니오", "face_visible": "예", "reason": "가짜"})
         if system == R6.WM_SYSTEM:
             return SimpleNamespace(ok=True, cost_usd=cost, data={"found": "있음" if "wm" in f else "없음", "overlay": "없음",
                                                                  "where": "", "text": "", "edge": "가운데", "face_ok": "예", "panels": 1})
-        if system == R6.REF_SYSTEM:
-            return SimpleNamespace(ok=True, cost_usd=cost, data={"same_scene": "다름" if "other" in images[0] else "같음",
-                                                                 "target": 1, "reason": "가짜"})
+        if system == PR.PERSON_SYS:
+            main = [k for k, im in enumerate(images, 1) if "other" not in im]
+            oth = [k for k, im in enumerate(images, 1) if "other" in im]
+            return SimpleNamespace(ok=True, cost_usd=cost, data={"groups": [main, oth] if oth else [main], "unsure": [], "reason": "가짜"})
         if system == R6.DUP_SYSTEM:
             return SimpleNamespace(ok=True, cost_usd=cost, data={"groups": []})
         if "정사각형" in system:
@@ -113,3 +115,16 @@ def test_run_with_fakes(tmp_path):
                   reviewer=PR.Reviewer(FakeModel(), workers=2), script_fn=None, download_fn=dl, log=lambda m: None)
     assert rep["items"][0]["kept"] == 3 and rep["items"][0]["collected"]["blog"] == 3
     assert json.loads((tmp_path / "out" / "photos.json").read_text(encoding="utf-8"))["items"][0]["decision"] == "사용"
+
+
+def test_main_person_group():
+    assert PR.main_person_group([[1, 2], [3, 4, 5]], 5, named=set()) == {3, 4, 5}
+    assert PR.main_person_group([[1, 2], [3, 4, 5]], 5, named={1}) == {1, 2}   # 이름 있는 사진 쪽
+    assert PR.main_person_group([], 3, set()) == set()
+
+
+def test_judge_needs_face():
+    star = lambda face: {"use": "스타 사진", "classify": {"face_visible": face}}
+    assert PR.judge([star("예"), star("아니오")]) == (True, "사용")
+    assert PR.judge([star("아니오"), star("아니오")])[1] == "글감 바꿈 (얼굴 보이는 스타 사진 없음)"
+    assert PR.judge([star("예"), {"use": "상품 확인용 (모델 화보)"}])[1] == "글감 바꿈 (쓸 사진 2장 미만)"

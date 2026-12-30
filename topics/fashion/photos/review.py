@@ -7,7 +7,8 @@
      → 남기는 것: 그 스타 사진(착장 맞음), 정보형의 브랜드 상품컷. 블로거 본인 착샷·실물 사진·일상 사진은 뺀다
   2. 워터마크·얹은 문구·콜라주 (연예 Stage 6 WM_SYSTEM 그대로). **있으면 버린다 — 잘라 내지 않는다**
      (언론사 워터마크는 출처 표시라 지우고 쓰지 않는다. 연예 Stage 6은 가장자리면 자르지만 패션은 버림)
-  3. 같은 사람·같은 장면 (연예 Stage 6 ref_check): 여러 블로그가 같이 올린 스타 사진을 기준으로, 다른 옷·다른 사람이면 뺀다
+  3. 같은 사람: 스타 사진을 머리·문신·액세서리·배경으로 사람별로 묶어 그 스타의 묶음만 남긴다 (얼굴로 판별하지 않음.
+     연예 Stage 6 ref_check는 옷이 같으면 통과라, 같은 옷을 입은 다른 사람을 못 거른다)
   4. 같은 원본 (연예 Stage 6 same_original): 여러 블로그에 똑같이 올라간 사진은 한 장만
   5. 대표 사진 1:1 (연예 Stage 6 square_main). 쓸 사진이 2장보다 적으면 그 글감은 바꾼다
 """
@@ -33,14 +34,21 @@ CLASSIFY_SYS = """너는 스타 패션 블로그 사진 검수자다. 사진 1�
 kind (하나):
 - 스타: 연예인이 나온 사진 — 행사·포토월·공항 사진, 기사 사진, 연예인 본인 SNS 사진, 방송·영상 캡처
 - 상품컷: 브랜드·쇼핑몰의 공식 상품 사진 — 흰/단색 배경 상품만 찍은 컷, 브랜드 화보·룩북(모델이 입은 것 포함)
-- 블로거 개인: 블로그 글쓴이가 직접 찍은 사진 — 거울 셀카·본인 착샷(얼굴 가림 포함), 집·방·매장 바닥에 놓인 실물,
+- 블로거 개인: 블로그 글쓴이가 직접 찍은 사진 — 글쓴이의 거울 셀카·착샷(얼굴을 가린 착용 사진 포함), 집·방·매장 바닥에 놓인 실물,
   언박싱·택배 상자·쇼핑백, 매장에서 찍은 사진, 글쓴이의 음식·풍경·일상 사진
+  주의: 셀카·스냅이라도 **설명한 착장(같은 아이템·색 조합)과 장면이 그대로 맞으면** 그 스타가 본인 SNS에 올린 사진을 옮긴 것이다 → 스타.
+  얼굴을 스티커·그림으로 가렸거나, 설명과 다른 옷·다른 장소면 블로거 개인으로 본다
 - 기타: 위에 해당하지 않음 (글자만 있는 이미지, 지도, 아이콘, 다른 주제 사진 등)
-outfit_match: 사진 속 사람이 설명한 착장(아이템·색·장면)을 입고 있으면 맞음, 다른 옷이면 아님, 사람이 없거나 알 수 없으면 판단불가
+outfit_match: 사진 속 사람이 설명한 착장(아이템·장면)을 입고 있으면 맞음, 다른 옷이면 아님, 사람이 없거나 알 수 없으면 판단불가.
+  착장은 '착장'·'장면' 줄로만 판단한다. '제품' 줄(블로그들이 말한 브랜드 제품명)은 상품컷 판단에만 쓴다
 ai_generated: AI로 만든 이미지로 보이면 예 — 지나치게 매끈한 피부·손가락·글자 뭉개짐, 같은 배경에 비슷한 얼굴이 여러 포즈로 반복, 실제 촬영이 아닌 그림 같은 질감
-text_heavy: 사진 위에 글자가 많으면 예 — 유튜브 자막, 블로거가 넣은 글자·말풍선·화살표·테두리·가격표, 캡처 화면 UI. 작은 방송사 로고 하나는 아니오
+text_heavy: 사진 위에 글자가 많으면 예 — 유튜브 자막, 블로거가 넣은 글자·말풍선·화살표·테두리·가격표, 캡처 화면 UI. 작은 방송사 로고 하나는 아니오.
+  스타 본인 SNS 스토리에 작게 적힌 짧은 말·계정 태그(@아이디)·이모지는 아니오 (연예 사진 검수와 같은 기준)
 model_person: 상품컷에 사람(모델)이 입고 있으면 예, 상품만 있으면 아니오, 상품컷이 아니면 아니오
 product_match: 상품컷이면 설명한 제품과 같은 제품(같은 모델·색만 다를 수 있음)이면 맞음, 다른 제품이면 아님, 알 수 없으면 판단불가. 상품컷이 아니면 판단불가
+face_visible: 사람의 얼굴이 정면이나 옆으로 보이면 예, 뒷모습·얼굴을 가림·사람 없음이면 아니오
+press_mark: 사진에 언론사·연예 매체 표시가 찍혀 있으면 예 — 구석의 작은 로고라도(예: OSEN, imbc 연예, 디스패치, 텐아시아, 스포츠조선,
+  뉴스1, 한경닷컴, 'ⓒ매체명'). 방송 화면 속 방송사 로고(SBS·tvN 등 송출 로고)와 행사장 배경 현수막 글자는 아니오
 reason: 근거 한 줄"""
 CLASSIFY_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -50,13 +58,51 @@ CLASSIFY_SCHEMA: dict[str, Any] = {
                    "text_heavy": {"type": "string", "enum": ["예", "아니오"]},
                    "model_person": {"type": "string", "enum": ["예", "아니오"]},
                    "product_match": {"type": "string", "enum": ["맞음", "아님", "판단불가"]},
+                   "press_mark": {"type": "string", "enum": ["예", "아니오"]},
+                   "face_visible": {"type": "string", "enum": ["예", "아니오"]},
                    "reason": {"type": "string"}},
-    "required": ["kind", "outfit_match", "ai_generated", "text_heavy", "model_person", "product_match", "reason"],
+    "required": ["kind", "outfit_match", "ai_generated", "text_heavy", "model_person", "product_match", "press_mark", "face_visible", "reason"],
     "additionalProperties": False,
 }
 
 
+PERSON_SYS = """너는 스타 패션 블로그 사진 검수자다. 같은 스타의 같은 착장이라고 모은 사진 여러 장(번호 1부터)을 받는다.
+이 글감은 옷이 같은 것이 당연하다. 그래서 옷이 아니라 **사람**이 같은지 본다: 머리 모양·앞머리·머리색, 문신·점, 귀걸이 등 액세서리,
+체형·키 느낌, 같은 날 같은 자리인지(배경·조명). 얼굴 생김새로 누구인지 판별하지 않는다.
+같은 옷을 다른 사람(다른 연예인, 브랜드 모델)이 입은 사진, 인형탈·코스튬 등 다른 사람이 섞여 있을 수 있다.
+groups: 같은 사람끼리 묶은 번호 목록들 (모든 번호가 한 묶음에 들어가게). 사람이 안 보이거나 판단할 수 없는 사진은 unsure에.
+reason: 묶은 근거 한 줄"""
+PERSON_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {"groups": {"type": "array", "items": {"type": "array", "items": {"type": "integer"}}},
+                   "unsure": {"type": "array", "items": {"type": "integer"}}, "reason": {"type": "string"}},
+    "required": ["groups", "unsure", "reason"],
+    "additionalProperties": False,
+}
+PERSON_MAX = 16
+
+
+def main_person_group(groups: list[list[int]], n: int, named: set[int]) -> set[int]:
+    """사람별 묶음 중 그 스타의 묶음: 사진 설명에 스타 이름이 있는 사진이 많은 묶음 → 그다음 큰 묶음. 번호는 1..n."""
+    gs = [set(k for k in g if 1 <= k <= n) for g in groups]
+    gs = [g for g in gs if g]
+    if not gs:
+        return set()
+    return max(gs, key=lambda g: (len(g & named), len(g)))
+
+
 # ------------------------------------------------------------------ 순수 판정
+def judge(kept: list[dict[str, Any]]) -> tuple[bool, str]:
+    """남은 사진으로 글감을 쓸지. 쓸 사진(모델 화보 빼고) 2장 이상 + 얼굴이 보이는 스타 사진 1장 이상(대표 사진감).
+    (2026-12-30 시험: f14 수지는 산타 탈·스티커로 얼굴 가린 사진만 남아, 누구 글인지 사진으로 알 수 없었다)"""
+    usable = [p for p in kept if p.get("use") != "상품 확인용 (모델 화보)"]
+    if len(usable) < MIN_OK:
+        return False, "글감 바꿈 (쓸 사진 2장 미만)"
+    if not any(p.get("use") == "스타 사진" and (p.get("classify") or {}).get("face_visible") == "예" for p in usable):
+        return False, "글감 바꿈 (얼굴 보이는 스타 사진 없음)"
+    return True, "사용"
+
+
 def classify_reject(r: dict[str, Any], info: bool) -> str | None:
     """분류 결과 → 뺄 이유 (None이면 다음 검사로). info: 정보형 글감인가."""
     if not r.get("ok", True):
@@ -65,6 +111,8 @@ def classify_reject(r: dict[str, Any], info: bool) -> str | None:
         return "AI 생성 이미지"
     if r.get("text_heavy") == "예":
         return "글자 많은 캡처"
+    if r.get("press_mark") == "예":   # 구석 로고라도 언론사 표시면 버린다 (연예 Stage 6 워터마크 검사는 구석 로고를 통과시킴)
+        return "워터마크 (자르지 않고 버림)"
     k = r.get("kind")
     if k == "블로거 개인":
         return "블로거 개인 사진"
@@ -138,7 +186,7 @@ class Reviewer:
         info = c.get("type") == "정보형"
         b = (c.get("m1") or {}).get("brand") or {}
         target = (f"스타: {c['person']}\n착장: {c['item']}\n장면: {c.get('scene_used') or c.get('scene')}\n"
-                  + (f"제품: {b.get('brand')} {b.get('brand_en') or ''} {b.get('product') or ''}\n" if info else ""))
+                  + (f"제품 (상품컷 판단용): {b.get('brand')} {b.get('brand_en') or ''} {b.get('product') or ''}\n" if info else ""))
         # 0. 크기·비율·같은 파일·거의 같은 사진·이력
         seen_sha: dict[str, int] = {}
         for k, p in enumerate(photos, 1):
@@ -180,23 +228,21 @@ class Reviewer:
         for p, r in zip(live, self.pmap(lambda p: self._track(R6._wm_once(p["file"], self.call, self.model)), live)):
             p["watermark"] = {k: r.get(k) for k in ("found", "overlay", "where", "text", "panels")}
             p["reject"] = wm_reject(r)
-        # 3. 같은 장면 (스타 사진만): 기준 = 여러 블로그에서 나온 스타 사진 중 블로그가 다른 앞쪽 3장
-        stars = [p for p in photos if not p.get("reject") and p["kind"] == "스타"]
-        refs, used_blogs = [], set()
-        for p in stars:
-            if p["blog"] not in used_blogs:
-                refs.append(p)
-                used_blogs.add(p["blog"])
-            if len(refs) >= R6.MAX_REFS:
-                break
-        if len(refs) >= 2:
-            def chk(p):
-                others = [r for r in refs if r is not p][:R6.MAX_REFS]
-                return self._track(R6.ref_check(p, others, self.call, self.model))
-            for p, r in zip(stars, self.pmap(chk, stars)):
-                p["same_scene"] = {k: r.get(k) for k in ("same_scene", "reason")}
-                if r.get("ok") and r.get("same_scene") == "다름":
-                    p["reject"] = "다른 사람·다른 장면 (기준 사진과 옷·머리·배경이 다름)"
+        # 3. 같은 사람 (스타 사진만): 옷은 다 같으니 머리·문신·액세서리·배경으로 사람별로 묶고 그 스타의 묶음만 남긴다
+        #    (2026-12-30 시험: 연예 Stage 6 ref_check는 '옷이 같으면 같음'이라 같은 드레스를 입은 다른 사람이 통과했다)
+        stars = [p for p in photos if not p.get("reject") and p["kind"] == "스타"][:PERSON_MAX]
+        if len(stars) >= 2:
+            names = {c.get("person_key") or "", *c["person"].replace(",", " ").split()}
+            named = {k for k, p in enumerate(stars, 1) if any(nm and nm in (p.get("caption") or "") for nm in names)}
+            r = self._ask(PERSON_SYS, target + f"\n사진 {len(stars)}장. 설명에 스타 이름이 있는 사진: {sorted(named) or '없음'}",
+                          PERSON_SCHEMA, [p["file"] for p in stars])
+            if r.get("ok"):
+                main_g = main_person_group(r.get("groups") or [], len(stars), named)
+                unsure = set(r.get("unsure") or [])
+                for k, p in enumerate(stars, 1):
+                    p["person_group"] = "스타 묶음" if k in main_g else ("판단불가" if k in unsure else "다른 묶음")
+                    if k not in main_g:
+                        p["reject"] = "다른 사람 (머리·액세서리·배경이 다름)" if k not in unsure else "사람 확인 안 됨"
         # 4. 같은 원본 (남은 사진끼리, dHash가 못 잡는 다른 자르기)
         live = [p for p in photos if not p.get("reject")]
         if len(live) >= 2:
@@ -212,7 +258,8 @@ class Reviewer:
             p["use"] = use_of(p.get("classify") or {})
         # 5. 대표 1:1 — 스타 사진 우선, 큰 순
         main = None
-        star_kept = sorted([p for p in kept if p["use"] == "스타 사진"], key=lambda x: -(x["width"] or 0) * (x["height"] or 0))
+        star_kept = sorted([p for p in kept if p["use"] == "스타 사진"],
+                           key=lambda x: ((x.get("classify") or {}).get("face_visible") != "예", -(x["width"] or 0) * (x["height"] or 0)))
         order = star_kept + [p for p in kept if p["use"] == "상품 사진"]
         usable = [p for p in kept if p["use"] != "상품 확인용 (모델 화보)"]
         if order:
@@ -221,10 +268,10 @@ class Reviewer:
             self.cost += sq.get("cost_usd") or 0.0
             self.calls += len(sq.get("tried") or [])
             main = {k: sq.get(k) for k in ("ok", "n", "file", "tried")}
+        enough, decision = judge(kept)
         return {
             "id": c["id"], "person": c["person"], "item": c["item"], "type": c.get("type"),
-            "total": len(photos), "kept": len(usable), "enough": len(usable) >= MIN_OK,
-            "decision": "사용" if len(usable) >= MIN_OK else "글감 바꿈 (쓸 사진 2장 미만)",
+            "total": len(photos), "kept": len(usable), "enough": enough, "decision": decision,
             "by_kind": dict(Counter(p.get("kind") or "검수 전 탈락" for p in photos)),
             "kept_by_use": dict(Counter(p["use"] for p in kept)),
             "rejects": dict(Counter(p["reject"].split(" (#")[0] for p in photos if p.get("reject"))),

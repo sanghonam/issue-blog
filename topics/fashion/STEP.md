@@ -81,5 +81,6 @@
 ### Step 9. 사진 시험 (f01·f04·f14)
 - **검증**: `python topics/fashion/photos/run.py --date 2026-12-30 --candidates out/fashion/2026-12-30/select_f2set/candidates.json --ids f01,f04,f14`
 - **완료 조건**:
-  - [ ] 글감마다 남은 장수·빠진 이유·분류별 장수 (README §9)
-- **커밋**: `docs(fashion): Step 9 사진 시험 결과`
+  - [x] 글감마다 남은 장수·빠진 이유·분류별 장수 (README §9)
+  - [x] 시험에서 나온 구멍 고침: 구석 언론사 로고(`press_mark`), 같은 옷 다른 사람(사람별 묶음), 얼굴 보이는 스타 사진 1장 이상
+- **커밋**: `feat(fashion): Step 9 사진 시험과 검수 보강`
