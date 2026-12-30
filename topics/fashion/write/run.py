@@ -24,10 +24,11 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from topics.fashion.write import checks as K  # noqa: E402
-from topics.fashion.write.prompt import PROMPT_VERSION, WRITER_SCHEMA, build_system_prompt, build_user_message  # noqa: E402
+from topics.fashion.write import checks as K
+from topics.fashion.write import qa as QA  # noqa: E402
+from topics.fashion.write.prompt import PROMPT_VERSION, WRITER_SCHEMA, build_system_prompt, build_user_message, target_length  # noqa: E402
 
-MAX_FIX = 2  # 검사에서 errors가 나오면 이유를 붙여 다시 쓰게 한다
+MAX_FIX = 3  # 검사·사실 검수에서 errors가 나오면 이유를 붙여 다시 쓰게 한다 (2026-12-30 2 → 3: 길이를 채우면 사실 검수에 새로 걸려 2번으로 모자람)
 
 
 def build_material(c: dict[str, Any], ph: dict[str, Any], today: date,
@@ -72,7 +73,9 @@ def blog_excerpts(c: dict[str, Any], posts_dir: Path, limit: int = 3, chars: int
 
 
 def write_one(mat: dict[str, Any], llm: Callable[..., Any], model: str, rng: random.Random | None = None,
-              log: Callable[[str], None] = print) -> dict[str, Any]:
+              log: Callable[[str], None] = print, qa_model: str | None = QA.QA_MODEL) -> dict[str, Any]:
+    """쓰기 → 코드 검사 → (통과하면) 사실 검수. 어디서든 걸리면 이유를 붙여 다시 쓴다 (합쳐서 MAX_FIX번).
+    qa_model=None이면 사실 검수를 건너뛴다."""
     system, user = build_system_prompt(), build_user_message(mat, rng)
     tries, cost = [], 0.0
     for k in range(MAX_FIX + 1):
@@ -87,15 +90,26 @@ def write_one(mat: dict[str, Any], llm: Callable[..., Any], model: str, rng: ran
         chk = K.body_check(d, blocks, mat)
         if best is None:
             chk["errors"].append("제목 후보가 모두 탈락")
+        qa = None
+        if not chk["errors"] and qa_model:
+            qa = QA.fact_qa(blocks, mat, llm, qa_model)
+            cost += qa["cost_usd"]
+            chk["errors"] += QA.as_errors(qa)
         tries.append({"errors": chk["errors"]})
         if not chk["errors"] or k == MAX_FIX:
             break
-        log(f"  {mat['id']}: 검사 {len(chk['errors'])}건 → 고쳐 쓰게 함")
-        user = (build_user_message(mat, rng) + "\n\n지난 답에서 아래가 규칙에 어긋났다. 고쳐서 처음부터 다시 써라:\n- "
-                + "\n- ".join(chk["errors"] + [f"제목 '{r['text']}': {', '.join(r['fail'])}" for r in rows if r["fail"]]))
+        log(f"  {mat['id']}: 검사 {len(chk['errors'])}건 → 고쳐 쓰게 함" + (f" (사실 {len(qa['issues'])}건)" if qa and qa["issues"] else ""))
+        # 지난 답을 같이 주고 고칠 곳만 고치게 한다 (처음부터 다시 쓰게 하면 매번 비슷하게 짧았다, 2026-12-30)
+        fix = chk["errors"] + [f"제목 '{r['text']}': {', '.join(r['fail'])}" for r in rows if r["fail"]]
+        lo = target_length(len(mat["photos"]))[0]
+        if chk["chars"][0] < lo:
+            fix.append(f"길이: 지금 {chk['chars'][0]}자라 최소 {lo - chk['chars'][0] + 30}자를 더 써야 한다. 지난 답의 문단은 살리고, "
+                       "사진 없는 블록(photo_no 0)을 1~2개 더하거나 문단을 더해 채워라 (장면 이야기, 색·소재·실루엣, 머리·액세서리). 재료에 없는 사실은 쓰지 않는다")
+        user = (build_user_message(mat, rng) + "\n\n<지난 답>\n" + json.dumps(d, ensure_ascii=False)
+                + "\n</지난 답>\n\n지난 답에서 아래가 규칙에 어긋났다. 지난 답을 바탕으로 이것만 고쳐서 전체를 다시 내라:\n- " + "\n- ".join(fix))
     return {"ok": True, "prompt_version": PROMPT_VERSION, "model": model, "cost_usd": round(cost, 4), "tries": tries,
             "title": best["text"] if best else d["title_candidates"][0]["text"], "title_rows": rows, "data": d,
-            "blocks": blocks, "check": chk}
+            "blocks": blocks, "check": chk, "qa": qa}
 
 
 # ------------------------------------------------------------------ 보여 주기
@@ -178,7 +192,10 @@ mark{background:#fff8b2}.tags{color:#0a6ebd;font-size:13px;margin-top:16px}table
             H.append(f'<tr class="{cls}"><td>{r["type"]}</td><td>{html.escape(r["text"])}</td><td>{r["total"]}'
                      + (f'<div class="fail">탈락: {html.escape(", ".join(r["fail"]))}</div>' if r["fail"] else
                         f'<div>{html.escape(str(r["score"]))}</div>') + "</td></tr>")
-        H.append("</table><h3>검사</h3>" + ("".join(f'<div class="fail">❌ {html.escape(e)}</div>' for e in w["check"]["errors"]) or "<div>오류 없음</div>")
+        qa = w.get("qa") or {}
+        qa_line = (f"<div>사실 검수 ({qa.get('model')}): 마지막 판에서 {len(qa.get('issues') or [])}건 · 다시 쓴 횟수 {len(w.get('tries') or []) - 1}</div>"
+                   if qa else "<div>사실 검수 안 함</div>")
+        H.append("</table><h3>검사</h3>" + qa_line + ("".join(f'<div class="fail">❌ {html.escape(e)}</div>' for e in w["check"]["errors"]) or "<div>오류 없음</div>")
                  + "".join(f"<div>⚠️ {html.escape(x)}</div>" for x in w["check"]["warnings"]) + "</div></div><hr>")
     return "\n".join(H) + "</body></html>"
 

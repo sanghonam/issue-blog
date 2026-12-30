@@ -75,8 +75,8 @@ def test_write_one_retries_on_error():
         calls.append(kw["user"])
         lines = ["예쁘게 입었습니다"] if len(calls) == 1 else ["예쁘게 입었어요"]
         return SimpleNamespace(ok=True, cost_usd=0.01, data=out(title_candidates=[title], intro_lines=lines))
-    w = W.write_one(INFO, llm, "fake", log=lambda m: None)
-    assert len(calls) == 2 and "고쳐서" in calls[1] and w["check"]["errors"] == [] and w["title"] == title["text"]
+    w = W.write_one(INFO, llm, "fake", log=lambda m: None, qa_model=None)
+    assert len(calls) == 2 and "고쳐서" in calls[1] and "<지난 답>" in calls[1] and w["check"]["errors"] == [] and w["title"] == title["text"]
     assert "<h1>" in W.to_html([(INFO, w)]) and "사진 출처" in W.to_markdown(INFO, w)
 
 
@@ -87,3 +87,24 @@ def test_paragraph_rule():
     assert any("문단 5줄" in x for x in e)
     assert "<p>한 줄<br>두 줄</p><p>세 줄</p>" in W.to_html([(INFO, {"title": "t", "data": out(), "title_rows": [], "cost_usd": 0,
         "check": {"errors": [], "warnings": [], "chars": [0]}, "blocks": [{"kind": "text", "lines": ["한 줄", "두 줄", "", "세 줄"]}]})])
+
+
+def test_fact_qa_sends_photos_and_retries():
+    """사실 검수: 사진 파일을 같이 보내고, 정보 줄은 검수 본문에서 빼며, 걸린 문장은 다시 쓰기 이유로 넘긴다."""
+    from topics.fashion.write import qa as Q
+    seen = []
+    bad = {"block": 1, "sentence": "흐린 바다 앞에서", "kind": "사진과 다름", "reason": "사진은 맑음", "fix": "맑은 바다 앞에서"}
+
+    def llm(**kw):
+        seen.append(kw)
+        if kw["schema"] is Q.SCHEMA:
+            n_qa = sum(1 for x in seen if x["schema"] is Q.SCHEMA)
+            return SimpleNamespace(ok=True, cost_usd=0.001, data={"photos": [], "issues": [bad] if n_qa == 1 else []})
+        title = {"text": "차정원 실버 패딩.. 부산 바다에서 입은 그 패딩 얼마야?", "type": "P2", "hidden_answer": "259,000원"}
+        return SimpleNamespace(ok=True, cost_usd=0.01, data=out(title_candidates=[title]))
+    w = W.write_one(INFO, llm, "fake", log=lambda m: None, qa_model="fake-qa")
+    qa_calls = [x for x in seen if x["schema"] is Q.SCHEMA]
+    assert len(qa_calls) == 2 and qa_calls[0]["images"] == [p["file"] for p in INFO["photos"]]
+    assert "● 브랜드" not in qa_calls[0]["user"].split("<본문>")[1] and "정보 줄(확인된 값)" in qa_calls[0]["user"]
+    writer_calls = [x for x in seen if x["schema"] is not Q.SCHEMA]
+    assert len(writer_calls) == 2 and "흐린 바다 앞에서" in writer_calls[1]["user"] and w["qa"]["issues"] == []
