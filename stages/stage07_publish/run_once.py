@@ -113,7 +113,7 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="run_once", description="한 번 돌기: 이슈 가져오기 → 작성 → 발행")
     p.add_argument("--date", default="today")
     p.add_argument("--mode", default=None, choices=list(MODES), help="이번만 발행 방식 바꾸기")
-    p.add_argument("--out-dir", default=None, help="Stage 1~7 결과 폴더 (기본: out/<주제>/, 연예 out/entertain/). 발행 기록은 그 안 {date}/publish")
+    p.add_argument("--out-dir", default=None, help="Stage 1~7 결과 폴더 (기본: out/<주제>/, 연예 out/entertain/). 발행 기록은 늘 out/<주제>/{date}/publish")
     p.add_argument("--until", default=None, choices=STEPS, help="이 단계까지만")
     p.add_argument("--from", dest="start", default=None, choices=["images", "publish"], help="이 단계부터 (앞 단계 결과가 있을 때)")
     p.add_argument("--topic", default=DEFAULT_TOPIC, help=f"주제 (topics/<주제>, 기본 {DEFAULT_TOPIC})")
@@ -160,7 +160,9 @@ def _main(args: argparse.Namespace) -> int:
     date_iso = resolve_date(args.date).iso_date
     out_root = Path(args.out_dir) if args.out_dir else config.out_root  # out/<주제>/ (DESIGN §9.7)
     day_dir = out_root / date_iso
-    pub_dir = out_root / date_iso / "publish"  # 발행 기록도 주제 폴더 안 (계정마다 주제가 하나)
+    # 발행 기록은 --out-dir와 상관없이 늘 out/<주제>/{date}/publish (옛 코드와 같음. 발행 단계가 늘 거기 쓰므로
+    # 읽는 곳도 같아야 이미 쓴 이슈·하루 글 수를 맞게 센다. 2026-12-30 합친 뒤 시험에서 발견)
+    pub_dir = config.out_root / date_iso / "publish"
     n = min(int(pub["posts_per_run"]), len(accounts))
     od = ["--out-dir", str(out_root)]
     run = {"started": datetime.now(KST).isoformat(timespec="seconds"), "mode": mode, "posts": n, "steps": []}
