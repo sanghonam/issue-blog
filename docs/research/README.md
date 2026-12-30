@@ -25,6 +25,7 @@ data/research/{주제}/{YYYY-MM-DD}/  ← 원자료·집계 JSON (data/ 규칙�
 | 2026-12-29 | 홈판 노출 블로그 글 본문 구조 분석 (같은 두 블로그, 각 20개: 반응 상위·중간·하위) | [post_structure/report_2026-12-29.md](post_structure/report_2026-12-29.md) | 없음 (Stage 5 본문 규칙 후보만 제시) |
 | 2026-12-30 | 홈판 노출 연예 블로그 벤치마킹 (홈피드 9회차 카드 6,781장, 글 1,530개, 블로그 722곳) | [../HOMEFEED_ANALYSIS.md](../HOMEFEED_ANALYSIS.md) (코드 `stages/stage08_homefeed/`) | 없음 (반영 제안만, 사용자 확인 대기) |
 | 2026-12-30 | 홈판 스타 패션 글 소스 조사 (홈판 스타 패션 36글·14블로그: 출처·상품 정보·사진·링크) | [STAR_FASHION_SOURCES.md](STAR_FASHION_SOURCES.md) (코드 `stages/stage08_homefeed/fashion.py`) | 없음 (수집 전략 제안만, 사진 정책 결정 대기) |
+| 2026-12-30 | 연예인 패션 블로그 목록 (후보 948곳 점수: 연예인 패션 비율·발행량·사진·제품 정보·홈판, 추천 30곳) | [FASHION_BLOGS.md](FASHION_BLOGS.md) (코드 `stages/stage08_homefeed/fashion_blogs.py`, 목록 `fashion_blogs.yaml`) | 없음 (목록·흐름 제안만) |
 
 ## 다시 실행하기
 

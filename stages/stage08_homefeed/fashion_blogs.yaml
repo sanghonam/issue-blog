@@ -1,0 +1,453 @@
+# 연예인 패션 블로그 목록 — Stage 8 연구(2026-12-30). stages/stage08_homefeed/fashion_blogs.py로 점수를 매겼다.
+# 점수 100 = 연예인 패션 비율 30 + 발행량 15 + 사진 20 + 제품 정보 20 + 홈판(홈판 스타 패션 글 8·피드메이커 3·구독자 4) 15
+# group: core = 점수 상위 30곳, user = 사용자가 알려 준 블로그
+# same_operator: 같은 운영자로 보이는 블로그끼리 같은 값(추정). "여러 곳 일치"를 셀 때 1곳으로 센다
+blogs:
+  - id: reward14234
+    name: "다람이의 룩 줍줍"
+    group: core
+    rank: 1
+    score: 85.0
+    subscribers: 532
+    per_day: 4.39
+    celeb_fashion_pct: 100
+    img: {per_post: 15, width: 1080, capture_pct: 0}
+    product_info: {price_pct: 100, spec_pct: 100}
+    homefeed_star_fashion_posts: 0
+    feedmaker: false
+    same_operator: null
+    enabled: true
+  - id: somethingthatilove
+    name: "one's favorite fashion"
+    group: core
+    rank: 2
+    score: 82.2
+    subscribers: 3236
+    per_day: 4.23
+    celeb_fashion_pct: 97
+    img: {per_post: 8, width: 900, capture_pct: 0}
+    product_info: {price_pct: 67, spec_pct: 0}
+    homefeed_star_fashion_posts: 3
+    feedmaker: true
+    same_operator: null
+    enabled: true
+  - id: flexgoo
+    name: "일본구짱"
+    group: core
+    rank: 3
+    score: 80.2
+    subscribers: 7994
+    per_day: 1.66
+    celeb_fashion_pct: 93
+    img: {per_post: 16, width: 2200.5, capture_pct: 0}
+    product_info: {price_pct: 100, spec_pct: 100}
+    homefeed_star_fashion_posts: 0
+    feedmaker: false
+    same_operator: null
+    enabled: true
+  - id: wldl6815
+    name: "Jii's Style Edit"
+    group: core
+    rank: 4
+    score: 79.9
+    subscribers: 6975
+    per_day: 3.33
+    celeb_fashion_pct: 60
+    img: {per_post: 16, width: 891.5, capture_pct: 0}
+    product_info: {price_pct: 100, spec_pct: 100}
+    homefeed_star_fashion_posts: 0
+    feedmaker: true
+    same_operator: null
+    enabled: true
+  - id: rokcorps52
+    name: "눈누난나 옷이야기"
+    group: core
+    rank: 5
+    score: 79.5
+    subscribers: 4225
+    per_day: 4.24
+    celeb_fashion_pct: 77
+    img: {per_post: 11, width: 1080, capture_pct: 11}
+    product_info: {price_pct: 100, spec_pct: 100}
+    homefeed_star_fashion_posts: 0
+    feedmaker: false
+    same_operator: null
+    enabled: true
+  - id: hwanhy1013
+    name: "고화질뷰티.zip"
+    group: core
+    rank: 6
+    score: 77.8
+    subscribers: 7041
+    per_day: 3.56
+    celeb_fashion_pct: 37
+    img: {per_post: 21, width: 1308, capture_pct: 0}
+    product_info: {price_pct: 100, spec_pct: 67}
+    homefeed_star_fashion_posts: 4
+    feedmaker: true
+    same_operator: null
+    enabled: true
+  - id: mythya0730
+    name: "블루"
+    group: core
+    rank: 7
+    score: 77.8
+    subscribers: 9114
+    per_day: 2.47
+    celeb_fashion_pct: 57
+    img: {per_post: 11, width: 1019, capture_pct: 0}
+    product_info: {price_pct: 100, spec_pct: 33}
+    homefeed_star_fashion_posts: 11
+    feedmaker: true
+    same_operator: null
+    enabled: true
+  - id: panamee
+    name: "사적인 편집"
+    group: core
+    rank: 8
+    score: 76.0
+    subscribers: 10
+    per_day: 1.54
+    celeb_fashion_pct: 97
+    img: {per_post: 9, width: 1000.0, capture_pct: 0}
+    product_info: {price_pct: 100, spec_pct: 100}
+    homefeed_star_fashion_posts: 0
+    feedmaker: false
+    same_operator: null
+    enabled: true
+  - id: soyeonqkr
+    name: "star fashion info"
+    group: core
+    rank: 9
+    score: 75.9
+    subscribers: 68
+    per_day: 2.33
+    celeb_fashion_pct: 83
+    img: {per_post: 10, width: 849.0, capture_pct: 0}
+    product_info: {price_pct: 100, spec_pct: 100}
+    homefeed_star_fashion_posts: 0
+    feedmaker: false
+    same_operator: null
+    enabled: true
+  - id: orotday
+    name: "오롯데이"
+    group: core
+    rank: 10
+    score: 75.6
+    subscribers: 7951
+    per_day: 4.21
+    celeb_fashion_pct: 83
+    img: {per_post: 13, width: 988.5, capture_pct: 100}
+    product_info: {price_pct: 67, spec_pct: 100}
+    homefeed_star_fashion_posts: 0
+    feedmaker: false
+    same_operator: null
+    enabled: true
+  - id: alfksl1
+    name: "패션 디자이너가 알려주는 패션 이야기"
+    group: core
+    rank: 11
+    score: 75.5
+    subscribers: 3124
+    per_day: 4.99
+    celeb_fashion_pct: 87
+    img: {per_post: 19, width: 700, capture_pct: 30}
+    product_info: {price_pct: 100, spec_pct: 67}
+    homefeed_star_fashion_posts: 0
+    feedmaker: false
+    same_operator: null
+    enabled: true
+  - id: juju868
+    name: "아이디픽"
+    group: core
+    rank: 12
+    score: 75.0
+    subscribers: 11
+    per_day: 5.0
+    celeb_fashion_pct: 100
+    img: {per_post: 11, width: 1080, capture_pct: 0}
+    product_info: {price_pct: 100, spec_pct: 0}
+    homefeed_star_fashion_posts: 0
+    feedmaker: false
+    same_operator: null
+    enabled: true
+  - id: lhi32
+    name: "라벨인사이드 (Label Inside)"
+    group: core
+    rank: 13
+    score: 75.0
+    subscribers: 37
+    per_day: 2.85
+    celeb_fashion_pct: 97
+    img: {per_post: 20, width: 476.5, capture_pct: 47}
+    product_info: {price_pct: 100, spec_pct: 100}
+    homefeed_star_fashion_posts: 0
+    feedmaker: false
+    same_operator: null
+    enabled: true
+  - id: rbcjss
+    name: "DOLPH FASHION"
+    group: core
+    rank: 14
+    score: 75.0
+    subscribers: 50
+    per_day: 4.35
+    celeb_fashion_pct: 100
+    img: {per_post: 23, width: 2793.5, capture_pct: 0}
+    product_info: {price_pct: 100, spec_pct: 0}
+    homefeed_star_fashion_posts: 0
+    feedmaker: false
+    same_operator: null
+    enabled: true
+  - id: sarajjang93
+    name: "그래프사는사람"
+    group: core
+    rank: 15
+    score: 74.7
+    subscribers: 4443
+    per_day: 5.78
+    celeb_fashion_pct: 100
+    img: {per_post: 7, width: 551, capture_pct: 100}
+    product_info: {price_pct: 100, spec_pct: 100}
+    homefeed_star_fashion_posts: 0
+    feedmaker: false
+    same_operator: null
+    enabled: true
+  - id: ssol_look
+    name: "쏠룩의 쏠쏠한 패션,뷰티 스토리"
+    group: core
+    rank: 16
+    score: 74.7
+    subscribers: 9465
+    per_day: 3.34
+    celeb_fashion_pct: 63
+    img: {per_post: 16, width: 670, capture_pct: 0}
+    product_info: {price_pct: 100, spec_pct: 100}
+    homefeed_star_fashion_posts: 0
+    feedmaker: false
+    same_operator: null
+    enabled: true
+  - id: merryeeun
+    name: "메른 블로그"
+    group: core
+    rank: 17
+    score: 74.6
+    subscribers: 5871
+    per_day: 7.33
+    celeb_fashion_pct: 53
+    img: {per_post: 18, width: 900.0, capture_pct: 0}
+    product_info: {price_pct: 100, spec_pct: 67}
+    homefeed_star_fashion_posts: 0
+    feedmaker: true
+    same_operator: null
+    enabled: true
+  - id: tjthdus94
+    name: "백수잡채 패션블로그"
+    group: core
+    rank: 18
+    score: 73.9
+    subscribers: 11497
+    per_day: 3.58
+    celeb_fashion_pct: 37
+    img: {per_post: 16, width: 1240.0, capture_pct: 12}
+    product_info: {price_pct: 67, spec_pct: 67}
+    homefeed_star_fashion_posts: 5
+    feedmaker: true
+    same_operator: null
+    enabled: true
+  - id: no-_-normal
+    name: "NO NORMAL한 패션 뷰티"
+    group: core
+    rank: 19
+    score: 73.7
+    subscribers: 1734
+    per_day: 3.64
+    celeb_fashion_pct: 100
+    img: {per_post: 18, width: 900.0, capture_pct: 0}
+    product_info: {price_pct: 67, spec_pct: 0}
+    homefeed_star_fashion_posts: 0
+    feedmaker: false
+    same_operator: null
+    enabled: true
+  - id: muni-zip
+    name: "muni-zip님의 블로그"
+    group: core
+    rank: 20
+    score: 73.3
+    subscribers: 479
+    per_day: 2.98
+    celeb_fashion_pct: 100
+    img: {per_post: 8, width: 900.0, capture_pct: 0}
+    product_info: {price_pct: 67, spec_pct: 33}
+    homefeed_star_fashion_posts: 0
+    feedmaker: false
+    same_operator: null
+    enabled: true
+  - id: aoaoaoo-
+    name: "뤠비 정리함"
+    group: core
+    rank: 21
+    score: 72.8
+    subscribers: 1177
+    per_day: 2.15
+    celeb_fashion_pct: 97
+    img: {per_post: 7, width: 660, capture_pct: 0}
+    product_info: {price_pct: 100, spec_pct: 67}
+    homefeed_star_fashion_posts: 0
+    feedmaker: false
+    same_operator: null
+    enabled: true
+  - id: phantom4477
+    name: "옷잘알 의료진's 패션 매거진"
+    group: core
+    rank: 22
+    score: 72.8
+    subscribers: 14534
+    per_day: 4.13
+    celeb_fashion_pct: 60
+    img: {per_post: 11, width: 525.0, capture_pct: 0}
+    product_info: {price_pct: 33, spec_pct: 67}
+    homefeed_star_fashion_posts: 2
+    feedmaker: true
+    same_operator: null
+    enabled: true
+  - id: ottewear
+    name: "타미캡슐"
+    group: core
+    rank: 23
+    score: 72.6
+    subscribers: 12371
+    per_day: 4.48
+    celeb_fashion_pct: 53
+    img: {per_post: 20, width: 1158, capture_pct: 0}
+    product_info: {price_pct: 67, spec_pct: 0}
+    homefeed_star_fashion_posts: 3
+    feedmaker: true
+    same_operator: null
+    enabled: true
+  - id: haneul_log_
+    name: "이슈연픽"
+    group: core
+    rank: 24
+    score: 71.8
+    subscribers: 41
+    per_day: 4.01
+    celeb_fashion_pct: 100
+    img: {per_post: 14, width: 1335.0, capture_pct: 64}
+    product_info: {price_pct: 100, spec_pct: 0}
+    homefeed_star_fashion_posts: 0
+    feedmaker: false
+    same_operator: null
+    enabled: true
+  - id: luvercuration
+    name: "Luver Curation"
+    group: core
+    rank: 25
+    score: 71.6
+    subscribers: 0
+    per_day: 7.77
+    celeb_fashion_pct: 100
+    img: {per_post: 18, width: 900, capture_pct: 0}
+    product_info: {price_pct: 33, spec_pct: 33}
+    homefeed_star_fashion_posts: 0
+    feedmaker: false
+    same_operator: null
+    enabled: true
+  - id: rimama1
+    name: "스타와 방송드라마의 정보공간"
+    group: core
+    rank: 26
+    score: 71.1
+    subscribers: 29
+    per_day: 6.57
+    celeb_fashion_pct: 87
+    img: {per_post: 12, width: 903.0, capture_pct: 0}
+    product_info: {price_pct: 100, spec_pct: 0}
+    homefeed_star_fashion_posts: 0
+    feedmaker: false
+    same_operator: null
+    enabled: true
+  - id: dpals10
+    name: "예성"
+    group: core
+    rank: 27
+    score: 70.7
+    subscribers: 8271
+    per_day: 1.43
+    celeb_fashion_pct: 90
+    img: {per_post: 9, width: 1200, capture_pct: 0}
+    product_info: {price_pct: 67, spec_pct: 67}
+    homefeed_star_fashion_posts: 0
+    feedmaker: false
+    same_operator: null
+    enabled: true
+  - id: monemone12_
+    name: "모네의 리뷰"
+    group: core
+    rank: 28
+    score: 70.3
+    subscribers: 48
+    per_day: 10.77
+    celeb_fashion_pct: 100
+    img: {per_post: 11, width: 800, capture_pct: 0}
+    product_info: {price_pct: 67, spec_pct: 0}
+    homefeed_star_fashion_posts: 0
+    feedmaker: false
+    same_operator: null
+    enabled: true
+  - id: dbsdud2573
+    name: "윤영"
+    group: core
+    rank: 29
+    score: 69.6
+    subscribers: 20
+    per_day: 9.47
+    celeb_fashion_pct: 93
+    img: {per_post: 15, width: 963.5, capture_pct: 0}
+    product_info: {price_pct: 67, spec_pct: 0}
+    homefeed_star_fashion_posts: 0
+    feedmaker: false
+    same_operator: null
+    enabled: true
+  - id: sstsym
+    name: "sstsym님의 블로그"
+    group: core
+    rank: 30
+    score: 68.9
+    subscribers: 1401
+    per_day: 5.85
+    celeb_fashion_pct: 100
+    img: {per_post: 10, width: 800, capture_pct: 0}
+    product_info: {price_pct: 33, spec_pct: 0}
+    homefeed_star_fashion_posts: 0
+    feedmaker: false
+    same_operator: null
+    enabled: true
+  - id: ksi507
+    name: "areyoudoing"
+    group: user
+    rank: 34
+    score: 68.0
+    subscribers: 2998
+    per_day: 10.66
+    celeb_fashion_pct: 100
+    img: {per_post: 13, width: 966, capture_pct: 46}
+    product_info: {price_pct: 33, spec_pct: 0}
+    homefeed_star_fashion_posts: 0
+    feedmaker: false
+    same_operator: guess_1  # 추정: 제목 말투·카테고리·발행 간격(약 50분)이 같다
+    enabled: true
+  - id: take1345
+    name: "코코디"
+    group: user
+    rank: 63
+    score: 64.4
+    subscribers: 3489
+    per_day: 10.08
+    celeb_fashion_pct: 100
+    img: {per_post: 15, width: 966.0, capture_pct: 53}
+    product_info: {price_pct: 0, spec_pct: 0}
+    homefeed_star_fashion_posts: 0
+    feedmaker: false
+    same_operator: guess_1  # 추정: 제목 말투·카테고리·발행 간격(약 50분)이 같다
+    enabled: true
