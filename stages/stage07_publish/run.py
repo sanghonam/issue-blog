@@ -89,8 +89,7 @@ BOLD = "b"  # 구간 표시: False(그냥) · True(형광펜) · "b"(굵게)
 
 def mark_lines(lines: list[str], phrases: list[str], used: set[str], bolds: list[str] = ()) -> list[list[list[Any]]]:
     """문단 줄마다 [[글자, 표시], ...]. 표시는 False · True(형광펜) · "b"(굵게).
-    형광펜 구절·굵게 구절은 글 전체에서 처음 한 번만. 따옴표 발언을 통째로 칠하던 것은 뺐다
-    (2026-12-30 사용자 승인, 홈판 분석 제안 6: 다른 연예 글은 발언이 아니라 숫자·핵심 사실을 굵게 강조)."""
+    형광펜·굵게 구절은 글 전체에서 처음 한 번만. 따옴표 발언 칠하기는 뺌 (2026-12-30, 다른 연예 글은 숫자·사실을 굵게)."""
     out = []
     for line in lines:
         mask: list[Any] = [False] * len(line)

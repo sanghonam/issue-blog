@@ -40,6 +40,8 @@ _BANNED = re.compile(r"안녕하세요|여러분|이웃\s*추가|서로이웃|�
                      r"오늘은\s.*(소개|알아보)|블로그\s*(주인|운영)")
 
 
+# 근황·공개형 (2026-12-30 홈판 분석 제안 8: 같은 블로그 안에서 뜬 연예 글 23% vs 안 뜬 글 12%)
+_NEWS_SHAPE = re.compile(r"공개|근황|첫\s*심경|심경|고백|밝혔|전했|털어놨")
 _LINK_START = re.compile(r"^(그런|그러|그래서|그렇게|그리고|이어|이렇게|이런|이처럼|또한?\s)")
 _OPEN_END = re.compile(r"(텐데요|는데요|인데요|건데요)$")
 
@@ -354,7 +356,13 @@ def title_check(cand: dict[str, Any], material: dict[str, Any], draft: dict[str,
     if typ == "T4" and not re.search(r"\d", text):
         bonus = 0
     score += bonus
-    if person and norm_quote(person) in norm_quote(text[:15]):
+    # 인물 이름이 앞쪽 1/3 안에 있으면 +2 (2026-12-30 제안 8, 이전: 앞 15자 +1)
+    pos = tn.find(norm_quote(person)) if person else -1
+    if pos >= 0 and pos <= len(tn) / 3:
+        score += 2
+    elif person and pos >= 0:
+        warn.append(f"T-14 인물 '{person}'이 제목 앞쪽 1/3 밖")
+    if _NEWS_SHAPE.search(_outside_quotes(text)):
         score += 1
     facts = " ".join(f for kf in material.get("key_facts") or [] for f in kf.get("facts") or [])
     if any(num in facts for num in re.findall(r"\d+", text)):

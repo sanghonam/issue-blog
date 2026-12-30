@@ -147,7 +147,7 @@ def test_pick_title_best_score_and_fallback():
                              cand("손톱 잃은 이효리, 저스트 메이크업2 결승서 눈물 흘린 이유?", "T2", "그레이스 안이 준비한 손톱 장식")]
     r = ck.pick_title(d, TMAT)
     assert r["title"].startswith("손톱 잃은") and d["title_status"] == "checked"
-    assert d["title_candidates"][0]["score"] < d["title_candidates"][1]["score"]
+    assert d["title_candidates"][0]["score"] <= d["title_candidates"][1]["score"]  # 동점이면 §4 1순위 타입·앞 순서
     d["title_candidates"] = [cand("짧은 제목", "T3")]
     r = ck.pick_title(d, TMAT)
     assert r["fallback"] and d["title"].startswith("이효리, 저스트 메이크업서")
@@ -207,3 +207,12 @@ def test_heading_needs_name_or_work_2026_12_30():
         return d
     assert "B-9d" in ids(ck.body_check(with_heading("눈물의 고백"), MATERIAL), "W")
     assert "B-9d" not in ids(ck.body_check(with_heading("이효리의 눈물 고백"), MATERIAL))
+
+
+def test_title_name_front_and_news_shape_2026_12_30():
+    front = ck.title_check(cand("이효리, 저스트 메이크업2 결승서 손톱 사고 첫 고백", "T8"), TMAT, TDRAFT)
+    back = ck.title_check(cand("저스트 메이크업2 결승서 손톱 사고 첫 고백한 이효리", "T8"), TMAT, TDRAFT)
+    assert front["score"] == back["score"] + 2               # 이름 앞쪽 1/3 = +2
+    assert any(w.startswith("T-14") for w in back["warnings"]) and not any(w.startswith("T-14") for w in front["warnings"])
+    plain = ck.title_check(cand("이효리, 저스트 메이크업2 결승서 손톱 사고 이야기", "T8"), TMAT, TDRAFT)
+    assert front["score"] == plain["score"] + 1               # 근황·공개형(고백) = +1
