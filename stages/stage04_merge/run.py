@@ -156,6 +156,7 @@ def main(argv: list[str] | None = None, *, call_fn: Callable[..., Any] | None = 
     try:
         config = load_config(args.sources)
         require_part(config.topic, "merge_prompt")  # 이 주제의 프롬프트가 없으면 멈춤 (DESIGN §9.5)
+        require_part(config.topic, "pick")  # 고르는 기준도 주제 몫
         resolve_date(args.date)
     except (FileNotFoundError, ValueError, OSError, yaml.YAMLError) as exc:
         print(f"설정 오류: {exc}", file=sys.stderr)

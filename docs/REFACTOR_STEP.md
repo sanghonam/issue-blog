@@ -113,3 +113,15 @@
   - [x] 전체 430 passed, 1 skipped / `tests/refactor` 68 passed (C6 프롬프트 글자 같음)
   - [x] 패션 주제로 Stage 2·4 → 종료 코드 2
 - **커밋**: `refactor: 추출·병합 프롬프트를 topics/entertain으로`
+
+### Step 9. (반복 4) 고르는 기준 옮기기 — C3·C4
+- **목표**: Stage 4의 연예 고르는 기준을 주제 몫으로.
+- **파일**: `topics/entertain/pick.py`(새), `stages/stage04_merge/score.py`(다시 내보내기만), `stages/stage04_merge/run.py`
+- **구현 내용**:
+  - `DEFAULT_SCORING`(기본 배점·논란 0.9배 목록), `_EPISODE`·`EPISODE_KEEP_EVENTS`·`is_episode_recap`(회차 줄거리 제외)을 그대로 옮김. 계산 함수(`score_issue`·`select_issues` …)는 공통이라 남김
+  - `is_episode_recap`은 공통 `main_event`를 함수 안에서 불러 서로 불러오기(순환)를 피함
+  - Stage 4는 주제에 `pick`이 없어도 종료 코드 2
+- **검증**: `python -m pytest -q`
+- **완료 조건**:
+  - [x] 전체 430 passed, 1 skipped / `tests/refactor` 68 passed (C3 issues.json, C4 감점 규칙 같음)
+- **커밋**: `refactor: 고르는 기준을 topics/entertain/pick.py로`
