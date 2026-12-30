@@ -480,6 +480,8 @@ settings:
 - 루머만 있고 보도/공식 없음: -10 (`rumor` 플래그)
 - 단일 출처(블로그 1 + 언론사 0, 또는 기사 1건만): -5
 - 24시간 이상 새 항목 없음(stale): -10
+- (2026-12-30 추가) 처음 터진 지 24시간 넘음(`old_onset`, 가장 이른 시각 있는 기사·글 기준): -20. 48시간 넘으면(`expired`) 후보 풀에서 아예 뺌. 값은 `scoring.old_onset_hours`·`old_onset_penalty`·`max_onset_hours`.
+  근거: 사용자 지적 "자꾸 한참 전 이슈가 잡힌다". stale은 '최신 항목' 기준이라, 며칠 된 이슈도 후속 기사 하나만 붙으면 새것으로 보였고, 많이 본 뉴스(하루 단위) 순위 덕에 Reach도 그대로 높았다.
 - 사망·재난·사건사고 등 무거운 이슈: 점수와 별개로 `tone: "heavy"` 태그 → 제목/노출 정책은 편집자가 결정
 - `heat = clamp(0, 100, Reach + Spread + Velocity + Substance - penalty)` (소수 1자리), 동점이면 Reach 높은 순 → 최신순
 - `momentum`: `five_minutes` 매칭 또는 랭킹 5계단 이상 상승 시 `급상승`, 오늘 첫 등장 시 `신규`, 그 외 `지속`

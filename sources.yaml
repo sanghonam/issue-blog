@@ -80,3 +80,6 @@ settings:
     blog_point: 5
     press_point: 2.5
     snapshot_interval_hours: 1
+    old_onset_hours: 24               # 처음 터진 지 이 시간 넘으면 -old_onset_penalty (2026-12-30)
+    old_onset_penalty: 20
+    max_onset_hours: 48               # 이 시간 넘은 이슈는 후보에서 뺌

@@ -21,6 +21,11 @@ DEFAULT_SCORING: dict[str, Any] = {
     "reach_weights": {"most_viewed": 40, "five_minutes": 15, "sympathy": 20, "trend": 15},
     "blog_point": 5,
     "press_point": 2.5,
+    # 2026-12-30: 이슈가 처음 터진 시각(가장 이른 기사·글) 기준 신선도. 후속 기사 하나만 새로 나와도
+    # '최신 항목'은 새것이라, 하루 지난 이슈가 계속 화제성 상위로 잡혔다.
+    "old_onset_hours": 24,   # 처음 터진 지 이 시간 넘으면 old_onset 감점
+    "old_onset_penalty": 20,
+    "max_onset_hours": 48,   # 이 시간 넘으면 후보 풀에서 아예 뺌
 }
 BLOG_CAP = 15
 PRESS_CAP = 10
@@ -98,7 +103,13 @@ def is_first_seen(issue: dict[str, Any], prev_issues: list[dict[str, Any]] | Non
 # ---------------------------------------------------------------------------
 
 
-def common_flags(issue: dict[str, Any], now: datetime | None) -> list[str]:
+def onset_age_hours(issue: dict[str, Any], now: datetime | None) -> float | None:
+    """이슈가 처음 터진 뒤 지난 시간 = 가장 이른 (시각까지 있는) 기사·글 기준."""
+    times = precise_times(issue.get("item_times") or [])
+    return (now - min(times)).total_seconds() / 3600 if (now and times) else None
+
+
+def common_flags(issue: dict[str, Any], now: datetime | None, old_onset_hours: float = 24) -> list[str]:
     flags = []
     statuses = issue.get("statuses") or {}
     if statuses and set(statuses) <= {"루머"}:
@@ -108,6 +119,9 @@ def common_flags(issue: dict[str, Any], now: datetime | None) -> list[str]:
     times = precise_times(issue.get("item_times") or [])
     if now is not None and times and (now - max(times)).total_seconds() > 24 * 3600:
         flags.append("stale")
+    onset = onset_age_hours(issue, now)
+    if onset is not None and onset > old_onset_hours:
+        flags.append("old_onset")
     return flags
 
 
@@ -131,8 +145,10 @@ def score_issue(
     age_h = (now - max(times)).total_seconds() / 3600 if (now and times) else None
     recent3 = sum(1 for t in times if now and 0 <= (now - t).total_seconds() <= 3 * 3600)
     first_seen = is_first_seen(issue, prev_issues)
-    flags = common_flags(issue, now)
-    penalty = 10 * ("rumor" in flags) + 5 * ("single_source" in flags) + 10 * ("stale" in flags)
+    flags = common_flags(issue, now, float(cfg["old_onset_hours"]))
+    penalty = 10 * ("rumor" in flags) + 5 * ("single_source" in flags) + 10 * ("stale" in flags) \
+        + float(cfg["old_onset_penalty"]) * ("old_onset" in flags)
+    onset_h = onset_age_hours(issue, now)
 
     # ① Heat
     rw = {**DEFAULT_SCORING["reach_weights"], **(cfg.get("reach_weights") or {})}
@@ -177,6 +193,7 @@ def score_issue(
         "trend_keyword": {"rank": trend_rank, "keyword": trend_kw} if trend_rank is not None else None,
         "first_seen": first_seen,
         "latest_age_hours": round(age_h, 1) if age_h is not None else None,
+        "onset_age_hours": round(onset_h, 1) if onset_h is not None else None,
         "momentum": momentum,
         "flags": flags,
     })
@@ -215,7 +232,9 @@ def select_issues(issues: list[dict[str, Any]], n: int, scoring: dict[str, Any] 
     weights = {**DEFAULT_SCORING["pick_weights"], **(cfg.get("pick_weights") or {})}
     pool_size, anchor_n = slot_counts(n, float(cfg["candidate_ratio"]), float(cfg["anchor_ratio"]))
     scored = [dict(i, pick_score=pick_score(i, weights)) for i in issues]
-    by_heat = sorted(scored, key=_heat_key)
+    max_onset = float(cfg["max_onset_hours"])
+    too_old = lambda i: (i.get("onset_age_hours") or 0) > max_onset  # noqa: E731 — 처음 터진 지 오래된 이슈는 후보에서 뺌
+    by_heat = sorted((i for i in scored if not too_old(i)), key=_heat_key)
     pool = by_heat[:pool_size]
     anchors = pool[:anchor_n]
     rest = sorted(pool[anchor_n:], key=lambda i: (-i["pick_score"], _heat_key(i)))[: max(0, n - len(anchors))]
@@ -233,6 +252,8 @@ def select_issues(issues: list[dict[str, Any]], n: int, scoring: dict[str, Any] 
         else:
             i["role"] = "pick"
         i["in_pool"] = id(i) in pool_ids
+        if too_old(i):
+            i["flags"] = list(i.get("flags") or []) + ["expired"]
         i["selected"] = id(i) in chosen_ids
         i["post_order"] = None
     for order, i in enumerate(chosen, start=1):
