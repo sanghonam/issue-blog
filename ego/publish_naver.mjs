@@ -394,9 +394,9 @@ try {
         await page.click(SEL.body, { label: "본문 칸 누르기" });
         await ensureCenter();
       } else if (a.op === "heading") {
+        // 본문 소제목 = 앞 줄을 비운 '굵은 한 줄' (2026-12-30 사용자 승인, 홈판 분석 제안 7: 잘 뜨는 글은 에디터 소제목 서식을 6~13%만 씀)
+        // 글 끝 '같이 보면 좋은 글' 줄은 아래 related에서 따로 넣는다
         if ((await lastKind()) !== "text") await goEnd();
-        await page.click(SEL.formatBtn, { label: "글 서식 열기" });
-        await page.click(SEL.formatTitle, { label: "소제목 고르기" });
         await ensureCenter();
         await page.click(SEL.boldBtn, { label: "굵게 켜기" });
         await typeHuman(a.text);

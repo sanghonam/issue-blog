@@ -209,6 +209,12 @@ def body_check(draft: dict[str, Any], material: dict[str, Any]) -> dict[str, Any
         for g in grams:
             first.setdefault(g, k)
 
+    # B-9d 소제목 키워드: 소제목에 주인공·작품 이름이 하나도 없음 (2026-12-30, 홈판 분석 제안 7: 다른 연예 글은 소제목의 40~59%에 제목 키워드)
+    keys = [norm_quote(x) for x in names + works if x]
+    for k, b in enumerate(draft.get("blocks") or []):
+        if b.get("type") == "heading" and keys and not any(x in norm_quote(b.get("text") or "") for x in keys):
+            items.append(_item("B-9d", "W", f"소제목에 주인공·작품 이름 없음: {b.get('text')}", k))
+
     # B-9c 소제목 앞뒤: 소제목 뒤 첫 문단이 잇는 말로 시작하거나, 소제목 앞 문단이 여운(~텐데요)으로 끝남 (2026-12-29 사용자 지적)
     blocks = draft.get("blocks") or []
     for h, hb in enumerate(blocks):

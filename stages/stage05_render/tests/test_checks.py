@@ -198,3 +198,12 @@ def test_tag_count_range_2026_12_30():
     assert "B-10" not in ids(ck.body_check(draft_of(GOOD, tags=eight), MATERIAL))
     r = ck.body_check(draft_of(GOOD, tags=eight[:4]), MATERIAL)
     assert any("4개" in i["reason"] for i in r["items"] if i["id"] == "B-10")
+
+
+def test_heading_needs_name_or_work_2026_12_30():
+    def with_heading(text):
+        d = draft_of(GOOD)
+        d["blocks"].insert(1, {"type": "heading", "text": text})
+        return d
+    assert "B-9d" in ids(ck.body_check(with_heading("눈물의 고백"), MATERIAL), "W")
+    assert "B-9d" not in ids(ck.body_check(with_heading("이효리의 눈물 고백"), MATERIAL))
