@@ -346,7 +346,7 @@ def build(accounts: list[dict[str, Any]], days_by_blog: dict[str, list[dict[str,
         series.append({"name": a["label"], "account": a["name"], "blog_id": a["blog_id"], "topic": a["topic_label"],
                        "uv": [int((by.get(d) or {}).get("uv") or 0) for d in dates],
                        "cv": [int((by.get(d) or {}).get("cv") or 0) for d in dates]})
-    return {"made_at": datetime.now(KST).strftime("%Y-%m-%d %H:%M"), "end": end.isoformat(),
+    return {"made_at": datetime.now(KST).strftime("%Y-%m-%d %H:%M"), "end": end.isoformat(), "today": today.isoformat(),
             "periods": periods, "dates": dates, "series": series}
 
 

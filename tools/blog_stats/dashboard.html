@@ -343,9 +343,11 @@ function renderPosts(p) {
   const sp = document.getElementById("sortPick");
   sp.innerHTML = sorts.map(([k, l]) => `<button type="button" data-s="${k}" aria-pressed="${k === pubSort}">${l}</button>`).join("");
   sp.querySelectorAll("button").forEach((x) => x.addEventListener("click", () => { pubSort = x.dataset.s; renderPosts(p); }));
+  const counted = (x) => String(x.at || "").slice(0, 10) <= p.end;
   document.getElementById("blogSums").innerHTML = blogs.map((b) => {
     const xs = all.filter((x) => x.blog === b), sum = (k) => xs.reduce((a, x) => a + x[k], 0);
-    return `<div class="t">${chip(b)} 발행 <b>${xs.length}</b>편 · 조회 ${fmt(sum("cv"))} · 공감 ${fmt(sum("like"))}</div>`;
+    const late = xs.filter((x) => !counted(x)).length;
+    return `<div class="t">${chip(b)} 발행 <b>${xs.length}</b>편 · 조회 ${fmt(sum("cv"))} · 공감 ${fmt(sum("like"))}${late ? ` <span class="mini">(오늘 발행 ${late}편은 내일 셈)</span>` : ""}</div>`;
   }).join("");
   let rows = all.filter((x) => pubBlog === "전체" || x.blog === pubBlog);
   rows = [...rows].sort((a, b) => (pubSort === "at" ? String(b.at || "").localeCompare(String(a.at || "")) : b[pubSort] - a[pubSort]));
@@ -356,7 +358,9 @@ function renderPosts(p) {
         <td class="title">${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : `${esc(x.title)} <span class="mini">(주소 기록 없음)</span>`}
           <div class="mini">${x.hook ? hookName(x.hook) + " · " : ""}${x.chars ? fmt(x.chars) + "자 · " : ""}${x.images != null ? "사진 " + x.images + "장" : ""}</div>
           ${x.tags.length ? `<div class="tags">${x.tags.map((t) => `<span>#${esc(t)}</span>`).join("")}</div>` : ""}</td>
-        <td class="n"><b>${fmt(x.cv)}</b></td><td class="n">${fmt(x.like)}</td><td class="n">${fmt(x.home)}</td><td class="n">${fmt(x.search)}</td></tr>`).join("")
+        ${String(x.at || "").slice(0, 10) > p.end
+          ? `<td class="n mini" colspan="4">${String(x.at).slice(0, 10) === DATA.today ? "오늘" : "기간 뒤"} 발행이라 아직 안 셈<br>(${md(p.end)}까지만 셉니다)</td>`
+          : `<td class="n"><b>${fmt(x.cv)}</b></td><td class="n">${fmt(x.like)}</td><td class="n">${fmt(x.home)}</td><td class="n">${fmt(x.search)}</td>`}</tr>`).join("")
     : `<tr><td class="empty">발행 기록이 없어요</td></tr>`;
 }
 
