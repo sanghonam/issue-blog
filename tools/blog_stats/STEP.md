@@ -162,3 +162,18 @@
   - [x] 테스트 통과
   - [x] 발행 글 탭에 오늘(12-31) 글이 없고, "지금까지" 칸이 없음
 - **커밋**: `fix(blog_stats): Step 11 다시 어제 기준으로만 (지금까지 칸 되돌림)`
+
+### Step 12. 오늘 현황 대시보드 (원할 때 보기)
+
+- **목표**: 어제 최종본(`dashboard.html`, 매일 아침 자동)과 따로, 보고 싶을 때 그 시각까지 쌓인 오늘 숫자로 `out/blog_stats/today.html`을 만든다 (2026-12-31 사용자).
+- **파일**: `tools/blog_stats/report.py`(`--today`), `tools/blog_stats/dashboard.html`, `tools/blog_stats/test_report.py`
+- **구현 내용**:
+  - `--today`: 블로그마다 오늘 하루치(조회·공감·유입·검색어·글별 유입·이웃)를 받아 `data/blog_stats/<블로그>/today.json`에 덮어쓴다(날짜 파일·캐시와 섞지 않음, 다른 날 받은 것은 버림).
+  - 오늘 방문자수는 네이버가 다음 날 주므로 오늘 현황은 **조회수 기준**(블로그별 비율·주제별도 조회수). 방문자 카드는 "-"와 "네이버가 내일 알려 줘요".
+  - 기간 버튼은 "오늘 HH:MM 기준" 하나. 30일 흐름 그래프는 어제까지 그대로. 발행 글 탭은 오늘까지 발행한 글 + 오늘 몫 숫자.
+  - 화면이 처음 고르는 기간을 데이터의 첫 기간으로 (오늘 현황엔 "yesterday"가 없어서 비어 보였음).
+- **검증**: `python -m pytest tools/blog_stats -q` 그리고 `python -X utf8 tools/blog_stats/report.py --today`
+- **완료 조건**:
+  - [x] 테스트 통과
+  - [x] today.html이 열리고 탭 4개가 오늘 숫자로 나옴 (12-31 12:39 기준 조회 245회)
+- **커밋**: `feat(blog_stats): Step 12 오늘 현황 대시보드 (--today)`

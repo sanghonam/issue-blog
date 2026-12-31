@@ -128,8 +128,8 @@ details summary { cursor: pointer; color: var(--text-secondary); }
   <div class="grid kpis" id="kpis"></div>
 
   <section class="card">
-    <h2>블로그별 방문자</h2>
-    <p class="hint">어느 블로그가 방문자를 얼마나 맡았는지. 방문자가 많은 순서.</p>
+    <h2 id="blogsTitle">블로그별 방문자</h2>
+    <p class="hint" id="blogsHint">어느 블로그가 방문자를 얼마나 맡았는지. 방문자가 많은 순서.</p>
     <div class="scroll"><table id="blogs"></table></div>
     <div class="topics" id="topics"></div>
   </section>
@@ -197,7 +197,7 @@ details summary { cursor: pointer; color: var(--text-secondary); }
   <div class="tab" id="tab-posts" hidden>
     <section class="card">
       <h2>블로그별 발행 글</h2>
-      <p class="hint">어제까지 우리가 자동 발행한 글. 조회·공감·홈판·검색은 위에서 고른 기간(어제까지) 기준입니다. 오늘 올린 글은 내일 나와요.</p>
+      <p class="hint" id="pubHint"></p>
       <div class="seg" role="group" aria-label="블로그" id="blogPick" style="flex-wrap:wrap;margin-bottom:12px"></div>
       <div class="topics" id="blogSums" style="margin:0 0 12px"></div>
       <div class="seg" role="group" aria-label="정렬" id="sortPick" style="margin-bottom:10px"></div>
@@ -245,7 +245,7 @@ const TOPIC = Object.fromEntries(DATA.series.map((s) => [s.name, s.topic]));
 const chip = (name) => `<span class="chip"><span class="dot" style="background:${COLOR[name]}"></span>${esc(name)}</span>`;
 const md = (iso) => { const [, m, d] = iso.split("-"); return `${+m}/${+d}`; };
 
-let current = "yesterday";
+let current = Object.keys(DATA.periods)[0];  // 어제 최종본은 "yesterday", 오늘 현황은 "today"
 let tab = (location.hash || "#all").slice(1);
 const HOOK = { T1: "리액션 떡밥형", T2: "궁금증·답 숨김형", T3: "전언·놀람형", T4: "숫자 임팩트형", T5: "관계·케미 도치형",
   T6: "대비·희비형", T7: "작품 리뷰형", T8: "담담 사실형" };
@@ -399,27 +399,38 @@ function render() {
   renderSearch(p);
   renderPosts(p);
   const span = p.start === p.end ? p.end : `${p.start} ~ ${p.end}`;
-  document.getElementById("sub").textContent = `${p.label}: ${span} · 만든 시각 ${DATA.made_at} · 오늘은 숫자가 아직 쌓이는 중이라 빼고 어제까지 셉니다`;
+  const today = DATA.mode === "today";
+  document.getElementById("sub").textContent = today
+    ? `${p.label} · 아직 쌓이는 중인 숫자예요 · 방문자수는 네이버가 내일 줘서 오늘은 조회수로 봅니다 · 어제까지 최종본은 dashboard.html`
+    : `${p.label}: ${span} · 만든 시각 ${DATA.made_at} · 오늘은 숫자가 아직 쌓이는 중이라 빼고 어제까지 셉니다`;
+  if (today) document.querySelector("h1").textContent = "오늘 블로그 현황";
+  const K = p.no_uv ? "cv" : "uv", KU = p.no_uv ? "회" : "명", KL = p.no_uv ? "조회수" : "방문자";
+  document.getElementById("blogsTitle").textContent = `블로그별 ${KL}`;
+  document.getElementById("blogsHint").textContent = `어느 블로그가 ${KL === "방문자" ? "방문자를" : "조회를"} 얼마나 맡았는지. ${KL}가 많은 순서.`;
+  document.getElementById("pubHint").textContent = today
+    ? "오늘까지 우리가 자동 발행한 글. 조회·공감·홈판·검색은 오늘 지금까지 쌓인 몫입니다."
+    : "어제까지 우리가 자동 발행한 글. 조회·공감·홈판·검색은 위에서 고른 기간(어제까지) 기준입니다. 오늘 올린 글은 내일 나와요.";
 
   const t = p.total;
   const kpi = (label, n, unit) => `<div class="card kpi"><div class="label">${label}</div><div class="num">${fmt(n)}<span class="unit">${unit}</span></div></div>`;
   document.getElementById("kpis").innerHTML =
-    kpi("총 방문자", t.uv, "명") + kpi("조회수", t.cv, "회") + kpi("받은 공감", t.like, "개") +
+    (p.no_uv ? `<div class="card kpi"><div class="label">총 방문자</div><div class="num">-</div><div class="mini">네이버가 내일 알려 줘요</div></div>`
+      : kpi("총 방문자", t.uv, "명")) + kpi("조회수", t.cv, "회") + kpi("받은 공감", t.like, "개") +
     `<div class="card kpi"><div class="label">늘어난 이웃</div><div class="num">${fmt(t.nb_add + t.nb_friend)}<span class="unit">명</span></div>
      <div class="mini">새 이웃 ${fmt(t.nb_add)} · 서로이웃 ${fmt(t.nb_friend)} · 끊김 ${fmt(t.nb_delete)}</div></div>`;
 
-  const maxUv = Math.max(1, ...p.blogs.map((b) => b.uv));
+  const maxUv = Math.max(1, ...p.blogs.map((b) => b[K]));
   document.getElementById("blogs").innerHTML =
-    `<tr><th>블로그</th><th>주제</th><th class="n">방문자</th><th class="barcell">비율</th><th class="n">조회수</th><th class="n">공감</th><th class="n">이웃 +/−</th></tr>` +
+    `<tr><th>블로그</th><th>주제</th><th class="n">${KL}</th><th class="barcell">비율</th><th class="n">조회수</th><th class="n">공감</th><th class="n">이웃 +/−</th></tr>` +
     p.blogs.map((b) => `<tr>
       <td><span class="dot" style="background:${COLOR[b.name]}"></span><b>${esc(b.name)}</b> <span class="sub">${esc(b.blog_id)}</span></td>
       <td>${esc(b.topic)}</td>
-      <td class="n"><b>${fmt(b.uv)}</b>명</td>
-      <td class="barcell"><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="width:${(b.uv / maxUv) * 100}%"></div><span class="sub">${b.uv_share}%</span></div></td>
+      <td class="n"><b>${fmt(b[K])}</b>${KU}</td>
+      <td class="barcell"><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="width:${(b[K] / maxUv) * 100}%"></div><span class="sub">${b[K + "_share"]}%</span></div></td>
       <td class="n">${fmt(b.cv)}</td><td class="n">${fmt(b.like)}</td>
       <td class="n">+${fmt(b.nb_add + b.nb_friend)} / −${fmt(b.nb_delete)}</td></tr>`).join("");
   document.getElementById("topics").innerHTML = p.topics.map((x) =>
-    `<div class="t">${esc(x.topic)} (블로그 ${x.blogs}곳) · 방문자 <b>${fmt(x.uv)}</b>명 · ${x.uv_share}% · 공감 ${fmt(x.like)}</div>`).join("");
+    `<div class="t">${esc(x.topic)} (블로그 ${x.blogs}곳) · ${KL} <b>${fmt(x[K])}</b>${KU} · ${x[K + "_share"]}% · 공감 ${fmt(x.like)}</div>`).join("");
 
   const postRows = (list, key, unit) => list.length
     ? list.slice(0, 10).map((x, i) => `<tr><td class="rank">${i + 1}</td>

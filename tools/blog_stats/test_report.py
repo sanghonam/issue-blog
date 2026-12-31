@@ -142,3 +142,20 @@ def test_relation_by_date_splits_add_friend_delete():
                  {"date": ["2026-12-30", "2026-12-29"], "add": [0, 1], "delete": [6, 0], "friend": [2, 0]})]
     assert report.relation_by_date([resp]) == {"2026-12-30": {"nb_add": 0, "nb_friend": 2, "nb_delete": 6},
                                                 "2026-12-29": {"nb_add": 1, "nb_friend": 0, "nb_delete": 0}}
+
+
+def test_build_today_uses_today_only_and_marks_no_visitors(tmp_path: Path):
+    acc = {**ACCS[0], "blog_id": "ba"}
+    (tmp_path / "ba").mkdir()
+    today_day = {**day("2026-12-31", None, 38, 13, [("장도연 글", "http://blog.naver.com/x/7", 6)]), "fetched_at": "2026-12-31T12:40:00+09:00"}
+    (tmp_path / "ba" / report.TODAY_FILE).write_text(json.dumps(today_day, ensure_ascii=False), encoding="utf-8")
+    td = report.load_today([acc], date(2026, 12, 31), stats_dir=tmp_path)
+    assert report.load_today([acc], date(2027, 1, 1), stats_dir=tmp_path) == {"ba": []}  # 다른 날 것은 버림
+    meta = {"7": {"account": "a", "title": "장도연 글", "url": "u/7", "at": "2026-12-31T07:40:00+09:00"}}
+    data = report.build_today([acc], {"ba": [day("2026-12-30", 30, 40, 4)]}, td, date(2026, 12, 31), meta)
+    p = data["periods"]["today"]
+    assert data["mode"] == "today" and list(data["periods"]) == ["today"]
+    assert p["no_uv"] and p["label"] == "오늘 12:40 기준" and p["total"]["cv"] == 38
+    assert [(x["title"], x["cv"]) for x in p["published"]] == [("장도연 글", 6)]
+    assert data["dates"][-1] == "2026-12-30"  # 30일 흐름은 어제까지
+    assert "방문자수는 내일 나옴" in report.summary_text(data, ("today",))

@@ -308,19 +308,21 @@ def aggregate(accounts: list[dict[str, Any]], days_by_blog: dict[str, list[dict[
     total = {k: sum(b[k] for b in blogs) for k in SUM_KEYS}
     for b in blogs:
         b["uv_share"] = pct(b["uv"], total["uv"])
+        b["cv_share"] = pct(b["cv"], total["cv"])
     topics = {}
     for b in blogs:
         t = topics.setdefault(b["topic"], {"topic": b["topic"], "uv": 0, "cv": 0, "like": 0, "blogs": 0})
         t["uv"] += b["uv"]; t["cv"] += b["cv"]; t["like"] += b["like"]; t["blogs"] += 1
     for t in topics.values():
         t["uv_share"] = pct(t["uv"], total["uv"])
+        t["cv_share"] = pct(t["cv"], total["cv"])
     ref_total = sum(referers.values())
     # 제목이 비어 오는 글 = 지웠거나 비공개로 돌린 글. 순위에서 뺀다 (2026-12-31 사용자). 합계(방문자·조회수)는 네이버 숫자 그대로
     plist = [e for e in posts.values() if e["title"]]
     return {
         "start": start, "end": end, "total": total,
-        "blogs": sorted(blogs, key=lambda b: -b["uv"]),
-        "topics": sorted(topics.values(), key=lambda t: -t["uv"]),
+        "blogs": sorted(blogs, key=lambda b: (-b["uv"], -b["cv"])),
+        "topics": sorted(topics.values(), key=lambda t: (-t["uv"], -t["cv"])),
         "posts_cv": sorted([p for p in plist if p["cv"]], key=lambda p: (-p["cv"], -p["like"]))[:top],
         "posts_like": sorted([p for p in plist if p["like"]], key=lambda p: (-p["like"], -p["cv"]))[:top],
         "referers": [{"name": n, "cv": c, "share": pct(c, ref_total)} for n, c in sorted(referers.items(), key=lambda x: -x[1])],
@@ -346,8 +348,66 @@ def build(accounts: list[dict[str, Any]], days_by_blog: dict[str, list[dict[str,
         series.append({"name": a["label"], "account": a["name"], "blog_id": a["blog_id"], "topic": a["topic_label"],
                        "uv": [int((by.get(d) or {}).get("uv") or 0) for d in dates],
                        "cv": [int((by.get(d) or {}).get("cv") or 0) for d in dates]})
-    return {"made_at": datetime.now(KST).strftime("%Y-%m-%d %H:%M"), "end": end.isoformat(), "today": today.isoformat(),
-            "periods": periods, "dates": dates, "series": series}
+    return {"mode": "daily", "made_at": datetime.now(KST).strftime("%Y-%m-%d %H:%M"), "end": end.isoformat(),
+            "today": today.isoformat(), "periods": periods, "dates": dates, "series": series}
+
+
+# ---------- 오늘 현황 (Step 12) ----------
+# 어제 최종본(매일 아침 자동)과 따로, 보고 싶을 때 그 시각까지 쌓인 오늘 숫자를 본다 (2026-12-31 사용자).
+# 오늘 방문자수는 네이버가 다음 날 주므로 오늘 현황은 조회수 기준이다.
+
+TODAY_FILE = "today.json"
+
+
+def collect_today(accounts: list[dict[str, Any]]) -> list[str]:
+    today = today_kst().isoformat()
+    work = OUT_DIR / "work_today"
+    work.mkdir(parents=True, exist_ok=True)
+    need_login = []
+    for acc in accounts:
+        print(f"[blog_stats] {acc['name']}({acc['blog_id']}): 오늘 숫자 받는 중…", flush=True)
+        res = run_fetch(acc, [today], work)
+        if res.get("status") == "ok":
+            raw = (res.get("days") or {}).get(today) or {}
+            day = parse_day(today, raw, None)
+            day.update(relation_by_date(res.get("relation") or []).get(today) or {"nb_add": 0, "nb_friend": 0, "nb_delete": 0})
+            day.update({"blog_id": acc["blog_id"], "name": acc["name"], "topic": acc["topic"],
+                        "fetched_at": datetime.now(KST).isoformat(timespec="seconds"), "final": False})
+            d = STATS_DIR / acc["blog_id"]
+            d.mkdir(parents=True, exist_ok=True)
+            (d / TODAY_FILE).write_text(json.dumps(day, ensure_ascii=False, indent=1), encoding="utf-8")
+        elif res.get("status") == "login_required":
+            need_login.append(acc["name"])
+            print(f"[blog_stats]   로그인 필요: ego lite {acc['profile']}에서 네이버에 로그인해 주세요", file=sys.stderr)
+        else:
+            print(f"[blog_stats]   실패: {res.get('error')}", file=sys.stderr)
+    return need_login
+
+
+def load_today(accounts: list[dict[str, Any]], today: date, stats_dir: Path = STATS_DIR) -> dict[str, list[dict[str, Any]]]:
+    out = {}
+    for a in accounts:
+        try:
+            d = json.loads((stats_dir / a["blog_id"] / TODAY_FILE).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            d = None
+        out[a["blog_id"]] = [d] if d and d.get("date") == today.isoformat() else []  # 다른 날 받은 것은 버림
+    return out
+
+
+def build_today(accounts: list[dict[str, Any]], days_by_blog: dict[str, list[dict[str, Any]]],
+                today_days: dict[str, list[dict[str, Any]]], today: date, meta: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
+    data = build(accounts, days_by_blog, today, meta)  # 30일 흐름 그래프는 어제까지 그대로
+    meta = meta or {}
+    t = today.isoformat()
+    fetched = max((d[0]["fetched_at"] for d in today_days.values() if d), default=None)
+    at = fetched[11:16] if fetched else datetime.now(KST).strftime("%H:%M")
+    data["periods"] = {"today": {"label": f"오늘 {at} 기준", "no_uv": True, **aggregate(accounts, today_days, t, t),
+                                 "analysis": analyze.analyze(accounts, today_days, t, t, meta),
+                                 "published": analyze.published_posts(accounts, today_days, t, t, meta)}}
+    data["mode"] = "today"
+    data["end"] = t
+    return data
 
 
 # ---------- 글 요약 (터미널·채팅용) ----------
@@ -364,10 +424,14 @@ def summary_text(data: dict[str, Any], keys: tuple[str, ...] = ("yesterday", "d7
         t = p["total"]
         span = p["end"] if p["start"] == p["end"] else f"{p['start']} ~ {p['end']}"
         out.append(f"■ {p['label']} ({span})")
-        out.append(f"  방문자 {t['uv']:,}명 · 조회 {t['cv']:,}회 · 공감 {t['like']:,}개 · "
+        out.append((f"  (방문자수는 내일 나옴) " if p.get("no_uv") else f"  방문자 {t['uv']:,}명 · ") + f"조회 {t['cv']:,}회 · 공감 {t['like']:,}개 · "
                    f"이웃 새로 {t['nb_add']:,} · 서로이웃 {t['nb_friend']:,} · 끊김 {t['nb_delete']:,}")
-        out.append("  블로그별 방문자: " + " / ".join(f"{b['name']}({b['topic']}) {b['uv']:,}명 {b['uv_share']}%" for b in p["blogs"]))
-        out.append("  주제별: " + " / ".join(f"{x['topic']} {x['uv']:,}명 {x['uv_share']}%" for x in p["topics"]))
+        if p.get("no_uv"):
+            out.append("  블로그별 조회: " + " / ".join(f"{b['name']}({b['topic']}) {b['cv']:,}회 {b['cv_share']}%" for b in p["blogs"]))
+            out.append("  주제별: " + " / ".join(f"{x['topic']} {x['cv']:,}회 {x['cv_share']}%" for x in p["topics"]))
+        else:
+            out.append("  블로그별 방문자: " + " / ".join(f"{b['name']}({b['topic']}) {b['uv']:,}명 {b['uv_share']}%" for b in p["blogs"]))
+            out.append("  주제별: " + " / ".join(f"{x['topic']} {x['uv']:,}명 {x['uv_share']}%" for x in p["topics"]))
         out.append("  조회 많은 글: " + " | ".join(f"{short(x['title'])} {x['cv']:,} ({x['blog']})" for x in p["posts_cv"][:5]))
         out.append("  공감 많은 글: " + " | ".join(f"{short(x['title'])} {x['like']:,} ({x['blog']})" for x in p["posts_like"][:5]))
         out.append("  유입경로: " + " / ".join(f"{x['name']} {x['share']}%" for x in p["referers"][:5]))
@@ -395,6 +459,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--days", type=int, default=30, help="받을 날 수 (오늘 포함, 기본 30)")
     p.add_argument("--offline", action="store_true", help="받지 않고 모아 둔 것만으로 만들기")
     p.add_argument("--only", help="이 계정 이름(또는 블로그 아이디)만 받기")
+    p.add_argument("--today", action="store_true", help="오늘 현황: 지금까지 쌓인 오늘 숫자로 out/blog_stats/today.html 만들기")
     args = p.parse_args(argv)
 
     accounts = load_accounts()
@@ -407,15 +472,22 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[blog_stats] 발행 회차가 도는 중이라 받지 않음 ({', '.join(busy)}). 끝난 뒤 다시 돌리세요.", file=sys.stderr)
             return 3
         update_blog_names(accounts)
-        if collect(accounts, args.days):
+        if (collect_today(accounts) if args.today else collect(accounts, args.days)):
             code = 4
-    data = build(load_accounts(), load_days(load_accounts()), today_kst(), analyze.load_publish_meta(ROOT))
+    accs, today = load_accounts(), today_kst()
+    meta = analyze.load_publish_meta(ROOT)
+    if args.today:
+        data = build_today(accs, load_days(accs), load_today(accs, today), today, meta)
+        name, keys = "today", ("today",)
+    else:
+        data = build(accs, load_days(accs), today, meta)
+        name, keys = "dashboard", ("yesterday", "d7")
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    (OUT_DIR / "summary.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-    html_path = OUT_DIR / "dashboard.html"
+    (OUT_DIR / ("today.json" if args.today else "summary.json")).write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    html_path = OUT_DIR / f"{name}.html"
     html_path.write_text(render_html(data), encoding="utf-8")
     print()
-    print(summary_text(data))
+    print(summary_text(data, keys))
     print(f"\n[blog_stats] 대시보드: {html_path}")
     return code
 
