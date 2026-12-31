@@ -46,7 +46,7 @@ python -X utf8 stages/stage07_publish/run_once.py --mode save
 
 > docs/routines/run.md 로 루틴 등록해줘. 발행 6개(issue-blog-run-1~6, 매일 반복, 시각은 schedule.fire_times, 프롬프트의 `--slot 1`은 루틴 번호로).
 
-- 프롬프트 원문: [`docs/routines/run.md`](routines/run.md)(발행 한 번). 계획 루틴(`planner.md`)은 2026-12-31부터 쓰지 않는다
+- 프롬프트 원문: [`docs/routines/run.md`](routines/run.md)(발행 한 번)
 - 반복 시각: 1~6번 차례로 `45 0`, `45 1`, `45 8`, `45 12`, `45 19`, `45 20` (cron 분·시, 매일)
 - **프롬프트 안 "작업 폴더" 경로를 새 PC의 경로로 바꾼다.**
 - 등록 뒤 각 루틴 편집에서 **🛡 권한을 "자동"으로**, **워크트리는 끔**(발행 기록 `out/`을 같이 써야 함).
