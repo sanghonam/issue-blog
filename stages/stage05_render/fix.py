@@ -5,6 +5,7 @@ review_post(초안) 순서
 2. 본문 검사: 코드(checks.body_check) + Haiku(qa.body_qa)
 3. 걸린 문단만 Writer에 다시 요청 (최대 2회). 1회차는 F + 가독성 경고(B-3·B-6c·B-6b), 2회차는 F만.
    다시 쓴 문단의 큰따옴표 발언이 원문에 없으면 그 문단은 원래대로 둔다.
+   그래도 남은 사실·주장·추측 F(B-14~16)는 걸린 문장만 빼고 W로 내린다 (글 전체를 막지 않음, 2026-12-31)
 4. 제목: 후보 검사·고르기. 전부 탈락이면 탈락 사유를 붙여 제목만 다시 요청(최대 2회), 그래도 안 되면 폴백(W)
 5. 결과를 draft["review"]에 남긴다 (미리보기 맨 위 + render_report의 review_log)
 """
@@ -21,10 +22,13 @@ from stages.stage05_render.material import norm_quote, source_text
 from stages.stage05_render.qa import body_qa
 from stages.stage05_render.writer import WRITER_SCHEMA, body_stats, recheck_marks
 
-PROMPT_VERSION = "fix-v1"
+PROMPT_VERSION = "fix-v2"  # v2: 남은 사실 F는 문장만 뺌
 BODY_ROUNDS = 2
 TITLE_ROUNDS = 2
 SOFT_FIX = {"B-3", "B-6c", "B-6b", "B-7b", "B-7c", "B-9b", "B-9c", "B-18"}   # 1회차에만 고치는 경고 (가독성은 항상 챙긴다, 2026-12-29)
+
+HARD_F = {"B-14", "B-15", "B-16"}  # 모델 검사의 사실·주장·추측. 고치기 뒤에도 남으면 그 문장만 뺀다
+_SQUASH = re.compile(r"[\s\"'“”‘’.,!?~]")
 
 from topics.entertain.write.review_prompts import FIX_SYSTEM  # noqa: E402,F401  주제 몫 (DESIGN §9.3)
 FIX_SCHEMA: dict[str, Any] = {
@@ -66,6 +70,31 @@ def drop_mismatched_photos(draft: dict[str, Any], items: list[dict[str, Any]]) -
             left -= 1
             draft["blocks"][k - 1] = dict(b, file=None, dropped=f"B-18 {it['reason'][:80]}")
             out.append(k - 1)
+    return out
+
+
+def drop_flagged_sentences(draft: dict[str, Any], items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """고치기 횟수를 다 쓰고도 남은 사실·주장·추측 F(B-14~16): 글 전체를 막지 않고 걸린 문장만 뺀다.
+    (2026-12-31 사용자 결정: 차태현 글이 '입시' → '대학 입시' 한 단어로 통째로 발행이 막힘. 마지막 검사에서 처음
+    걸린 문장은 고칠 기회가 없었음.) 뺀 항목은 W로 내리고 사유 앞에 '문장 뺌'을 붙인다.
+    문장을 못 찾거나, 빼면 문단이 2줄 밑으로 줄면 그대로 둔다 (그 글은 지금처럼 발행하지 않음)."""
+    out = []
+    for it in items:
+        k, want = it.get("block"), _SQUASH.sub("", it.get("sentence") or "")
+        if it.get("grade") != "F" or it.get("id") not in HARD_F or k is None or len(want) < 6:
+            continue
+        b = draft["blocks"][k]
+        if b.get("type") != "paragraph":
+            continue
+        sents = ck.sentences(b["lines"])
+        hit = [n for n, s in enumerate(sents) if (t := _SQUASH.sub("", "".join(s))) and (want in t or t in want)]
+        rest = [ln for n, s in enumerate(sents) if n not in hit for ln in s]
+        if len(hit) != 1 or len(rest) < 2:
+            continue
+        gone = " ".join(sents[hit[0]])
+        draft["blocks"][k] = dict(b, lines=rest, fixed=True)
+        it.update(grade="W", reason=f"문장 뺌({it['id']}): {it.get('reason') or ''}")
+        out.append({"block": k, "id": it["id"], "sentence": gone})
     return out
 
 
@@ -145,6 +174,10 @@ def review_post(draft: dict[str, Any], material: dict[str, Any], call_fn: Callab
         cost += body["cost_usd"]
         log.append({"step": f"본문 고치기 {rnd}", "fixed": fx["fixed"], "kept": fx["kept"], "error": fx["error"],
                     "grade": body["grade"], "items": len(body["items"])})
+
+    cut = drop_flagged_sentences(draft, body["items"])
+    if cut:
+        log.append({"step": "남은 F 문장 뺌", "cut": cut})
 
     title = ck.pick_title(draft, material)
     for rnd in range(1, TITLE_ROUNDS + 1):

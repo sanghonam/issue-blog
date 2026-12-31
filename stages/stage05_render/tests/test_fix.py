@@ -92,3 +92,24 @@ def test_mismatched_photo_stays_when_drop_goes_below_minimum():
     d["blocks"] += [{"type": "image_slot", "file": f"e{k}.jpg"} for k in range(3)]  # 전부 5장
     assert fix.drop_mismatched_photos(d, [{"id": "B-18", "block": 3, "reason": "눈물 문단 옆 웃는 화보"}]) == []
     assert d["blocks"][2]["file"] == "x.jpg" and "dropped" not in d["blocks"][2]
+
+
+def test_leftover_fact_sentence_is_cut_not_blocked():
+    """고치기를 다 해도 남은 사실 F(B-14)는 그 문장만 빼고 W로 내린다 (2026-12-31 사용자 결정: 한 단어로 글 전체를 막지 않음)."""
+    d = make_draft()
+    d["blocks"][3]["lines"] = ["수찬 군은 최근 재수 끝에", "대학 입시를 끝냈다고 하네요", "그레이스 안이 준비한", "손톱 장식이 화제였습니다"]
+    bad = {"id": "B-14", "block": 3, "sentence": "수찬 군은 최근 재수 끝에 대학 입시를 끝냈다고 하네요", "reason": "원문에 '대학' 없음"}
+    fn, _ = fake_factory(["이효리는 손톱이", "아팠다고 털어놨습니다"], [[bad]])  # 검사할 때마다 같은 지적이 남음
+    d, info = fix.review_post(d, MATERIAL, fn, writer_model="w", qa_model="q", effort=None)
+    assert d["blocks"][3]["lines"] == ["그레이스 안이 준비한", "손톱 장식이 화제였습니다"]
+    item = next(i for i in d["review"]["items"] if i["id"] == "B-14")
+    assert item["grade"] == "W" and item["reason"].startswith("문장 뺌")
+    assert any(s["step"] == "남은 F 문장 뺌" for s in info["log"])
+
+
+def test_leftover_fact_sentence_stays_when_not_found_or_paragraph_too_short():
+    d = make_draft()
+    miss = {"id": "B-14", "grade": "F", "block": 3, "sentence": "초안에 없는 전혀 다른 문장입니다", "reason": "r"}
+    short = {"id": "B-16", "grade": "F", "block": 3, "sentence": "그레이스 안이 준비한 손톱 장식이 화제였네요", "reason": "r"}
+    assert fix.drop_flagged_sentences(d, [miss, short]) == []  # 못 찾음 / 빼면 문단이 빔
+    assert miss["grade"] == short["grade"] == "F" and len(d["blocks"][3]["lines"]) == 2
