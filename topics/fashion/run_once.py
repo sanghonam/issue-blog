@@ -86,6 +86,14 @@ LOCK_STALE_SEC = 7200       # 2시간 넘은 잠금은 죽은 것으로 본다 (
 OTHER_WAIT_SEC = 45 * 60    # 연예 회차가 도는 중이면 이만큼까지 기다린다 (같은 PC에서 브라우저·구글 검색을 같이 써서)
 
 
+def related_urls(feed: list[dict[str, Any]], logs: list[dict[str, Any]], title: str, tags: list[str]) -> list[str]:
+    """글 끝 '같이 보면 좋은 글' 2개의 주소. 그 블로그에 공개된 글(RSS)에서 같은 인물 → 겹치는 태그 → 최근 순.
+    Stage 7의 pick_related는 '스타·연예' 카테고리 글만 고르는데 패션 블로그 글은 기본 카테고리('게시판')라 하나도 안 붙었다
+    (2026-12-31, 글이 2개 넘는 블로그에도 안 붙음). 그래서 카테고리를 가리지 않고 여기서 골라 --related-url로 넘긴다."""
+    from stages.stage07_publish.related import CATEGORY, pick_related
+    return [r["url"] for r in pick_related([{**f, "category": CATEGORY} for f in feed], logs, title=title, tags=tags, mood=None)]
+
+
 def wait_other_topic(lock: Path, now: Any = time.time, sleep: Any = time.sleep, log: Any = print) -> int:
     """연예 회차 잠금이 살아 있으면 끝날 때까지 기다린다 (최대 OTHER_WAIT_SEC). 반환: 기다린 초."""
     waited = 0
@@ -242,6 +250,7 @@ def main(argv: list[str] | None = None) -> int:
         # 계정마다 1편 (글 순서 = 정보형·장면형 번갈아 점수순)
         from stages.stage07_publish.run import blocked_reason
         pairs, k = [], 0
+        rel: dict[str, list[str]] = {}
         for acc in accounts:
             while k < len(made):
                 i = made[k]
@@ -252,13 +261,20 @@ def main(argv: list[str] | None = None) -> int:
                     run.setdefault("blocked", []).append({"id": i, "why": why})
                     continue
                 pairs.append((acc["name"], i))
+                try:
+                    from stages.stage07_publish.related import fetch_rss, log_posts
+                    rel[i] = related_urls(fetch_rss(acc["blog_id"]), log_posts(ROOT / "out" / TOPIC, acc["name"]),
+                                          dr.get("title") or "", dr.get("tags") or []) if acc.get("blog_id") else []
+                except Exception as e:  # noqa: BLE001 — RSS를 못 읽으면 넣지 않고 발행은 계속
+                    print(f"[fashion] {i} 같이 보면 좋은 글 건너뜀: {e}")
                 break
         run["pairs"] = pairs
         def publish(k_pair: tuple[int, tuple[str, str]]) -> int:
             k, (acc_name, i) = k_pair
             time.sleep(k * PUBLISH_STAGGER_SEC)  # 브라우저 프로필을 한꺼번에 띄우지 않게 조금씩 늦춰 시작
             return step(f"publish {acc_name} {i}", ["stages/stage07_publish/run.py", "--date", date_iso, "--only", i,
-                                                      "--account", acc_name, "--mode", mode, "--drafts-dir", str(drafts)], log)
+                                                      "--account", acc_name, "--mode", mode, "--drafts-dir", str(drafts),
+                                                      *[x for u in rel.get(i) or [] for x in ("--related-url", u)]], log)
 
         # 계정마다 브라우저 프로필과 발행 기록 파일이 따로라 같이 돌린다 (PUBLISH_PARALLEL=1이면 차례로)
         t_pub = time.time()
