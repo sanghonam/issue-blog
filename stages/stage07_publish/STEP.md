@@ -3,9 +3,9 @@
 > 설계: `docs/DESIGN.md` §5 Stage 7. 지금 운영 방식의 기준 문서: `docs/OPERATIONS.md`.
 > 경로 읽는 법 (2026-12-30 주제별 구조): `sources.yaml` → `settings.yaml`(공통)·`topics/entertain/topic.yaml`(연예), `out/{date}` → `out/entertain/{date}`, 연예 전용 코드는 `topics/entertain/`. 아래 작업 기록은 당시 이름 그대로 둔다.
 >
-> **지금 운영 (2026-12-30)**
+> **지금 운영 (2026-12-31)**
 > - **즉시 발행** (`settings.publish.mode: now`). 예약 발행(`schedule`)은 코드에 남아 있지만 쓰지 않는다
-> - **하루 9번** 돈다 (새벽 4·오전 2·오후 2·밤 1). Claude 앱 예약 작업 `issue-blog-planner`(매일 00:20, 그날 시각을 무작위로 정함) + `issue-blog-run-1~9`
+> - **하루 6번** 돈다 (새벽 2·오전 1·오후 1·밤 2). Claude 앱 예약 작업 `issue-blog-run-1~6`이 매일 고정 시각에 깨서 `run_once.py --slot N`으로 그날 무작위 시각까지 기다렸다가 돈다 (계획 루틴은 2026-12-31부터 없음, Step 5w)
 > - 한 번 돌 때 **계정 2개에 1편씩**, 서로 다른 이슈 (`posts_per_run: 2`). 카테고리 스타·연예
 > - 사람 확인 없이 바로 발행한다. 실행마다 이슈를 새로 수집하고, 최근 3일 쓴 이슈는 다시 쓰지 않는다
 > - 제목·본문은 **복사-붙여넣기 없이 사람처럼 한 글자씩** 입력. 로그인은 사용자가 직접(자격증명 입력·추측 금지)
