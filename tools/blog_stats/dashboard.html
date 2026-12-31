@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 블로그 통계</title>
+<!-- tools/blog_stats/report.py가 아래 DATA 자리에 통계를 넣어 out/blog_stats/dashboard.html로 만든다 -->
+<style>
+.viz-root {
+  color-scheme: light;
+  --page: #f6f6f4; --surface-1: #ffffff; --border: #e4e4e0; --grid: #ececea;
+  --text-primary: #191919; --text-secondary: #666666; --accent: #257de0;
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600; --series-5: #ee7fac;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #338ced;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root { background: var(--page); color: var(--text-primary); min-height: 100vh;
+  font: 15px/1.55 "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 60px; }
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+h1 { font-size: 24px; margin: 0 0 4px; }
+.sub { color: var(--text-secondary); font-size: 13px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-1); padding: 3px; }
+.seg button { border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 7px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; font-weight: 600; }
+.grid { display: grid; gap: 16px; }
+.kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 16px; }
+.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 820px) { .kpis { grid-template-columns: repeat(2, 1fr); } .two { grid-template-columns: 1fr; } }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; margin-bottom: 16px; min-width: 0; }
+.two > .card { margin-bottom: 0; }
+.two { margin-bottom: 16px; }
+.card h2 { font-size: 16px; margin: 0 0 4px; }
+.card .hint { color: var(--text-secondary); font-size: 12.5px; margin: 0 0 12px; }
+.kpi .label { color: var(--text-secondary); font-size: 13px; }
+.kpi .num { font-size: 30px; font-weight: 700; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
+.kpi .unit { font-size: 15px; font-weight: 500; color: var(--text-secondary); margin-left: 2px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-weight: 500; color: var(--text-secondary); font-size: 12.5px; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+td { padding: 8px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.rank { width: 28px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+td.title a { color: var(--text-primary); text-decoration: none; }
+td.title a:hover { text-decoration: underline; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.chip { display: inline-flex; align-items: center; font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.chip .dot { width: 8px; height: 8px; margin-right: 4px; }
+.tag { font-size: 11.5px; color: var(--text-secondary); border: 1px solid var(--border); border-radius: 6px; padding: 0 6px; margin-left: 6px; }
+.barcell { width: 38%; }
+.bar { height: 10px; border-radius: 0 4px 4px 0; background: var(--accent); min-width: 2px; }
+.bars .row { display: grid; grid-template-columns: minmax(120px, 210px) 1fr 92px; align-items: center; gap: 10px; padding: 5px 0; font-size: 14px; }
+.bars .row .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-secondary); font-size: 13px; }
+.bars .row .v b { color: var(--text-primary); font-weight: 600; }
+.empty { color: var(--text-secondary); font-size: 14px; padding: 12px 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; margin: 0 0 8px; }
+.chartbox { position: relative; }
+svg text { fill: var(--text-secondary); font-size: 11px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+  padding: 8px 10px; font-size: 12.5px; box-shadow: 0 4px 14px rgba(0,0,0,.12); display: none; white-space: nowrap; z-index: 2; }
+.tip .d { font-weight: 600; margin-bottom: 4px; }
+.tip .r { display: flex; justify-content: space-between; gap: 14px; }
+details { margin-top: 10px; font-size: 13px; }
+details summary { cursor: pointer; color: var(--text-secondary); }
+.scroll { overflow-x: auto; }
+.topics { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.topics .t { border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; font-size: 13.5px; }
+.topics .t b { font-size: 16px; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+  <header>
+    <div>
+      <h1>내 블로그 통계</h1>
+      <div class="sub" id="sub"></div>
+    </div>
+    <div class="seg" role="group" aria-label="기간" id="seg"></div>
+  </header>
+
+  <div class="grid kpis" id="kpis"></div>
+
+  <section class="card">
+    <h2>블로그별 방문자</h2>
+    <p class="hint">어느 블로그가 방문자를 얼마나 맡았는지. 방문자가 많은 순서.</p>
+    <div class="scroll"><table id="blogs"></table></div>
+    <div class="topics" id="topics"></div>
+  </section>
+
+  <section class="card">
+    <h2>날짜별 방문자 (최근 30일)</h2>
+    <p class="hint">막대 하나가 하루. 색은 블로그. 막대에 마우스를 올리면 블로그별 숫자가 보여요.</p>
+    <div class="legend" id="legend"></div>
+    <div class="chartbox" id="chartbox"><div class="tip" id="tip"></div></div>
+    <details><summary>표로 보기</summary><div class="scroll"><table id="dailyTable"></table></div></details>
+  </section>
+
+  <div class="grid two">
+    <section class="card">
+      <h2>조회수 높은 글</h2>
+      <p class="hint">5개 블로그를 합친 순위 (기간 동안 조회수 합).</p>
+      <table id="postsCv"></table>
+    </section>
+    <section class="card">
+      <h2>공감 많은 글</h2>
+      <p class="hint">5개 블로그를 합친 순위 (기간 동안 받은 공감 합).</p>
+      <table id="postsLike"></table>
+    </section>
+  </div>
+
+  <div class="grid two">
+    <section class="card">
+      <h2>유입경로</h2>
+      <p class="hint">사람들이 어디를 거쳐 들어왔는지 (조회 기준 비율).</p>
+      <div class="bars" id="referers"></div>
+    </section>
+    <section class="card">
+      <h2>많이 들어온 검색어</h2>
+      <p class="hint">네이버 검색으로 들어온 조회수 기준.</p>
+      <table id="queries"></table>
+    </section>
+  </div>
+</div>
+</div>
+
+<script>
+const DATA = /*__DATA__*/null;
+const fmt = (n) => Number(n || 0).toLocaleString("ko-KR");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// 색은 블로그에 붙는다 (순위가 아니라 계정 순서로 고정)
+const COLOR = {};
+DATA.series.forEach((s, i) => { COLOR[s.name] = `var(--series-${(i % 5) + 1})`; });
+const TOPIC = Object.fromEntries(DATA.series.map((s) => [s.name, s.topic]));
+const chip = (name) => `<span class="chip"><span class="dot" style="background:${COLOR[name]}"></span>${esc(name)}</span>`;
+const md = (iso) => { const [, m, d] = iso.split("-"); return `${+m}/${+d}`; };
+
+let current = "yesterday";
+
+function renderSeg() {
+  const seg = document.getElementById("seg");
+  seg.innerHTML = Object.entries(DATA.periods).map(([k, p]) =>
+    `<button type="button" data-k="${k}" aria-pressed="${k === current}">${esc(p.label)}</button>`).join("");
+  seg.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { current = b.dataset.k; render(); }));
+}
+
+function render() {
+  renderSeg();
+  const p = DATA.periods[current];
+  const span = p.start === p.end ? p.end : `${p.start} ~ ${p.end}`;
+  document.getElementById("sub").textContent = `${p.label}: ${span} · 만든 시각 ${DATA.made_at} · 오늘은 숫자가 아직 쌓이는 중이라 빼고 어제까지 셉니다`;
+
+  const t = p.total;
+  const kpi = (label, n, unit) => `<div class="card kpi"><div class="label">${label}</div><div class="num">${fmt(n)}<span class="unit">${unit}</span></div></div>`;
+  document.getElementById("kpis").innerHTML =
+    kpi("총 방문자", t.uv, "명") + kpi("조회수", t.cv, "회") + kpi("받은 공감", t.like, "개") + kpi("이웃 늘어난 수", t.neighbor, "명");
+
+  const maxUv = Math.max(1, ...p.blogs.map((b) => b.uv));
+  document.getElementById("blogs").innerHTML =
+    `<tr><th>블로그</th><th>주제</th><th class="n">방문자</th><th class="barcell">비율</th><th class="n">조회수</th><th class="n">공감</th></tr>` +
+    p.blogs.map((b) => `<tr>
+      <td><span class="dot" style="background:${COLOR[b.name]}"></span><b>${esc(b.name)}</b> <span class="sub">${esc(b.blog_id)}</span></td>
+      <td>${esc(b.topic)}</td>
+      <td class="n"><b>${fmt(b.uv)}</b>명</td>
+      <td class="barcell"><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="width:${(b.uv / maxUv) * 100}%"></div><span class="sub">${b.uv_share}%</span></div></td>
+      <td class="n">${fmt(b.cv)}</td><td class="n">${fmt(b.like)}</td></tr>`).join("");
+  document.getElementById("topics").innerHTML = p.topics.map((x) =>
+    `<div class="t">${esc(x.topic)} (블로그 ${x.blogs}곳) · 방문자 <b>${fmt(x.uv)}</b>명 · ${x.uv_share}% · 공감 ${fmt(x.like)}</div>`).join("");
+
+  const postRows = (list, key, unit) => list.length
+    ? list.slice(0, 10).map((x, i) => `<tr><td class="rank">${i + 1}</td>
+        <td class="title"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a><div>${chip(x.blog)}<span class="tag">${esc(x.topic)}</span></div></td>
+        <td class="n"><b>${fmt(x[key])}</b>${unit}</td></tr>`).join("")
+    : `<tr><td class="empty">이 기간에는 없어요</td></tr>`;
+  document.getElementById("postsCv").innerHTML = postRows(p.posts_cv, "cv", "회");
+  document.getElementById("postsLike").innerHTML = postRows(p.posts_like, "like", "개");
+
+  const maxRef = Math.max(1, ...p.referers.map((r) => r.cv));
+  document.getElementById("referers").innerHTML = p.referers.length
+    ? p.referers.slice(0, 12).map((r) => `<div class="row"><div>${esc(r.name)}</div>
+        <div><div class="bar" style="width:${(r.cv / maxRef) * 100}%"></div></div>
+        <div class="v"><b>${r.share}%</b> · ${fmt(r.cv)}</div></div>`).join("")
+    : `<div class="empty">이 기간에는 없어요</div>`;
+  document.getElementById("queries").innerHTML = p.queries.length
+    ? `<tr><th>검색어</th><th>블로그</th><th class="n">조회</th></tr>` + p.queries.slice(0, 15).map((q) =>
+        `<tr><td>${q.query ? esc(q.query) : '<span class="sub">(네이버가 검색어를 안 알려줌)</span>'}</td><td>${q.blogs.map(chip).join(" ")}</td><td class="n">${fmt(q.cv)}</td></tr>`).join("")
+    : `<tr><td class="empty">이 기간에는 없어요</td></tr>`;
+}
+
+function renderDaily() {
+  const { dates, series } = DATA;
+  document.getElementById("legend").innerHTML = series.map((s) =>
+    `<span><span class="dot" style="background:${COLOR[s.name]}"></span>${esc(s.name)} (${esc(s.topic)})</span>`).join("");
+  const W = 1060, H = 260, L = 46, R = 8, T = 10, B = 26;
+  const totals = dates.map((_, i) => series.reduce((a, s) => a + s.uv[i], 0));
+  const max = Math.max(1, ...totals);
+  const step = Math.pow(10, Math.floor(Math.log10(max)));
+  const nice = [1, 2, 2.5, 5, 10].map((m) => m * step).find((v) => max / v <= 5) || step * 10;
+  const top = Math.ceil(max / nice) * nice;
+  const y = (v) => T + (H - T - B) * (1 - v / top);
+  const bw = (W - L - R) / dates.length;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="날짜별 방문자 막대그래프">`;
+  for (let v = 0; v <= top; v += nice) {
+    svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/>`;
+    svg += `<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+  }
+  dates.forEach((d, i) => {
+    const x = L + i * bw + 2, w = Math.max(2, bw - 4);
+    let acc = 0;
+    const segs = series.map((s) => ({ s, v: s.uv[i] })).filter((o) => o.v > 0);
+    segs.forEach((o, j) => {
+      const y0 = y(acc), y1 = y(acc + o.v);
+      const h = Math.max(0, y0 - y1 - (j > 0 ? 2 : 0)); // 칸 사이 2px 틈
+      const last = j === segs.length - 1;
+      const r = last ? Math.min(4, w / 2, h) : 0;
+      svg += last && r > 0
+        ? `<path d="M${x},${y0 - (j > 0 ? 2 : 0)} V${y1 + r} Q${x},${y1} ${x + r},${y1} H${x + w - r} Q${x + w},${y1} ${x + w},${y1 + r} V${y0 - (j > 0 ? 2 : 0)} Z" fill="${COLOR[o.s.name]}"/>`
+        : `<rect x="${x}" y="${y1}" width="${w}" height="${h}" fill="${COLOR[o.s.name]}"/>`;
+      acc += o.v;
+    });
+    if (i % 3 === 0 || i === dates.length - 1) svg += `<text x="${x + w / 2}" y="${H - 8}" text-anchor="middle">${md(d)}</text>`;
+    svg += `<rect class="hit" data-i="${i}" x="${L + i * bw}" y="${T}" width="${bw}" height="${H - T - B}" fill="transparent"/>`;
+  });
+  svg += `</svg>`;
+  const box = document.getElementById("chartbox");
+  box.insertAdjacentHTML("beforeend", svg);
+  const tip = document.getElementById("tip");
+  box.querySelectorAll(".hit").forEach((el) => {
+    el.addEventListener("mousemove", (ev) => {
+      const i = +el.dataset.i;
+      tip.innerHTML = `<div class="d">${dates[i]} · 합계 ${fmt(totals[i])}명</div>` + series.map((s) =>
+        `<div class="r"><span><span class="dot" style="background:${COLOR[s.name]}"></span>${esc(s.name)}</span><b>${fmt(s.uv[i])}</b></div>`).join("");
+      tip.style.display = "block";
+      const rect = box.getBoundingClientRect();
+      let left = ev.clientX - rect.left + 14;
+      if (left + tip.offsetWidth > rect.width) left = ev.clientX - rect.left - tip.offsetWidth - 14;
+      tip.style.left = `${left}px`;
+      tip.style.top = `${Math.max(0, ev.clientY - rect.top - 20)}px`;
+    });
+    el.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+  });
+  document.getElementById("dailyTable").innerHTML =
+    `<tr><th>날짜</th>${series.map((s) => `<th class="n">${esc(s.name)}</th>`).join("")}<th class="n">합계</th></tr>` +
+    dates.map((d, i) => `<tr><td>${d}</td>${series.map((s) => `<td class="n">${fmt(s.uv[i])}</td>`).join("")}<td class="n"><b>${fmt(totals[i])}</b></td></tr>`).reverse().join("");
+}
+
+renderDaily();
+render();
+</script>
+</body>
+</html>

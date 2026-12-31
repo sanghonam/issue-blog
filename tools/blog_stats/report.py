@@ -188,6 +188,125 @@ def collect(accounts: list[dict[str, Any]], days: int) -> list[str]:
     return need_login
 
 
+# ---------- 모으기 (집계) ----------
+
+NO_TITLE = "(제목 없음 — 지웠거나 비공개로 돌린 글)"  # 네이버가 이런 글은 제목을 비워서 준다 (2026-12-31 확인)
+PERIODS = [("yesterday", "어제", 1), ("d7", "최근 7일", 7), ("d30", "최근 30일", 30)]
+
+
+def load_days(accounts: list[dict[str, Any]], stats_dir: Path = STATS_DIR) -> dict[str, list[dict[str, Any]]]:
+    out = {}
+    for a in accounts:
+        files = sorted((stats_dir / a["blog_id"]).glob("*.json"))
+        out[a["blog_id"]] = [json.loads(f.read_text(encoding="utf-8")) for f in files]
+    return out
+
+
+def pct(part: float, whole: float) -> float:
+    return round(part * 100 / whole, 1) if whole else 0.0
+
+
+def aggregate(accounts: list[dict[str, Any]], days_by_blog: dict[str, list[dict[str, Any]]],
+              start: str, end: str, top: int = 20) -> dict[str, Any]:
+    """start~end(둘 다 포함) 기간을 블로그 전체로 모은다."""
+    blogs, posts, referers, queries = [], {}, {}, {}
+    for a in accounts:
+        ds = [d for d in days_by_blog.get(a["blog_id"], []) if start <= d["date"] <= end]
+        s = {k: sum(int(d.get(k) or 0) for d in ds) for k in ("uv", "cv", "like", "comment", "neighbor")}
+        blogs.append({"name": a["name"], "blog_id": a["blog_id"], "topic": a["topic_label"], "days": len(ds), **s})
+
+        def post(p: dict[str, Any], a: dict[str, Any] = a) -> dict[str, Any]:
+            e = posts.setdefault(p["url"], {"title": "", "url": p["url"], "blog": a["name"], "topic": a["topic_label"],
+                                            "created": p.get("created"), "cv": 0, "like": 0})
+            if not e["title"] and p.get("title"):
+                e["title"] = p["title"]
+            return e
+        for d in ds:
+            for p in d.get("posts_cv") or []:
+                post(p)["cv"] += p["cv"]
+            for p in d.get("posts_like") or []:
+                post(p)["like"] += p["like"]
+            for r in d.get("referers") or []:
+                referers[r["name"]] = referers.get(r["name"], 0) + r["cv"]
+            for q in d.get("queries") or []:
+                e = queries.setdefault(q["query"], {"query": q["query"], "cv": 0, "blogs": set()})
+                e["cv"] += q["cv"]
+                e["blogs"].add(a["name"])
+    total = {k: sum(b[k] for b in blogs) for k in ("uv", "cv", "like", "comment", "neighbor")}
+    for b in blogs:
+        b["uv_share"] = pct(b["uv"], total["uv"])
+    topics = {}
+    for b in blogs:
+        t = topics.setdefault(b["topic"], {"topic": b["topic"], "uv": 0, "cv": 0, "like": 0, "blogs": 0})
+        t["uv"] += b["uv"]; t["cv"] += b["cv"]; t["like"] += b["like"]; t["blogs"] += 1
+    for t in topics.values():
+        t["uv_share"] = pct(t["uv"], total["uv"])
+    ref_total = sum(referers.values())
+    plist = list(posts.values())
+    for e in plist:
+        if not e["title"]:
+            e["title"] = NO_TITLE
+    return {
+        "start": start, "end": end, "total": total,
+        "blogs": sorted(blogs, key=lambda b: -b["uv"]),
+        "topics": sorted(topics.values(), key=lambda t: -t["uv"]),
+        "posts_cv": sorted([p for p in plist if p["cv"]], key=lambda p: (-p["cv"], -p["like"]))[:top],
+        "posts_like": sorted([p for p in plist if p["like"]], key=lambda p: (-p["like"], -p["cv"]))[:top],
+        "referers": [{"name": n, "cv": c, "share": pct(c, ref_total)} for n, c in sorted(referers.items(), key=lambda x: -x[1])],
+        "queries": [{"query": q["query"], "cv": q["cv"], "blogs": sorted(q["blogs"])}
+                    for q in sorted(queries.values(), key=lambda q: -q["cv"])[:top]],
+    }
+
+
+def build(accounts: list[dict[str, Any]], days_by_blog: dict[str, list[dict[str, Any]]], today: date) -> dict[str, Any]:
+    end = today - timedelta(days=1)
+    periods = {}
+    for key, label, n in PERIODS:
+        start = (end - timedelta(days=n - 1)).isoformat()
+        periods[key] = {"label": label, **aggregate(accounts, days_by_blog, start, end.isoformat())}
+    dates = [(end - timedelta(days=i)).isoformat() for i in range(29, -1, -1)]
+    series = []
+    for a in accounts:
+        by = {d["date"]: d for d in days_by_blog.get(a["blog_id"], [])}
+        series.append({"name": a["name"], "blog_id": a["blog_id"], "topic": a["topic_label"],
+                       "uv": [int((by.get(d) or {}).get("uv") or 0) for d in dates],
+                       "cv": [int((by.get(d) or {}).get("cv") or 0) for d in dates]})
+    return {"made_at": datetime.now(KST).strftime("%Y-%m-%d %H:%M"), "end": end.isoformat(),
+            "periods": periods, "dates": dates, "series": series}
+
+
+# ---------- 글 요약 (터미널·채팅용) ----------
+
+def short(s: str, n: int = 34) -> str:
+    s = s or ""
+    return s if len(s) <= n else s[: n - 1] + "…"
+
+
+def summary_text(data: dict[str, Any], keys: tuple[str, ...] = ("yesterday", "d7")) -> str:
+    out = []
+    for k in keys:
+        p = data["periods"][k]
+        t = p["total"]
+        span = p["end"] if p["start"] == p["end"] else f"{p['start']} ~ {p['end']}"
+        out.append(f"■ {p['label']} ({span})")
+        out.append(f"  방문자 {t['uv']:,}명 · 조회 {t['cv']:,}회 · 공감 {t['like']:,}개")
+        out.append("  블로그별 방문자: " + " / ".join(f"{b['name']}({b['topic']}) {b['uv']:,}명 {b['uv_share']}%" for b in p["blogs"]))
+        out.append("  주제별: " + " / ".join(f"{x['topic']} {x['uv']:,}명 {x['uv_share']}%" for x in p["topics"]))
+        out.append("  조회 많은 글: " + " | ".join(f"{short(x['title'])} {x['cv']:,} ({x['blog']})" for x in p["posts_cv"][:5]))
+        out.append("  공감 많은 글: " + " | ".join(f"{short(x['title'])} {x['like']:,} ({x['blog']})" for x in p["posts_like"][:5]))
+        out.append("  유입경로: " + " / ".join(f"{x['name']} {x['share']}%" for x in p["referers"][:5]))
+        out.append("")
+    return "\n".join(out).rstrip()
+
+
+# ---------- 대시보드 HTML ----------
+
+def render_html(data: dict[str, Any]) -> str:
+    tpl = (HERE / "dashboard.html").read_text(encoding="utf-8")
+    payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    return tpl.replace("/*__DATA__*/null", payload)
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="blog_stats", description="내 블로그 통계 모으기 + 대시보드")
     p.add_argument("--days", type=int, default=30, help="받을 날 수 (오늘 포함, 기본 30)")
@@ -206,6 +325,14 @@ def main(argv: list[str] | None = None) -> int:
             return 3
         if collect(accounts, args.days):
             code = 4
+    data = build(load_accounts(), load_days(load_accounts()), today_kst())
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    (OUT_DIR / "summary.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    html_path = OUT_DIR / "dashboard.html"
+    html_path.write_text(render_html(data), encoding="utf-8")
+    print()
+    print(summary_text(data))
+    print(f"\n[blog_stats] 대시보드: {html_path}")
     return code
 
 

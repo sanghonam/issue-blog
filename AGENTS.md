@@ -67,6 +67,7 @@ python -m pytest <경로> -q -k <키워드>                        # 일부 테�
 python -X utf8 stages/stage07_publish/run_once.py            # 한 회차 (루틴이 부르는 명령, 실제 발행)
 python -X utf8 stages/stage07_publish/run_once.py --mode save   # 이번만 임시저장 (시험)
 python -X utf8 stages/stage07_publish/run_once.py --until pick  # 이슈 고르기까지만 (발행 안 함)
+python -X utf8 tools/blog_stats/report.py                   # 내 블로그 5곳 통계 → out/blog_stats/dashboard.html (어제 기준)
 ```
 
 - 시험할 때 결과를 운영 폴더와 나누려면 `--out-dir <폴더>`를 붙인다. 발행 기록은 그래도 `out/<주제>/{date}/publish`에 남는다.

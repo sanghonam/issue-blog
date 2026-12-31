@@ -60,3 +60,51 @@ def test_uv_starts_cover_range_in_15_day_steps():
     assert report.uv_starts(["2026-12-31", "2026-12-25"]) == ["2026-12-31"]
     days = [f"2026-12-{d:02d}" for d in range(2, 32)]  # 30일
     assert report.uv_starts(days) == ["2026-12-31", "2026-12-16"]
+
+
+ACCS = [{"name": "a", "blog_id": "ba", "topic": "entertain", "topic_label": "연예"},
+        {"name": "b", "blog_id": "bb", "topic": "fashion", "topic_label": "패션"}]
+
+
+def day(d, uv, cv, like, posts_cv=(), posts_like=(), referers=(), queries=()):
+    return {"date": d, "uv": uv, "cv": cv, "like": like, "comment": 0, "neighbor": 0,
+            "posts_cv": [{"title": t, "url": u, "cv": c} for t, u, c in posts_cv],
+            "posts_like": [{"title": t, "url": u, "like": c} for t, u, c in posts_like],
+            "referers": [{"name": n, "cv": c, "search": False} for n, c in referers],
+            "queries": [{"query": q, "cv": c} for q, c in queries]}
+
+
+def test_aggregate_sums_period_and_ranks_across_blogs():
+    days = {
+        "ba": [day("2026-12-29", 10, 12, 1, [("글1", "u1", 5)], [("글1", "u1", 1)], [("홈판", 6)], [("서인영", 3)]),
+               day("2026-12-30", 30, 40, 4, [("글1", "u1", 20), ("글2", "u2", 8)], [("글2", "u2", 4)], [("홈판", 30), ("검색", 10)]),
+               day("2026-12-20", 999, 999, 99)],  # 기간 밖
+        "bb": [day("2026-12-30", 20, 25, 9, [("글3", "u3", 25)], [("글3", "u3", 9)], [("검색", 20)], [("서인영", 2)])],
+    }
+    agg = report.aggregate(ACCS, days, "2026-12-29", "2026-12-30")
+    assert agg["total"]["uv"] == 60 and agg["total"]["like"] == 14
+    assert [(b["name"], b["uv"], b["uv_share"]) for b in agg["blogs"]] == [("a", 40, 66.7), ("b", 20, 33.3)]
+    assert [(t["topic"], t["uv"]) for t in agg["topics"]] == [("연예", 40), ("패션", 20)]
+    assert [(p["title"], p["cv"], p["blog"]) for p in agg["posts_cv"]] == [("글3", 25, "b"), ("글1", 25, "a"), ("글2", 8, "a")]  # 같으면 공감 많은 쪽
+    assert [(p["title"], p["like"]) for p in agg["posts_like"]] == [("글3", 9), ("글2", 4), ("글1", 1)]
+    assert agg["referers"][0] == {"name": "홈판", "cv": 36, "share": 54.5}
+    assert agg["queries"][0] == {"query": "서인영", "cv": 5, "blogs": ["a", "b"]}
+
+
+def test_aggregate_fills_title_from_other_day_or_marks_missing():
+    days = {"ba": [day("2026-12-29", 1, 1, 0, [("", "u1", 3), ("", "u9", 1)]), day("2026-12-30", 1, 1, 0, [("글1", "u1", 2)])]}
+    agg = report.aggregate(ACCS[:1], days, "2026-12-29", "2026-12-30")
+    assert [(p["title"], p["cv"]) for p in agg["posts_cv"]] == [("글1", 5), (report.NO_TITLE, 1)]
+
+
+def test_build_ends_yesterday_and_summary_mentions_blogs():
+    days = {"ba": [day("2026-12-30", 30, 40, 4)], "bb": [day("2026-12-31", 7, 7, 7)]}  # 오늘(12-31)은 빠져야 함
+    data = report.build(ACCS, days, date(2026, 12, 31))
+    y = data["periods"]["yesterday"]
+    assert (y["start"], y["end"], y["total"]["uv"]) == ("2026-12-30", "2026-12-30", 30)
+    assert data["periods"]["d7"]["start"] == "2026-12-24"
+    assert data["dates"][-1] == "2026-12-30" and len(data["dates"]) == 30
+    text = report.summary_text(data)
+    assert "방문자 30명" in text and "a(연예) 30명 100.0%" in text
+    html = report.render_html(data)
+    assert "/*__DATA__*/" not in html and '"end": "2026-12-30"' in html
