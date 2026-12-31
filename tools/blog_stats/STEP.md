@@ -177,3 +177,16 @@
   - [x] 테스트 통과
   - [x] today.html이 열리고 탭 4개가 오늘 숫자로 나옴 (12-31 12:39 기준 조회 245회)
 - **커밋**: `feat(blog_stats): Step 12 오늘 현황 대시보드 (--today)`
+
+### Step 13. 루틴 2개 (아침 어제 최종본 · 원할 때 오늘 현황)
+
+- **목표**: 어제 최종본은 매일 아침 자동으로, 오늘 현황은 보고 싶을 때 돌린다 (2026-12-31 사용자).
+- **파일**: `tools/blog_stats/report.py`(`--wait-lock`), `docs/routines/blog_report.md`, `docs/routines/blog_today.md`, `AGENTS.md`
+- **구현 내용**:
+  - `--wait-lock 분`: 발행 회차 잠금 파일이 있으면 1분마다 보며 그만큼 기다렸다가 받는다(아직 있으면 종료 코드 3). 아침 08:00 전후로 패션·연예 회차가 돌 수 있어서.
+  - 루틴 `blog-stats-morning`(매일 08:00, `report.py --wait-lock 90`)과 `blog-stats-today`(예약 없음, "지금 실행"으로 돌림, `report.py --today --wait-lock 30`). 지시문 원본은 `docs/routines/`.
+- **검증**: `python -m pytest tools/blog_stats -q`, `python -X utf8 tools/blog_stats/report.py --help`, 예약 작업 목록에 두 루틴이 있는지
+- **완료 조건**:
+  - [x] 테스트 통과, `--wait-lock` 도움말 나옴
+  - [x] 루틴 2개 등록됨 (아침 것은 다음 실행 2027-01-01 08:00대)
+- **커밋**: `feat(blog_stats): Step 13 아침 자동 보고·오늘 현황 루틴`

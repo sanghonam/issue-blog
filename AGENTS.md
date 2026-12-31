@@ -19,7 +19,7 @@
 | -------------------------- | ---------------------------------------------------- |
 | `docs/OPERATIONS.md`       | **지금 운영 기준**: 무엇이 어떻게 돌고 있는지, 단계별 시간, 남은 문제 |
 | `docs/SETUP.md`            | 다른 PC에서 처음 실행하기 (설치·계정 파일·루틴 다시 등록) |
-| `docs/routines/`           | Claude 앱 루틴에 넣는 지시문 (`run.md` 연예 발행 회차, `fashion_run.md` 패션 발행 회차) |
+| `docs/routines/`           | Claude 앱 루틴에 넣는 지시문 (`run.md` 연예 발행 회차, `fashion_run.md` 패션 발행 회차, `blog_report.md` 매일 아침 어제 통계, `blog_today.md` 원할 때 오늘 현황) |
 | `docs/DESIGN.md`           | 무엇을 왜 이렇게 만드는지 (설계·스키마·점수)         |
 | `docs/REVIEW_RULES.md`     | 제목·본문·사진 검수 항목과 떨어졌을 때 흐름          |
 | `docs/WORKFLOW.md`         | 작업 방법 상세 (STEP·커밋·검증·코딩 규칙)            |
@@ -68,6 +68,7 @@ python -X utf8 stages/stage07_publish/run_once.py            # 한 회차 (루�
 python -X utf8 stages/stage07_publish/run_once.py --mode save   # 이번만 임시저장 (시험)
 python -X utf8 stages/stage07_publish/run_once.py --until pick  # 이슈 고르기까지만 (발행 안 함)
 python -X utf8 tools/blog_stats/report.py                   # 내 블로그 5곳 통계 → out/blog_stats/dashboard.html (어제 기준)
+python -X utf8 tools/blog_stats/report.py --today           # 오늘 지금까지 현황 → out/blog_stats/today.html
 ```
 
 - 시험할 때 결과를 운영 폴더와 나누려면 `--out-dir <폴더>`를 붙인다. 발행 기록은 그래도 `out/<주제>/{date}/publish`에 남는다.

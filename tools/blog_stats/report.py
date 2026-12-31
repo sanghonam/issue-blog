@@ -9,7 +9,9 @@
 - 계정 목록은 publish_accounts.yaml (ego_profile에 네이버 로그인이 돼 있어야 함)
 - 받은 것: data/blog_stats/<블로그>/<날짜>.json (지난 날짜는 다시 안 받음, 오늘·어제는 늘 새로)
 - 대시보드: out/blog_stats/dashboard.html
-- 발행 회차가 도는 중(data/run_once*.lock)이면 받지 않고 종료 코드 3. 로그인 풀린 계정이 있으면 종료 코드 4.
+- 발행 회차가 도는 중(data/run_once*.lock)이면 받지 않고 종료 코드 3 (--wait-lock 분을 주면 그만큼 기다림).
+  로그인 풀린 계정이 있으면 종료 코드 4.
+- 오늘 현황: --today → out/blog_stats/today.html (그 시각까지 쌓인 오늘 숫자, 방문자수는 내일 나와 조회수 기준)
 - 상세: tools/blog_stats/STEP.md
 """
 from __future__ import annotations
@@ -20,6 +22,7 @@ import re
 import urllib.request
 import shutil
 import subprocess
+import time
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -456,9 +459,11 @@ def render_html(data: dict[str, Any]) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="blog_stats", description="내 블로그 통계 모으기 + 대시보드")
-    p.add_argument("--days", type=int, default=30, help="받을 날 수 (오늘 포함, 기본 30)")
+    p.add_argument("--days", type=int, default=30, help="받을 날 수 (어제부터, 기본 30)")
     p.add_argument("--offline", action="store_true", help="받지 않고 모아 둔 것만으로 만들기")
     p.add_argument("--only", help="이 계정 이름(또는 블로그 아이디)만 받기")
+    p.add_argument("--wait-lock", type=int, default=0, metavar="분",
+                   help="발행 회차가 도는 중이면 끝날 때까지 이만큼(분) 기다렸다가 받기 (아침 루틴용). 0이면 바로 종료 코드 3")
     p.add_argument("--today", action="store_true", help="오늘 현황: 지금까지 쌓인 오늘 숫자로 out/blog_stats/today.html 만들기")
     args = p.parse_args(argv)
 
@@ -468,6 +473,15 @@ def main(argv: list[str] | None = None) -> int:
     code = 0
     if not args.offline:
         busy = [l.name for l in LOCKS if l.exists()]
+        waited, deadline = 0, time.monotonic() + args.wait_lock * 60
+        while busy and time.monotonic() < deadline:
+            if not waited:
+                print(f"[blog_stats] 발행 회차가 도는 중({', '.join(busy)}) — 끝날 때까지 최대 {args.wait_lock}분 기다림", flush=True)
+            time.sleep(60)
+            waited += 1
+            busy = [l.name for l in LOCKS if l.exists()]
+        if waited and not busy:
+            print(f"[blog_stats] 발행 회차가 끝남 ({waited}분 기다림)", flush=True)
         if busy:
             print(f"[blog_stats] 발행 회차가 도는 중이라 받지 않음 ({', '.join(busy)}). 끝난 뒤 다시 돌리세요.", file=sys.stderr)
             return 3
