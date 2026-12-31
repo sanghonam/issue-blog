@@ -5,7 +5,7 @@ review_post(초안) 순서
 2. 본문 검사: 코드(checks.body_check) + Haiku(qa.body_qa)
 3. 걸린 문단만 Writer에 다시 요청 (최대 2회). 1회차는 F + 가독성 경고(B-3·B-6c·B-6b), 2회차는 F만.
    다시 쓴 문단의 큰따옴표 발언이 원문에 없으면 그 문단은 원래대로 둔다.
-   그래도 남은 사실·주장·추측 F(B-14~16)는 한 번 더 고치고, 또 남으면 걸린 문장만 빼고 W로 내린다 (글 전체를 막지 않음, 2026-12-31)
+   그래도 남은 사실·주장·추측 F(B-14~16)는 한 번 더 고치고, 또 남으면 걸린 문장만 빼고 W로 내린 뒤 그 문단을 이어지게 다듬는다 (글 전체를 막지 않음, 2026-12-31)
 4. 제목: 후보 검사·고르기. 전부 탈락이면 탈락 사유를 붙여 제목만 다시 요청(최대 2회), 그래도 안 되면 폴백(W)
 5. 결과를 draft["review"]에 남긴다 (미리보기 맨 위 + render_report의 review_log)
 """
@@ -22,7 +22,7 @@ from stages.stage05_render.material import norm_quote, source_text
 from stages.stage05_render.qa import body_qa
 from stages.stage05_render.writer import WRITER_SCHEMA, body_stats, recheck_marks
 
-PROMPT_VERSION = "fix-v2"  # v2: 남은 사실 F는 문장만 뺌
+PROMPT_VERSION = "fix-v3"  # v2: 남은 사실 F는 문장만 뺌 / v3: 뺀 문단 다듬기
 BODY_ROUNDS = 2
 TITLE_ROUNDS = 2
 SOFT_FIX = {"B-3", "B-6c", "B-6b", "B-7b", "B-7c", "B-9b", "B-9c", "B-18"}   # 1회차에만 고치는 경고 (가독성은 항상 챙긴다, 2026-12-29)
@@ -96,6 +96,37 @@ def drop_flagged_sentences(draft: dict[str, Any], items: list[dict[str, Any]]) -
         it.update(grade="W", reason=f"문장 뺌({it['id']}): {it.get('reason') or ''}")
         out.append({"block": k, "id": it["id"], "sentence": gone})
     return out
+
+
+SMOOTH_REASON = ("방금 이 문단에서 원문에 없는 내용이라 문장 하나를 지웠다(지운 문장: {gone}). 지운 내용은 되살리지 않는다. "
+                 "남은 문장이 자연스럽게 이어지도록 연결하는 말과 어미만 다듬는다. 새 사실·새 발언을 더하지 않고, 어색하지 않으면 그대로 둔다")
+
+
+def smooth_after_cut(draft: dict[str, Any], material: dict[str, Any], cut: list[dict[str, Any]], call_fn: Callable[..., Any], *,
+                     writer_model: str, qa_model: str, effort: str | None) -> tuple[dict[str, Any], float]:
+    """문장을 뺀 문단을 앞뒤가 이어지게 한 번 다듬는다 (2026-12-31 사용자 결정: 문맥 상관없이 빼기만 하면 흐름이 끊김).
+    다듬은 문단은 다시 검사해서, 지운 문장이 되살아났거나 · 문단이 뺀 것보다 눈에 띄게 길어졌거나 · 사실·주장·추측 F가
+    또 걸리면 문장만 뺀 상태로 되돌린다. → ({smoothed: [block], reverted: [block], error}, 비용)"""
+    before = {c["block"]: list(draft["blocks"][c["block"]]["lines"]) for c in cut}
+    gone = {c["block"]: _SQUASH.sub("", c["sentence"]) for c in cut}
+    items = [{"id": c["id"], "block": c["block"], "reason": SMOOTH_REASON.format(gone=c["sentence"])} for c in cut]
+    fx = fix_blocks(draft, material, items, call_fn, model=writer_model, effort=effort)
+    cost = fx["cost_usd"]
+    out: dict[str, Any] = {"smoothed": [], "reverted": [], "error": fx["error"]}
+    if not fx["fixed"]:
+        return out, cost
+    again = check_body(draft, material, call_fn, qa_model=qa_model)
+    cost += again["cost_usd"]
+    flagged = {i.get("block") for i in again["items"] if i["grade"] == "F" and i["id"] in HARD_F | {"B-1"}}
+    for k in fx["fixed"]:
+        now = _SQUASH.sub("", "".join(draft["blocks"][k]["lines"]))
+        old = _SQUASH.sub("", "".join(before[k]))
+        if k in flagged or gone[k] in now or len(now) > len(old) * 1.2 + 10:
+            draft["blocks"][k] = dict(draft["blocks"][k], lines=before[k])
+            out["reverted"].append(k)
+        else:
+            out["smoothed"].append(k)
+    return out, cost
 
 
 def check_body(draft: dict[str, Any], material: dict[str, Any], call_fn: Callable[..., Any], *, qa_model: str) -> dict[str, Any]:
@@ -187,6 +218,9 @@ def review_post(draft: dict[str, Any], material: dict[str, Any], call_fn: Callab
     cut = drop_flagged_sentences(draft, body["items"])
     if cut:
         log.append({"step": "남은 F 문장 뺌", "cut": cut})
+        smooth, c = smooth_after_cut(draft, material, cut, call_fn, writer_model=writer_model, qa_model=qa_model, effort=effort)
+        cost += c
+        log.append(dict(smooth, step="문장 뺀 문단 다듬기"))
 
     title = ck.pick_title(draft, material)
     for rnd in range(1, TITLE_ROUNDS + 1):
