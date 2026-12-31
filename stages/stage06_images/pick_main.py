@@ -202,7 +202,8 @@ def main(argv: list[str] | None = None, *, call_fn: Callable[..., Any] | None = 
     date_iso = resolve_date(args.date).iso_date
     out_dir = (Path(args.out_dir) if args.out_dir else ROOT / out_rel(current_topic())) / date_iso
     try:
-        model = args.model or (load_config().settings.get("llm") or {}).get("qa_model") or "claude-haiku-5-5"
+        llm_cfg = load_config().settings.get("llm") or {}
+        model = args.model or llm_cfg.get("image_model") or llm_cfg.get("qa_model") or "claude-haiku-5-5"
     except Exception:  # noqa: BLE001
         model = args.model or "claude-haiku-5-5"
     issues = {i["id"]: i for i in json.loads((out_dir / "issues.json").read_text(encoding="utf-8")).get("issues") or []}
