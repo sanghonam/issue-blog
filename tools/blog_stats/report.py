@@ -39,7 +39,7 @@ LOCKS = [ROOT / "data" / "run_once.lock", ROOT / "data" / "run_once_fashion.lock
 KST = timezone(timedelta(hours=9))
 TOPIC_LABEL = {"entertain": "연예", "fashion": "패션"}
 UV_SPAN = 15  # visit/uv 한 번에 오는 날 수 (그날 포함 15일)
-DAY_VERSION = 2  # 날짜 파일 모양. 2: 글별 유입(post_refs) 추가 (Step 4). 이보다 낮은 지난 파일은 다시 받는다
+DAY_VERSION = 3  # 날짜 파일 모양. 2: 글별 유입(post_refs) 추가 (Step 4). 3: 글 순위를 rank/cvContent로 (상위 6편 → 더 많이). 이보다 낮은 지난 파일은 다시 받는다
 
 
 # ---------- 계정 ----------
@@ -136,7 +136,7 @@ def parse_day(d: str, raw: dict[str, Any], uv: int | None) -> dict[str, Any]:
     daily = raw.get("daily") or []
     dash = ((by_id(daily, "dashboard") or {}).get("data") or {}).get("value") or {}
     posts_cv = [{"title": r.get("title"), "url": r.get("uri"), "cv": int(r.get("cv") or 0), "created": r.get("createDate")}
-                for r in rows(by_id(daily, "rankCv"))]
+                for r in rows(by_id(raw.get("rank") or daily, "rankCv"))]  # rank/cvContent가 있으면 그쪽(더 많은 글)
     posts_like = [{"title": r.get("title"), "url": r.get("uri"), "like": int(r.get("event") or 0), "created": r.get("createDate")}
                   for r in rows(by_id(raw.get("like") or [], "rankLike"))]
     referers = [{"name": r.get("referrerDomain"), "cv": int(r.get("cv") or 0), "search": str(r.get("referrerSearchEngine")) == "1"}
@@ -353,7 +353,7 @@ def summary_text(data: dict[str, Any], keys: tuple[str, ...] = ("yesterday", "d7
         out.append("  조회 많은 글: " + " | ".join(f"{short(x['title'])} {x['cv']:,} ({x['blog']})" for x in p["posts_cv"][:5]))
         out.append("  공감 많은 글: " + " | ".join(f"{short(x['title'])} {x['like']:,} ({x['blog']})" for x in p["posts_like"][:5]))
         out.append("  유입경로: " + " / ".join(f"{x['name']} {x['share']}%" for x in p["referers"][:5]))
-        an = p.get("analysis")
+        an = (p.get("analysis") or {}).get("ours")  # 글 쓸 근거는 우리가 발행한 글 기준
         if an:
             h, sr = an["home"], an["search"]
             out.append(f"  홈판으로 들어온 글 {h['home']['count']}편, 홈판 조회 {h['total']:,}회: "

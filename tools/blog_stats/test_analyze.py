@@ -52,6 +52,7 @@ def test_analyze_splits_home_and_search_and_drops_untitled():
     meta = {"2": {"tags": ["서인영"], "hook": "T6", "chars": 900, "images": 5, "headings": 2, "hour": 10, "mood": "감동"}}
     a = analyze.analyze(ACC, days, "2026-12-30", "2026-12-30", meta)
     assert a["channels"]["홈판"] == 6 and a["channels"]["통합검색"] == 10
+    assert a["dropped"]["홈판"] == 50  # 지운 글로 들어온 홈판 조회는 따로
     assert [p["no"] for p in a["home"]["posts"]] == ["1"]
     assert a["home"]["home"]["count"] == 1 and a["home"]["rest"]["count"] == 1
     s = a["search"]
@@ -59,6 +60,8 @@ def test_analyze_splits_home_and_search_and_drops_untitled():
     assert s["missing_words"] == [("현장", 9)]
     assert s["kinds"]["queries"] == 1 and s["kinds"]["word_in_title"] == 66.7
     assert s["profile"]["hooks"] == [("T6", 1)]
+    o = a["ours"]  # 발행 기록 있는 글(2)만
+    assert o["home"]["posts"] == [] and [p["no"] for p in o["search"]["posts"]] == ["2"]
 
 
 def test_load_publish_meta_reads_hook_from_draft(tmp_path: Path):

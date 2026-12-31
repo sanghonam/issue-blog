@@ -129,14 +129,17 @@ def collect_posts(accounts: list[dict[str, Any]], days_by_blog: dict[str, list[d
                     if q.get("query"):
                         e["queries"][q["query"]] += q["cv"]
     out = []
+    dropped = {c: 0 for c in CHANNELS}
     for e in posts.values():
-        if not e["title"]:  # 지웠거나 비공개로 돌린 글은 뺀다 (2026-12-31 사용자)
+        if not e["title"]:  # 지웠거나 비공개로 돌린 글은 뺀다 (2026-12-31 사용자). 몇 회였는지만 따로 센다
+            for c, v in e["channels"].items():
+                dropped[c] += v
             continue
         m = meta.get(e["no"]) or {}
         e.update({"total": sum(e["channels"].values()), "shape": title_shape(e["title"]), "meta": m or None,
                   "queries": [{"query": q, "cv": c} for q, c in e["queries"].most_common()]})
         out.append(e)
-    return sorted(out, key=lambda e: -e["total"])
+    return sorted(out, key=lambda e: -e["total"]), dropped
 
 
 # ---------- 홈판 ----------
@@ -250,6 +253,12 @@ def search_section(posts: list[dict[str, Any]], top: int = 30) -> dict[str, Any]
 
 def analyze(accounts: list[dict[str, Any]], days_by_blog: dict[str, list[dict[str, Any]]],
             start: str, end: str, meta: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    posts = collect_posts(accounts, days_by_blog, start, end, meta)
-    ch = {c: sum(p["channels"][c] for p in posts) for c in CHANNELS}
-    return {"channels": ch, "home": home_section(posts), "search": search_section(posts)}
+    posts, dropped = collect_posts(accounts, days_by_blog, start, end, meta)
+
+    def part(ps: list[dict[str, Any]]) -> dict[str, Any]:
+        ps = [dict(p) for p in ps]  # 검색 묶음이 글에 query_match를 붙이므로 둘이 섞이지 않게 복사
+        return {"channels": {c: sum(p["channels"][c] for p in ps) for c in CHANNELS},
+                "home": home_section(ps), "search": search_section(ps)}
+
+    # ours: 우리 파이프라인이 발행한 글만 (예전에 손으로 쓴 맛집 글 등이 검색 단어를 흐리지 않게, 2026-12-31)
+    return {"dropped": dropped, **part(posts), "ours": part([p for p in posts if p.get("meta")])}

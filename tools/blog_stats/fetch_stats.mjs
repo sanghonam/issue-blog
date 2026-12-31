@@ -35,14 +35,16 @@ try {
     for (const d of JOB.dates) {
       const daily = await getJson(`/api/blog/daily/cv?timeDimension=DATE&startDate=${d}&exclude=`);
       const like = await getJson(`/api/blog/rank/like?timeDimension=DATE&startDate=${d}`);
+      // 글 조회 순위: daily/cv의 rankCv는 상위 6편뿐이라 rank/cvContent(더 많이 줌)를 따로 받는다
+      const rankList = await getJson(`/api/blog/rank/cvContent?timeDimension=DATE&startDate=${d}`);
       // 그날 조회가 있었던 글마다 유입경로·검색어 (Step 4)
-      const rank = daily.find((s) => s.dataId === "rankCv")?.data?.rows ?? {};
+      const rank = rankList.find((s) => s.dataId === "rankCv")?.data?.rows ?? {};
       const posts = {};
       (rank.uri ?? []).forEach((u, i) => { if ((rank.cv?.[i] ?? 0) > 0) posts[String(u).split("/").pop()] = null; });
       for (const no of Object.keys(posts)) {
         posts[no] = await getJson(`/api/blog/article/referer/total?timeDimension=DATE&startDate=${d}&contentId=${no}&exclude=articleInfo,dashboard,summary`);
       }
-      result.days[d] = { daily, like, posts };
+      result.days[d] = { daily, like, posts, rank: rankList };
     }
     result.status = "ok";
   }
