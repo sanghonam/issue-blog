@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
+import urllib.request
 import shutil
 import subprocess
 import sys
@@ -40,14 +42,56 @@ UV_SPAN = 15  # visit/uv 한 번에 오는 날 수 (그날 포함 15일)
 
 def load_accounts(path: Path = ROOT / "publish_accounts.yaml") -> list[dict[str, Any]]:
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    names = load_blog_names()
     out = []
     for a in data.get("accounts") or []:
         if not a.get("blog_id") or not a.get("ego_profile"):
             continue
         topic = a.get("topic") or "entertain"
-        out.append({"name": a["name"], "blog_id": a["blog_id"], "profile": a["ego_profile"],
+        out.append({"name": a["name"], "label": names.get(a["blog_id"]) or a["name"], "blog_id": a["blog_id"], "profile": a["ego_profile"],
                     "topic": topic, "topic_label": TOPIC_LABEL.get(topic, topic)})
     return out
+
+
+# ---------- 블로그 이름 ----------
+# 보고에는 계정 별명(publish_accounts.yaml name, 예: issuekok·test1) 대신 실제 블로그 이름(예: 이슈콕·컷라인)을 쓴다
+# (2026-12-31 사용자). 이름은 블로그 공개 RSS의 첫 <title>에서 읽어 data/blog_stats/blog_names.json에 둔다.
+
+NAMES_FILE = STATS_DIR / "blog_names.json"
+
+
+def load_blog_names(path: Path | None = None) -> dict[str, str]:
+    path = path or NAMES_FILE
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def parse_rss_title(xml: str) -> str | None:
+    m = re.search(r"<title>\s*(?:<!\[CDATA\[(.*?)\]\]>|([^<]*))\s*</title>", xml, re.S)
+    name = (m.group(1) or m.group(2) or "").strip() if m else ""
+    return name or None
+
+
+def fetch_blog_title(blog_id: str) -> str | None:
+    req = urllib.request.Request(f"https://rss.blog.naver.com/{blog_id}.xml", headers={"User-Agent": "Mozilla/5.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return parse_rss_title(r.read().decode("utf-8", "replace"))
+    except OSError:
+        return None
+
+
+def update_blog_names(accounts: list[dict[str, Any]]) -> None:
+    names = load_blog_names()
+    for a in accounts:
+        title = fetch_blog_title(a["blog_id"])
+        if title:
+            names[a["blog_id"]] = title
+            a["label"] = title
+    NAMES_FILE.parent.mkdir(parents=True, exist_ok=True)
+    NAMES_FILE.write_text(json.dumps(names, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 # ---------- 네이버 응답 풀기 ----------
@@ -190,7 +234,6 @@ def collect(accounts: list[dict[str, Any]], days: int) -> list[str]:
 
 # ---------- 모으기 (집계) ----------
 
-NO_TITLE = "(제목 없음 — 지웠거나 비공개로 돌린 글)"  # 네이버가 이런 글은 제목을 비워서 준다 (2026-12-31 확인)
 PERIODS = [("yesterday", "어제", 1), ("d7", "최근 7일", 7), ("d30", "최근 30일", 30)]
 
 
@@ -213,10 +256,10 @@ def aggregate(accounts: list[dict[str, Any]], days_by_blog: dict[str, list[dict[
     for a in accounts:
         ds = [d for d in days_by_blog.get(a["blog_id"], []) if start <= d["date"] <= end]
         s = {k: sum(int(d.get(k) or 0) for d in ds) for k in ("uv", "cv", "like", "comment", "neighbor")}
-        blogs.append({"name": a["name"], "blog_id": a["blog_id"], "topic": a["topic_label"], "days": len(ds), **s})
+        blogs.append({"name": a["label"], "account": a["name"], "blog_id": a["blog_id"], "topic": a["topic_label"], "days": len(ds), **s})
 
         def post(p: dict[str, Any], a: dict[str, Any] = a) -> dict[str, Any]:
-            e = posts.setdefault(p["url"], {"title": "", "url": p["url"], "blog": a["name"], "topic": a["topic_label"],
+            e = posts.setdefault(p["url"], {"title": "", "url": p["url"], "blog": a["label"], "topic": a["topic_label"],
                                             "created": p.get("created"), "cv": 0, "like": 0})
             if not e["title"] and p.get("title"):
                 e["title"] = p["title"]
@@ -231,7 +274,7 @@ def aggregate(accounts: list[dict[str, Any]], days_by_blog: dict[str, list[dict[
             for q in d.get("queries") or []:
                 e = queries.setdefault(q["query"], {"query": q["query"], "cv": 0, "blogs": set()})
                 e["cv"] += q["cv"]
-                e["blogs"].add(a["name"])
+                e["blogs"].add(a["label"])
     total = {k: sum(b[k] for b in blogs) for k in ("uv", "cv", "like", "comment", "neighbor")}
     for b in blogs:
         b["uv_share"] = pct(b["uv"], total["uv"])
@@ -242,10 +285,8 @@ def aggregate(accounts: list[dict[str, Any]], days_by_blog: dict[str, list[dict[
     for t in topics.values():
         t["uv_share"] = pct(t["uv"], total["uv"])
     ref_total = sum(referers.values())
-    plist = list(posts.values())
-    for e in plist:
-        if not e["title"]:
-            e["title"] = NO_TITLE
+    # 제목이 비어 오는 글 = 지웠거나 비공개로 돌린 글. 순위에서 뺀다 (2026-12-31 사용자). 합계(방문자·조회수)는 네이버 숫자 그대로
+    plist = [e for e in posts.values() if e["title"]]
     return {
         "start": start, "end": end, "total": total,
         "blogs": sorted(blogs, key=lambda b: -b["uv"]),
@@ -268,7 +309,7 @@ def build(accounts: list[dict[str, Any]], days_by_blog: dict[str, list[dict[str,
     series = []
     for a in accounts:
         by = {d["date"]: d for d in days_by_blog.get(a["blog_id"], [])}
-        series.append({"name": a["name"], "blog_id": a["blog_id"], "topic": a["topic_label"],
+        series.append({"name": a["label"], "account": a["name"], "blog_id": a["blog_id"], "topic": a["topic_label"],
                        "uv": [int((by.get(d) or {}).get("uv") or 0) for d in dates],
                        "cv": [int((by.get(d) or {}).get("cv") or 0) for d in dates]})
     return {"made_at": datetime.now(KST).strftime("%Y-%m-%d %H:%M"), "end": end.isoformat(),
@@ -323,6 +364,7 @@ def main(argv: list[str] | None = None) -> int:
         if busy:
             print(f"[blog_stats] 발행 회차가 도는 중이라 받지 않음 ({', '.join(busy)}). 끝난 뒤 다시 돌리세요.", file=sys.stderr)
             return 3
+        update_blog_names(accounts)
         if collect(accounts, args.days):
             code = 4
     data = build(load_accounts(), load_days(load_accounts()), today_kst())

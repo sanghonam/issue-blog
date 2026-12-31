@@ -62,8 +62,8 @@ def test_uv_starts_cover_range_in_15_day_steps():
     assert report.uv_starts(days) == ["2026-12-31", "2026-12-16"]
 
 
-ACCS = [{"name": "a", "blog_id": "ba", "topic": "entertain", "topic_label": "연예"},
-        {"name": "b", "blog_id": "bb", "topic": "fashion", "topic_label": "패션"}]
+ACCS = [{"name": "a", "label": "a", "blog_id": "ba", "topic": "entertain", "topic_label": "연예"},
+        {"name": "b", "label": "b", "blog_id": "bb", "topic": "fashion", "topic_label": "패션"}]
 
 
 def day(d, uv, cv, like, posts_cv=(), posts_like=(), referers=(), queries=()):
@@ -91,10 +91,14 @@ def test_aggregate_sums_period_and_ranks_across_blogs():
     assert agg["queries"][0] == {"query": "서인영", "cv": 5, "blogs": ["a", "b"]}
 
 
-def test_aggregate_fills_title_from_other_day_or_marks_missing():
-    days = {"ba": [day("2026-12-29", 1, 1, 0, [("", "u1", 3), ("", "u9", 1)]), day("2026-12-30", 1, 1, 0, [("글1", "u1", 2)])]}
+def test_aggregate_fills_title_from_other_day_and_drops_deleted_posts():
+    # u1은 다른 날 제목이 있어 살리고, u9는 끝까지 제목이 없어(지운 글) 순위에서 뺀다
+    days = {"ba": [day("2026-12-29", 1, 1, 0, [("", "u1", 3), ("", "u9", 1)], [("", "u9", 4)]),
+                   day("2026-12-30", 1, 1, 0, [("글1", "u1", 2)])]}
     agg = report.aggregate(ACCS[:1], days, "2026-12-29", "2026-12-30")
-    assert [(p["title"], p["cv"]) for p in agg["posts_cv"]] == [("글1", 5), (report.NO_TITLE, 1)]
+    assert [(p["title"], p["cv"]) for p in agg["posts_cv"]] == [("글1", 5)]
+    assert agg["posts_like"] == []
+    assert agg["total"]["cv"] == 2  # 합계는 그대로
 
 
 def test_build_ends_yesterday_and_summary_mentions_blogs():
@@ -108,3 +112,18 @@ def test_build_ends_yesterday_and_summary_mentions_blogs():
     assert "방문자 30명" in text and "a(연예) 30명 100.0%" in text
     html = report.render_html(data)
     assert "/*__DATA__*/" not in html and '"end": "2026-12-30"' in html
+
+
+def test_parse_rss_title_reads_blog_name():
+    xml = '<?xml version="1.0"?><rss><channel>\n  <title><![CDATA[이슈콕]]></title><item><title><![CDATA[글]]></title></item></channel></rss>'
+    assert report.parse_rss_title(xml) == "이슈콕"
+    assert report.parse_rss_title("<rss><channel><title>핏덕</title></channel></rss>") == "핏덕"
+    assert report.parse_rss_title("<rss></rss>") is None
+
+
+def test_report_uses_blog_name_not_account_alias():
+    accs = [{**ACCS[0], "label": "이슈콕"}]
+    days = {"ba": [day("2026-12-30", 5, 5, 1, [("글1", "u1", 5)])]}
+    agg = report.aggregate(accs, days, "2026-12-30", "2026-12-30")
+    assert agg["blogs"][0]["name"] == "이슈콕" and agg["blogs"][0]["account"] == "a"
+    assert agg["posts_cv"][0]["blog"] == "이슈콕"
