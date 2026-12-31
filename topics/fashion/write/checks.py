@@ -320,6 +320,9 @@ def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, A
     cut = sum(1 for b in blocks if b["kind"] == "text" and b["lines"] and re.search(r"컷(은|인데|에서는|에서도|이에요|을 보면)", b["lines"][0]))
     if cut > 3:
         E.append(f"'~컷은·컷인데·컷에서는'으로 시작하는 블록 {cut}개 (글 전체 2번까지. 옷이나 장면으로 바로 시작하기)")
+    fav = sum(1 for ln in lines if re.search(r"(제일|가장) (좋았|마음에 들었|눈에 들어왔)", ln))
+    if fav > 1:
+        E.append(f"'제일 좋았다·가장 마음에 들었다'가 {fav}번 (글 전체 1번까지)")
     for ln in lines:
         if BG_TEXT.search(ln):
             E.append(f"사진 배경 글자를 읽어 옮김 (행사는 장면 이름으로만): '{ln}'")
@@ -341,46 +344,37 @@ def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, A
         W.append(f"태그 {len(tags)}개 ({TAG_RANGE[0]}~{TAG_RANGE[1]}개)")
     for blk_lines in [b["lines"] for b in blocks if b["kind"] == "text"]:
         for para in paragraphs(blk_lines):
-            if len(para) > 4:
-                E.append(f"문단 {len(para)}줄 (2~4줄, 넘으면 빈 줄로 나눔): '{para[0]}…'")
+            if len(para) > 5:
+                E.append(f"문단 {len(para)}줄 (1~5줄, 넘으면 빈 줄로 나눔): '{para[0]}…'")
     if mat["type"] == "장면형":
         E += [f"장면형 태그에 브랜드 '{t}'" for t in tags if any(w.replace(" ", "") in t for w in banned_words(mat))]
     txt_lines = [ln for ln in lines if ln.strip()]
     if len(txt_lines) >= 12:
         yl = sum(ending_kind(ln).startswith("요") for ln in txt_lines) / len(txt_lines)
-        if yl > 0.42:
-            E.append(f"~요로 끝나는 줄 {round(yl * 100)}% (한 문장을 2~4줄에 걸쳐 쓰고 문단 끝에서만 맺기)")
-        elif yl > 0.36:
+        if yl > 0.5:   # 2026-12-31 v10: 42% → 50%. 한 줄 문단·문장 2개 문단을 쓰면 ~요 줄이 는다
+            E.append(f"~요로 끝나는 줄 {round(yl * 100)}% (줄마다 맺지 않기. 한 문장을 2~4줄에 걸쳐 쓰기)")
+        elif yl > 0.44:
             W.append(f"~요로 끝나는 줄 {round(yl * 100)}%")
     last = [p[-1] for b in blocks if b["kind"] == "text" for p in paragraphs(b["lines"])]
     E += [f"문단이 끝나지 않은 말로 끝남 (~요·~습니다로 맺기): '{ln}'" for ln in last if dangling(ln)]
-    nouns = [ln for ln in last if noun_end(ln)]
-    if len(nouns) > 2:
-        E.append(f"명사로 끝나는 문단 {len(nouns)}개 (글 전체 2개까지. 문장으로 풀어 쓰기): '{nouns[0]}'")
+    paras_all = [p for b in blocks if b["kind"] == "text" for p in paragraphs(b["lines"])]
+    nouns = [p[-1] for p in paras_all if len(p) >= 2 and noun_end(p[-1])]
+    if len(nouns) > 1:   # v10: 한 줄 명사 문단은 허용, 여러 줄 문단 끝의 명사 조각만 센다
+        E.append(f"여러 줄 문단을 명사로 끝냄 {len(nouns)}개 (문장으로 맺기. 명사 끝은 한 줄 문단에서만): '{nouns[0]}'")
+    one = sum(1 for p in paras_all if len(p) == 1)
+    if len(paras_all) >= 10 and one == 0:
+        E.append("한 줄 문단이 없음 (사진을 짚는 한 줄, 묻는 한 줄을 글 전체 2~3개. 문단 길이를 섞기)")
+    if one > 5:
+        E.append(f"한 줄 문단 {one}개 (글 전체 2~3개)")
     ends = ending_mix(blocks)
     if len(ends) >= 6:
         formal = sum(e == "습니다" for e in ends) / len(ends)
-        yo = sum(e.startswith("요") for e in ends) / len(ends)
-        if yo > 0.72:   # 2026-12-31 사용자 "요요 거리니까 AI가 쓴 거 같아": 문단 셋 중 하나는 ~요가 아닌 맺음
-            E.append(f"문단 끝 ~요 {round(yo * 100)}% (문단 셋 중 하나는 ~습니다·감탄·물음으로 맺기. 사실·설명 문장을 ~습니다로)")
-        streak = best = 0
-        for e in ends:
-            streak = streak + 1 if e.startswith("요") else 0
-            best = max(best, streak)
-        if best >= 5:
-            E.append(f"~요로 끝나는 문단이 {best}번 이어짐 (세 번 이어지면 다음은 ~습니다·감탄·물음으로)")
-        kinds = ["요" if e.startswith("요") else "습" if e == "습니다" else "-" for e in ends]
-        alt = run = 1
-        for x, y in zip(kinds, kinds[1:]):
-            run = run + 1 if {x, y} == {"요", "습"} else 1
-            alt = max(alt, run)
-        if alt >= 6:   # 2026-12-31: ~습니다·~요가 번갈아 나오는 박자
-            E.append(f"~습니다와 ~요가 {alt}문단째 번갈아 나옴 (같은 순서로 되풀이하지 않기. ~요를 두세 번 잇거나 ~습니다를 연달아 쓰기)")
-        if formal > 0.5:
-            E.append(f"문단 끝 ~습니다 {round(formal * 100)}% (느낌·반응은 ~요로. 절반까지)")
+        n_formal = sum(e == "습니다" for e in ends)
+        if n_formal > 3:   # v10: 기본 말투는 ~요 하나
+            E.append(f"문단 끝 ~습니다 {n_formal}번 (글 전체 2번까지. 묘사·설명도 ~요로)")
         run = [ends[k] for k in range(len(ends) - 2) if ends[k].startswith("요") and ends[k] == ends[k + 1] == ends[k + 2]]
         if run:
-            W.append(f"같은 끝 '{run[0][2:]}' 세 문단 잇달아")
+            E.append(f"같은 끝 '{run[0][2:]}' 세 문단 잇달아 (하는 말에 맞는 다른 맺음으로)")
         top = max(set(ends), key=ends.count)
         if top.startswith("요") and ends.count(top) / len(ends) > 0.5:
             E.append(f"문단 끝 '{top[2:]}'가 {round(ends.count(top) / len(ends) * 100)}% (어요·더라고요·네요·죠·거든요·습니다를 섞기)")

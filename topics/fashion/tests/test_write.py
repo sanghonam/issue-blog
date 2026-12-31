@@ -18,7 +18,7 @@ def out(**kw):
     d = {"title_candidates": [],
          "intro_lines": ["차정원 겨울 바다 여행 사진에서", "생각보다 밝은 실버라서", "패딩 색이 먼저 눈에 들어왔어요"],
          "scene_lines": ["차정원이 부산 바닷가 여행에서", "실버 패딩을 입은 사진을 올렸는데", "제법 화사한 겨울 여행룩이었습니다", "",
-                         "바다 앞이라 광택이", "더 환하게 살아난 실버 패딩"],
+                         "바다 앞이라 광택이", "더 환하게 살아나더라고요"],
          "sections": [{"heading": "", "blocks": [{"photo_nos": [2], "lines": [
              "블랙 비니랑 같이 맞춰서", "얼굴 쪽이 또렷해 보여요 😊", "", "아래로는 짙은 팬츠를 입어",
              "패딩 색이 더 돋보이는 조합이고", "모래사장 배경과도 잘 어울렸습니다", "",
@@ -78,9 +78,9 @@ def test_body_check_catches_rules():
     assert K.noun_end("광택 있는 소재라 가능한 차이") and not K.noun_end("이렇게 잘 어울릴 줄이야") and not K.noun_end("매번 화보로 만드는 윈터!")
     cut = out(sections=[{"heading": "", "blocks": [{"photo_nos": [2], "lines": ["비니까지 은색으로 맞췄는데", "빛 받는 쪽이 더 환하게 빛나고", "", "광택 소재라 가능한 차이"]}]}])
     assert any("끝나지 않은 말" in x for x in K.body_check(cut, K.assemble(cut, INFO), INFO)["errors"])
-    nn = out(scene_lines=["차정원이 바닷가에서 입은", "실버 패딩", "", "광택 있는 소재"], outro_lines=["겨울 바다 코디"],
+    nn = out(scene_lines=["차정원이 바닷가에서 입은", "실버 패딩", "", "광택 있는 소재"], outro_lines=["겨울 바다에서 본", "겨울 바다 코디"],
              sections=[{"heading": "", "blocks": [{"photo_nos": [2], "lines": ["은색 비니", "", "잘 어울려요"]}]}])
-    assert any("명사로 끝나는 문단" in x for x in K.body_check(nn, K.assemble(nn, INFO), INFO)["errors"])
+    assert any("여러 줄 문단을 명사로 끝냄" in x for x in K.body_check(nn, K.assemble(nn, INFO), INFO)["errors"])
     assert K.ending_kind("미우미우 제품이라고 합니다") == "습니다" and K.ending_kind("포인트는 목걸이 하나") == "명사·기타"
     assert K.ending_kind("더 또렷하더라고요 😊") == "요:더라고요"
     assert K.product_highlight(INFO, out(highlights=[])) == [INFO["brand"].get("product") or INFO["brand"]["brand"]]
@@ -98,6 +98,18 @@ def test_body_check_catches_rules():
     sc = out(info_heading="", product_photo_no=0, product_lines=[], intro_lines=["OUDE WAAG 드레스", "30만원대예요"], tags=["전소연", "OUDEWAAG"])
     e = K.body_check(sc, K.assemble(sc, SCENE), SCENE)["errors"]
     assert "장면형 본문에 가격" in e and "장면형 본문에 브랜드 'OUDE WAAG'" in e and any("태그에 브랜드" in x for x in e)
+
+
+def test_endings_v10_checks():
+    # 기본 말투는 ~요 하나: ~습니다 4번 이상, 같은 맺음 3문단 연속은 되돌린다
+    sec = lambda ls: [{"heading": "", "blocks": [{"photo_nos": [2], "lines": ls}]}]
+    f = out(sections=sec(["비니를 맞춰 썼습니다", "", "팬츠는 짙은 색입니다", "", "배경과도 잘 어울렸습니다", "", "소매가 손등을 덮습니다", "", "따뜻해 보이네요"]))
+    assert any("문단 끝 ~습니다" in x for x in K.body_check(f, K.assemble(f, INFO), INFO)["errors"])
+    r = out(sections=sec(["비니를 맞춰 썼더라고요", "", "팬츠 색이 짙더라고요", "", "배경과 잘 어울리더라고요", "", "따뜻해 보이네요"]))
+    assert any("세 문단 잇달아" in x for x in K.body_check(r, K.assemble(r, INFO), INFO)["errors"])
+    # 한 줄 명사 문단은 괜찮고, 여러 줄 문단 끝의 명사 조각만 센다
+    one = out(sections=sec(["은색 비니 하나", "", "아래로는 짙은 팬츠를 입어", "패딩 색이 더 돋보이네요"]))
+    assert not any("명사로 끝냄" in x for x in K.body_check(one, K.assemble(one, INFO), INFO)["errors"])
 
 
 def test_prompt_has_all_rule_docs():
