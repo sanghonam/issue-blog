@@ -144,10 +144,6 @@ def mark_lines(lines: list[str], phrases: list[str], used: set[str], bolds: list
     return out
 
 
-def split_highlights(line: str, phrases: list[str], used: set[str]) -> list[list[Any]]:
-    return mark_lines([line], phrases, used)[0]
-
-
 def build_actions(draft: dict[str, Any]) -> list[dict[str, Any]]:
     """초안 → 글쓰기 입력 순서.
     - text의 lines는 줄마다 [[글자, 표시], ...] (표시: False · True 형광펜 · "b" 굵게, 빈 줄은 [])

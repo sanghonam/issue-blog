@@ -50,24 +50,3 @@ def accounts_for_topic(accounts: list[dict[str, Any]], topic: str) -> list[dict[
     """이 주제를 쓰는 계정만 (publish_accounts.yaml의 topic, 없으면 entertain — DESIGN §9.8).
     settings.publish.topic(네이버 발행 창의 '주제' 칸)과는 다른 값이다."""
     return [a for a in accounts if str(a.get("topic") or "entertain") == topic]
-
-
-def assign_posts(issue_ids: list[str], accounts: list[dict[str, Any]],
-                 already: dict[str, list[str]] | None = None) -> dict[str, list[str]]:
-    """글(이슈 id 순서) → 계정별 목록. 목록 순서대로 돌려가며, 하루 편수 한도 안에서.
-    already: 오늘 이미 배정·예약된 {계정: [이슈 id]} — 같은 이슈는 다시 배정하지 않고 한도에도 센다."""
-    already = {k: list(v) for k, v in (already or {}).items()}
-    done = {i for v in already.values() for i in v}
-    out = {a["name"]: [] for a in accounts}
-    k = 0
-    for iid in issue_ids:
-        if iid in done:
-            continue
-        for _ in range(len(accounts)):
-            a = accounts[k % len(accounts)]
-            k += 1
-            if len(already.get(a["name"], [])) + len(out[a["name"]]) < a["posts_per_day"]:
-                out[a["name"]].append(iid)
-                done.add(iid)
-                break
-    return out

@@ -29,11 +29,3 @@ def test_load_rejects_bad(tmp_path):
         ac.load_accounts(write(tmp_path, "accounts:\n  - {name: a, blog_id: x, ego_profile: p}\n  - {name: a, blog_id: y, ego_profile: q}\n"))
     with pytest.raises(ac.AccountError):
         ac.load_accounts(tmp_path / "none.yaml")
-
-
-def test_assign_round_robin_with_limits():
-    accs = [{"name": "a", "posts_per_day": 2}, {"name": "b", "posts_per_day": 5}]
-    got = ac.assign_posts(["i1", "i2", "i3", "i4", "i5"], accs)
-    assert got == {"a": ["i1", "i3"], "b": ["i2", "i4", "i5"]}
-    got = ac.assign_posts(["i1", "i6", "i7"], accs, already={"a": ["i1", "i2"]})
-    assert got == {"a": [], "b": ["i6", "i7"]}  # i1은 이미 a에, a는 한도 다 참

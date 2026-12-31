@@ -21,11 +21,9 @@ from typing import Any, Callable
 
 # 프롬프트·사건 종류·응답 모양은 주제 몫 (DESIGN §9.3) — 여기서는 다시 내보내기만
 from topics.entertain.extract_prompt import (  # noqa: E402,F401
-    _EVENT_LINES,
     BATCH_SCHEMA,
     DEFAULT_EVENT,
     DEFAULT_STATUS,
-    EVENT_DEFINITIONS,
     EVENT_TYPES,
     ITEM_SCHEMA,
     MAX_KEY_FACTS,

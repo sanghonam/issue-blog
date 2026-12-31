@@ -11,9 +11,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable
 
-# Stage 2가 읽는 항목 한 건의 필수 필드 (DESIGN §9.4)
-ITEM_REQUIRED = ("id", "source_type", "title", "url", "published_at", "fetched_at")
-
 
 @dataclass
 class CollectContext:

@@ -20,15 +20,13 @@ from __future__ import annotations
 import argparse
 import concurrent.futures as cf
 import json
-import random
 import re
 import subprocess
 import sys
-import time
 import unicodedata
 from collections import Counter
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[2]

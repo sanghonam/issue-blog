@@ -18,7 +18,6 @@ from typing import Any, Callable
 # 프롬프트·응답 모양·길이 한도는 주제 몫 (DESIGN §9.3) — 여기서는 다시 내보내기만
 from topics.entertain.merge_prompt import (  # noqa: E402,F401
     HEAVY_EVENTS,
-    ISSUE_SCHEMA,
     ISSUE_STATUSES,
     MAX_KEY_POINTS,
     MAX_SUMMARIES_IN_INPUT,

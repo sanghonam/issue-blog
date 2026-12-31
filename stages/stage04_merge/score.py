@@ -13,7 +13,7 @@ from datetime import datetime
 from typing import Any
 
 # 고르는 기준(기본 배점·논란 목록·회차 줄거리 제외)은 주제 몫 (DESIGN §9.3) — 여기서는 다시 내보내기만
-from topics.entertain.pick import DEFAULT_SCORING, EPISODE_KEEP_EVENTS, _EPISODE, is_episode_recap  # noqa: E402,F401
+from topics.entertain.pick import DEFAULT_SCORING, is_episode_recap  # noqa: E402,F401
 
 BLOG_CAP = 15
 PRESS_CAP = 10

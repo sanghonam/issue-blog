@@ -16,7 +16,7 @@ import re
 import sys
 import time
 import urllib.parse
-from collections import Counter, defaultdict
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
