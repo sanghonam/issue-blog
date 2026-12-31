@@ -114,3 +114,36 @@ def test_leftover_fact_sentence_stays_when_not_found_or_paragraph_too_short():
     short = {"id": "B-16", "grade": "F", "block": 3, "sentence": "그레이스 안이 준비한 손톱 장식이 화제였네요", "reason": "r"}
     assert fix.drop_flagged_sentences(d, [miss, short]) == []  # 못 찾음 / 빼면 문단이 빔
     assert miss["grade"] == short["grade"] == "F" and len(d["blocks"][3]["lines"]) == 2
+
+
+def _cut_draft():
+    d = make_draft()
+    d["blocks"][3]["lines"] = ["수찬 군은 최근 재수 끝에", "대학 입시를 끝냈다고 하네요", "그래서 그레이스 안이 준비한", "손톱 장식이 화제였습니다"]
+    cut = fix.drop_flagged_sentences(d, [{"id": "B-14", "grade": "F", "block": 3, "reason": "r",
+                                          "sentence": "수찬 군은 최근 재수 끝에 대학 입시를 끝냈다고 하네요"}])
+    return d, cut
+
+
+def _smooth_fn(lines, qa_issues=()):
+    def fn(system, user, schema, model, effort, **kw):
+        data = {"issues": list(qa_issues)} if "issues" in schema["properties"] else {"paragraphs": [{"block": 3, "lines": lines}]}
+        return LlmResult(ok=True, data=data, text="", model=model, usage={}, cost_usd=0.01, duration_ms=1, error=None, raw={})
+    return fn
+
+
+def test_paragraph_is_smoothed_after_sentence_cut():
+    """문장을 뺀 문단은 앞뒤가 이어지게 한 번 다듬는다 (2026-12-31 사용자 결정)."""
+    d, cut = _cut_draft()
+    out, _ = fix.smooth_after_cut(d, MATERIAL, cut, _smooth_fn(["그레이스 안이 준비한", "손톱 장식이 화제였습니다"]), writer_model="w", qa_model="q", effort=None)
+    assert out["smoothed"] == [3] and d["blocks"][3]["lines"][0] == "그레이스 안이 준비한"
+
+
+def test_smoothing_is_reverted_when_it_brings_back_the_cut_or_fails_check():
+    for lines, issues in [
+        (["수찬 군은 최근 재수 끝에", "대학 입시를 끝냈다고 하네요", "손톱 장식이 화제였습니다"], []),          # 지운 문장이 되살아남
+        (["그레이스 안이 준비한", "손톱 장식이 화제였습니다"], [{"id": "B-16", "block": 3, "sentence": "s", "reason": "짐작"}]),  # 다시 걸림
+        (["그레이스 안이 준비한 손톱 장식은 결승 무대에서 가장 큰 박수를 받았고", "심사위원 전원이 만점을 줬다고 합니다"], []),  # 눈에 띄게 길어짐
+    ]:
+        d, cut = _cut_draft()
+        out, _ = fix.smooth_after_cut(d, MATERIAL, cut, _smooth_fn(lines, issues), writer_model="w", qa_model="q", effort=None)
+        assert out["reverted"] == [3] and d["blocks"][3]["lines"] == ["그래서 그레이스 안이 준비한", "손톱 장식이 화제였습니다"]
