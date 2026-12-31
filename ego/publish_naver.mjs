@@ -24,6 +24,9 @@ const SEL = {
   body: "css:.se-component.se-text .se-text-paragraph",
   imageBtn: "css:button[data-name=image]",
   quoteBtn: 'role:button[name="인용구 추가"]',
+  quoteMenu: "css:button[data-name=quotation].se-document-toolbar-select-option-button",  // 인용구 모양 목록 (2027-01-01 확인)
+  // 목록 안의 모양 버튼만. 한 번 넣은 뒤에는 위 "인용구 추가" 버튼도 같은 data-value를 가져서 둘이 잡힌다 (2027-01-01 시험)
+  quoteStyle: (v) => `css:button.se-toolbar-option-icon-button[data-name=quotation][data-value=${v}]`,  // default·quotation_line(버티컬 라인)·bubble·underline·postit·corner
   saveBtn: "css:button[class^=save_btn]",
   saveCount: "button[class^=save_count_btn]",
   alignBtn: "css:.se-toolbar button[data-name=align-drop-down-with-justify]",
@@ -454,6 +457,18 @@ try {
         await typeHuman(a.text);
         await page.click(SEL.body, { label: "본문 칸 누르기" });
         await ensureCenter();
+      } else if (a.op === "heading" && a.style === "quote_line") {
+        // 패션 소제목 = 인용구 '버티컬 라인'(왼쪽 세로 막대) 한 줄 (2027-01-01 사용자 "왼쪽 세로 막대 적용해").
+        // 근거: 홈판에 뜬 연예인 패션 글 인용구의 66%가 이 모양, 정렬은 기본(왼쪽). 출처 칸은 비워 둔다
+        if ((await lastKind()) !== "text") await goEnd();
+        await page.click(SEL.quoteMenu, { label: "인용구 모양 목록 열기" });
+        await sleep(600);
+        await page.click(SEL.quoteStyle("quotation_line"), { label: "세로 막대 인용구 넣기" });
+        await sleep(800);
+        await typeHuman(a.text);
+        await goEnd();
+        await ensureCenter();
+        result.quoteHeadings = (result.quoteHeadings || 0) + 1;
       } else if (a.op === "heading") {
         // 본문 소제목 = 앞 줄을 비운 '굵은 한 줄' (2026-12-30 사용자 승인, 홈판 분석 제안 7: 잘 뜨는 글은 에디터 소제목 서식을 6~13%만 씀)
         // 글 끝 '같이 보면 좋은 글' 줄은 아래 related에서 따로 넣는다

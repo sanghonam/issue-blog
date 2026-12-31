@@ -31,7 +31,9 @@ def to_draft(mat: dict[str, Any], w: dict[str, Any]) -> dict[str, Any]:
             if f:
                 blocks.append({"type": "image_slot", "file": f})
         elif b["kind"] == "heading":
-            blocks.append({"type": "heading", "text": b["text"]})
+            # 소제목은 인용구 '버티컬 라인'(왼쪽 세로 막대) 모양 (2027-01-01 사용자 "왼쪽 세로 막대 적용해".
+            # 근거: 홈판에 뜬 연예인 패션 글 인용구 74개 중 49개가 이 모양, docs/research/FASHION_AB_COMPARE.md)
+            blocks.append({"type": "heading", "text": b["text"], "style": "quote_line"})
         elif b["kind"] in ("text", "info"):
             for para in K.paragraphs(b["lines"]):
                 blocks.append({"type": "paragraph", "lines": para, **({"role": "info"} if b["kind"] == "info" else {})})

@@ -366,3 +366,14 @@
 - **커밋**: `chore(fashion): Step 35 글쓰기 모델 Opus 5.6`
 
 > 2026-12-31 10:40 사용자 "사진 검수 한 장씩 하는 거는 하이쿠로 내려": 한 장씩 보는 단계(분류·워터마크·대표 사진)는 Haiku로 되돌림. 여러 장 비교와 보태는 사진 고르기만 Opus. 이 조합은 오전에 장도연 4장·송지효 7장이 모두 맞게 나온 조합이다.
+
+### Step 36. 소제목을 인용구 '버티컬 라인'(왼쪽 세로 막대)으로 (2027-01-01 사용자 "왼쪽 세로 막대 적용해")
+- **목표**: 패션 글 소제목을 굵은 19 한 줄 대신 인용구 버티컬 라인 모양으로 넣는다. 연예 글은 그대로 굵은 줄.
+- **근거**: `docs/research/FASHION_AB_COMPARE.md` — 홈판에 뜬 연예인 패션 글 소제목의 65%가 인용구, 그 인용구 74개 중 49개(66%)가 버티컬 라인(정렬은 모두 기본 왼쪽). 우리 글 11편은 0%
+- **파일**: `topics/fashion/publish/draft.py`(heading에 `style: quote_line`), `stages/stage07_publish/run.py`(style을 동작으로 넘김), `ego/publish_naver.mjs`(인용구 모양 목록 → `quotation_line`), `ego/naver_editor_notes.md`
+- **검증**: `python -m pytest -q` (572 통과) + 임시저장 시험 3편(사복 f04·핏덕 f29·룩찾 f03, 12/31 초안에 style을 붙여 `--mode save`)
+- **완료 조건**:
+  - [x] 3편 모두 saved, 소제목 7개가 모두 `se-quotation se-l-quotation_line`으로 들어감
+  - [x] 저장 뒤 다시 열면 출처 칸이 없어지고 막대가 소제목 한 줄 높이 (캡처 확인)
+  - 함정: 인용구를 한 번 넣으면 위쪽 "인용구 추가" 버튼도 같은 `data-value`를 가져 셀렉터가 둘 잡힘 → 목록 안 버튼(`.se-toolbar-option-icon-button`)만 고름
+- **커밋**: `feat(fashion): Step 36 소제목을 인용구 버티컬 라인으로`

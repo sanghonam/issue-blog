@@ -14,7 +14,7 @@
 | 제목 칸 | `.se-documentTitle .se-title-text` (빈 칸 안내문 "제목") |
 | 본문 첫 칸 | `.se-component.se-text` 안 `.se-text-paragraph` (안내문 "글감과 함께 나의 일상을 기록해보세요!") |
 | 사진 | 도구 버튼 `button[data-name=image]` → 파일 선택 창 (`waitForFileChooser`) |
-| 인용구 | `button[data-name=quotation]` (2개: 넣기 / 모양 고르기). 실제 입력은 `role:button[name="인용구 추가"]` |
+| 인용구 | `button[data-name=quotation]` (2개: 넣기 / 모양 고르기). 실제 입력은 `role:button[name="인용구 추가"]`(기본 따옴표 모양). 모양을 고르려면 목록 `button[data-name=quotation].se-document-toolbar-select-option-button` → `button[data-name=quotation][data-value=quotation_line]`(버티컬 라인 = 왼쪽 세로 막대). 값은 `default`·`quotation_line`·`quotation_bubble`·`quotation_underline`·`quotation_postit`·`quotation_corner` (2027-01-01 확인). 누르면 바로 그 모양 칸이 생기고 커서가 그 안에 있음. 출처 칸은 비워 둠 |
 | 구분선 | `button[data-name=horizontal-line]`. 실제 입력은 `role:button[name="구분선 추가"]` |
 | 링크 미리보기 | `button[data-name=oglink]` → 창 `.se-popup-oglink`: 주소 `.se-popup-oglink-input`(복사한 주소가 자동으로 들어갈 수 있어 비우고 입력), 검색 `.se-popup-oglink-button`, 미리보기 제목 `.se-popup-oglink-preview .se-oglink-title`(앞 글이 남아 있을 수 있음 → 바뀐 뒤 확인), 확인 `button:has-text("확인")`, 닫기 `.se-popup-close-button`. 카드 지우기: 카드 누르고 Delete. 글자 링크 `button[data-name=text-link]` |
 | 임시저장 | 머리 `button[class^=save_btn]` (옆 숫자 = 임시저장 글 수 `save_count_btn`) |

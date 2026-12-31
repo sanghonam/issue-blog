@@ -160,7 +160,10 @@ def build_actions(draft: dict[str, Any]) -> list[dict[str, Any]]:
             if str(b.get("text") or "").strip():
                 if acts[-1]["op"] == "text" and acts[-1]["lines"] and acts[-1]["lines"][-1] != []:
                     acts[-1]["lines"].append([])
-                acts.append({"op": "heading", "text": _MD_MARK.sub("", b["text"]).strip(), "blank_after": False})
+                act = {"op": "heading", "text": _MD_MARK.sub("", b["text"]).strip(), "blank_after": False}
+                if b.get("style"):
+                    act["style"] = b["style"]  # 패션: quote_line = 인용구(버티컬 라인)로 넣음. 연예 초안에는 없어서 그대로 굵은 줄
+                acts.append(act)
                 # 소제목 뒤 빈 줄 없이 본문 바로 시작 (2026-12-30 사용자. 근거: 다른 블로그 소제목 69%가 뒤 빈 줄 없음)
             continue
         if t == "paragraph":
