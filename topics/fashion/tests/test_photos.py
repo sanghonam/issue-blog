@@ -212,3 +212,24 @@ def test_trim_stars_rejects_overflow_instead_of_passing():
     kept = PR.trim_stars(ph, {"장도연"}, 5)
     assert [p["n"] for p in kept] == [18, 19, 20, 21, 22]
     assert all(p.get("reject", "").startswith("장수 넘침") for p in ph if p["n"] < 18) and not any(p.get("reject") for p in kept)
+
+
+def test_extra_photos_need_name_event_and_same_kind():
+    # 2026-12-31 사용자: 다른 시상식 드레스는 보태도 되지만 "시상식 하는데 갑자기 낚시 옷이 나오면 안 되잖어"
+    ph = [{"n": 1, "reject": "다른 착장", "caption": "포토] 장도연, '여신' (2025 MBC 방송연예대상)", "width": 900, "height": 1200},
+          {"n": 2, "reject": "장수 넘침 (검수는 40장까지)", "caption": "오마이포토] 'SBS 연예대상' 장도연, 당당한 멋짐", "width": 800, "height": 1200},
+          {"n": 3, "reject": "다른 착장", "caption": "장도연 낚시 예능 2025 도시어부", "width": 800, "height": 1200},
+          {"n": 4, "reject": "다른 착장", "caption": "MBC 방송연예대상 포토월", "width": 800, "height": 1200},      # 이름 없음
+          {"n": 5, "reject": "글자 많은 캡처", "caption": "장도연 2025 시상식", "width": 800, "height": 1200},        # 다른 이유로 탈락
+          {"n": 6, "caption": "장도연 2026 MBC 방송연예대상", "width": 800, "height": 1200}]                        # 본문 사진
+    cands = PR.extra_candidates(ph, {"장도연"})
+    assert [p["n"] for p in cands] == [1, 3, 2]
+    ok = {"other_event": True, "same_place_kind": True, "same_item_kind": True, "clear_subject": True}
+    items = [{"no": 1, "event": "2025 MBC 방송연예대상", "outfit": "흰 원숄더 드레스", "look": 1, **ok},
+             {"no": 2, "event": "2025 도시어부", "outfit": "낚시 조끼", "look": 2, **{**ok, "same_place_kind": False, "same_item_kind": False}},
+             {"no": 3, "event": "2025 SBS 연예대상", "outfit": "검은 벨벳 드레스", "look": 3, **ok}]   # 설명에 '2025'가 없음 → 지어낸 행사 이름
+    assert PR.extra_plan(items, cands) == [(1, "2025 MBC 방송연예대상", "흰 원숄더 드레스")]
+    assert PR.extra_plan([dict(items[0], clean_photo=False)], cands) == []   # 방송 화면 캡처는 안 씀
+    items[2]["event"] = "SBS 연예대상"
+    assert [k for k, _, _ in PR.extra_plan(items, cands)] == [1, 3]
+    assert PR.extra_plan([dict(items[0], look=1), dict(items[2], look=1)], cands) == [(1, "2025 MBC 방송연예대상", "흰 원숄더 드레스")]

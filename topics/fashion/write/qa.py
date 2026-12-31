@@ -68,7 +68,7 @@ def build_user(blocks: list[dict[str, Any]], mat: dict[str, Any]) -> tuple[str, 
             body.append(f"[block {k}] {tag}\n" + "\n".join(ln for ln in b["lines"] if ln.strip()))
             last_photo = None
     ex = "\n\n".join(f"- {e.get('블로그', '')}: {e.get('본문', '')}" for e in mat.get("excerpts") or [])
-    photos = "\n".join(f"사진 {p['no']} ({p['use']}): 첨부 이미지 {p['no']}번째" for p in mat["photos"])
+    photos = "\n".join(f"사진 {p['no']} ({p['use']}{' — 이번 착장이 아니라 다른 자리: ' + str(p.get('event')) if p['use'] == '보탬 사진' else ''}): 첨부 이미지 {p['no']}번째" for p in mat["photos"])
     user = (f"<재료>\n인물: {mat['person']}\n착장: {mat['item']}\n장면: {mat.get('scene') or ''} {mat.get('scene_date') or ''}\n"
             f"정보 줄(확인된 값): {' / '.join(info) or '없음'}\n{photos}\n\n블로그 발췌:\n{ex or '(없음)'}\n</재료>\n\n"
             f"<본문>\n" + "\n\n".join(body) + "\n</본문>")

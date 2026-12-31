@@ -209,6 +209,14 @@ def assemble(d: dict[str, Any], mat: dict[str, Any]) -> list[dict[str, Any]]:
             info_part()
     if il and not secs:
         info_part()
+    xb = [blk for blk in d.get("extra_blocks") or [] if blk.get("photo_nos")]
+    if xb:   # 보탬 사진 섹션: 같은 스타가 다른 자리에서 입은 옷 (BODY_RULES §2-6)
+        if d.get("extra_heading"):
+            B.append({"kind": "heading", "text": d["extra_heading"]})
+        for blk in xb:
+            B += [{"kind": "photo", "no": n} for n in blk["photo_nos"]]
+            if blk.get("lines"):
+                B.append({"kind": "text", "lines": blk["lines"]})
     if d.get("outro_lines"):
         B.append({"kind": "text", "lines": d["outro_lines"]})
     return B
@@ -267,6 +275,21 @@ def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, A
         bl = [ln for ln in blk.get("lines") or [] if ln.strip()]
         if ns and not 4 <= len(bl) <= 8:
             (E if len(bl) > 9 or not bl else W).append(f"사진 {ns} 밑 글 {len(bl)}줄 (5~7줄)")
+    extras = {p["no"]: p for p in mat["photos"] if p["use"] == "보탬 사진"}
+    xused = [n for blk in d.get("extra_blocks") or [] for n in blk.get("photo_nos") or []]
+    for blk in d.get("extra_blocks") or []:
+        ns = blk.get("photo_nos") or []
+        E += [f"보탬 섹션에 보탬 사진이 아닌 {n}번" for n in ns if n not in extras]
+        bl = [ln for ln in blk.get("lines") or [] if ln.strip()]
+        if ns and not 2 <= len(bl) <= 5:
+            (E if len(bl) > 6 or not bl else W).append(f"보탬 사진 {ns} 밑 글 {len(bl)}줄 (2~4줄)")
+        ev = [extras[n].get("event") or "" for n in ns if n in extras]
+        if ev and not any(e.replace(" ", "") in "".join(bl).replace(" ", "") for e in ev):
+            E.append(f"보탬 사진 {ns} 밑 글에 어느 자리였는지 없음 ('{ev[0]}' 그대로 쓰기)")
+    if xused and not d.get("extra_heading"):
+        E.append("보탬 섹션 소제목 없음")
+    if set(extras) - set(xused):
+        W.append(f"안 쓴 보탬 사진 {sorted(set(extras) - set(xused))}")
     heads = [x.get("heading") for x in secs if x.get("heading")] + ([d["info_heading"]] if d.get("info_heading") and info_lines(mat) else [])
     if len(heads) > 3:
         W.append(f"소제목 {len(heads)}개 (1~3개)")

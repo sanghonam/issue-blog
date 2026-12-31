@@ -43,12 +43,14 @@ def build_material(c: dict[str, Any], ph: dict[str, Any], today: date,
     main_n = (ph.get("main") or {}).get("n")
     main = next((p for p in kept if p["n"] == main_n), None)
     order = ([main] if main else []) + [p for p in kept if p is not main]
+    order = [p for p in order if p.get("use") != "보탬 사진"] + [p for p in order if p.get("use") == "보탬 사진"]  # 보태는 사진은 맨 뒤 번호
     photos = []
     for k, p in enumerate(order, 1):
         cl = p.get("classify") or {}
         photos.append({"no": k, "use": p["use"], "desc": (cl.get("reason") or "")[:160], "file": p["file"],
                        "main_file": (ph.get("main") or {}).get("file") if k == 1 else None,
-                       "src": p.get("src"), "blog": p.get("blog"), "origin": p.get("origin"), "post_url": p.get("post_url")})
+                       "src": p.get("src"), "blog": p.get("blog"), "origin": p.get("origin"), "post_url": p.get("post_url"),
+                       **({"event": p["extra"]["event"], "outfit": p["extra"].get("outfit")} if p.get("use") == "보탬 사진" else {})})
     price = c.get("price") or {}
     if c.get("type") == "정보형" and c.get("m2") and not price.get("status"):
         price = shop_price(c["m2"], m1, today)  # 판매 상태가 생기기 전 후보

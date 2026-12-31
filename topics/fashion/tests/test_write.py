@@ -147,3 +147,20 @@ def test_fact_qa_sends_photos_and_retries():
     assert "● 브랜드" not in qa_calls[0]["user"].split("<본문>")[1] and "정보 줄(확인된 값)" in qa_calls[0]["user"]
     writer_calls = [x for x in seen if x["schema"] is not Q.SCHEMA]
     assert len(writer_calls) == 2 and "흐린 바다 앞에서" in writer_calls[1]["user"] and w["qa"]["issues"] == []
+
+
+def test_extra_section_placed_before_outro_and_checked():
+    mat = {**SCENE, "photos": SCENE["photos"] + [{"no": len(SCENE["photos"]) + 1, "use": "보탬 사진", "desc": "", "file": "x.jpg",
+                                                    "event": "2025 MBC 방송연예대상", "outfit": "검은 벨벳 드레스"}]}
+    n = len(mat["photos"])
+    d = out(info_heading="", product_photo_no=0, product_lines=[], extra_heading="지난 시상식에서는 이런 드레스",
+            extra_blocks=[{"photo_nos": [n], "lines": ["2025 MBC 방송연예대상에서는", "검은 벨벳 드레스를 골랐는데", "이번과는 분위기가 정반대였어요"]}])
+    blocks = K.assemble(d, mat)
+    kinds = [(b["kind"], b.get("no") or b.get("text")) for b in blocks]
+    i = kinds.index(("heading", "지난 시상식에서는 이런 드레스"))
+    assert kinds[i + 1] == ("photo", n) and blocks[-1]["lines"] == d["outro_lines"]
+    assert not any("보탬" in x for x in K.body_check(d, blocks, mat)["errors"])
+    bad = dict(d, extra_blocks=[{"photo_nos": [n], "lines": ["이 드레스도", "참 잘 어울렸어요"]}])
+    assert any("어느 자리였는지" in x for x in K.body_check(bad, K.assemble(bad, mat), mat)["errors"])
+    wrong = dict(d, extra_blocks=[{"photo_nos": [2], "lines": ["2025 MBC 방송연예대상에서는", "이랬어요"]}])
+    assert any("보탬 사진이 아닌 2번" in x for x in K.body_check(wrong, K.assemble(wrong, mat), mat)["errors"])

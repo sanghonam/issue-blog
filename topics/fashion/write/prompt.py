@@ -12,7 +12,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[3]
 RULE_FILES = (("topics/COMMON_WRITE_RULES.md", "공통 규칙"), ("topics/fashion/write/TITLE_RULES.md", "제목 규칙"),
               ("topics/fashion/write/BODY_RULES.md", "본문 규칙"))
-PROMPT_VERSION = "fashion-writer-v6"  # v6: 문단은 끝난 문장으로 맺기 — 이음말(~고·~는데)·명사 조각으로 문단을 끝내지 않음, 맺음은 여러 가지를 섞음. ~요 줄 20~25%·명사 끝 25% 비율 맞추기는 없앰 (2026-12-31 사용자 "고·차이 이런 식으로 끝내니까 읽다 끊기는 느낌") / v5: 홈판 36편 말투·꾸밈·목소리 분석(docs/research/FASHION_STYLE_ANALYSIS.md)으로 다시 잡음 — 문단 끝 섞기(~요 55%·명사 25%·~습니다 11%), 사진 밑 4~6줄, 블록마다 글쓴이 의견·감정 한마디, 가벼운 말 걸기 허용, ~요 줄 20~25%(2026-12-30 사용자 "이것도 다 요 짜로 끝나는데?"), 도입 첫 문장에 스타 이름·장면(사용자 "시작이 뜬금없는데"), 문단 4줄 넘으면 빈 줄로 나눔·뜻 덩어리로 줄 끊기(사용자 "가독성", "띄워쓰기도 적절히"), 형광펜은 옷 제품 1곳(정보형은 코드가 제품명에, 사용자 "옷 제품에 형광펜 하나는"), 굵게 2~3곳, 이모지 0~2 (2026-12-30 사용자 "조사한거 기반으로 규칙 다시 잡어봐") / v4: 홈판 36편 구조 분석으로 틀 바꿈 — 도입 → 대표 → 장면 → 소제목 섹션(사진 1~2장 + 3~5줄) → 짧은 마무리, 사진 없는 블록 없앰 (2026-12-30 사용자) / v3: 문단 2~3줄·빈 줄, 태그 7~9 (2026-12-30 사용자) / v2: 짧은 글 막기(사진 없는 블록·블록 3~5줄), 정보 줄 되풀이 금지 (2026-12-30 시험)
+PROMPT_VERSION = "fashion-writer-v7"  # v7: 보탬 사진 섹션(같은 스타가 다른 자리에서 입은 같은 종류의 옷 2~3장, extra_heading·extra_blocks), 사진 배경 글자 읽지 않기 (2026-12-31 사용자) / v6: 문단은 끝난 문장으로 맺기 — 이음말(~고·~는데)·명사 조각으로 문단을 끝내지 않음, 맺음은 여러 가지를 섞음. ~요 줄 20~25%·명사 끝 25% 비율 맞추기는 없앰 (2026-12-31 사용자 "고·차이 이런 식으로 끝내니까 읽다 끊기는 느낌") / v5: 홈판 36편 말투·꾸밈·목소리 분석(docs/research/FASHION_STYLE_ANALYSIS.md)으로 다시 잡음 — 문단 끝 섞기(~요 55%·명사 25%·~습니다 11%), 사진 밑 4~6줄, 블록마다 글쓴이 의견·감정 한마디, 가벼운 말 걸기 허용, ~요 줄 20~25%(2026-12-30 사용자 "이것도 다 요 짜로 끝나는데?"), 도입 첫 문장에 스타 이름·장면(사용자 "시작이 뜬금없는데"), 문단 4줄 넘으면 빈 줄로 나눔·뜻 덩어리로 줄 끊기(사용자 "가독성", "띄워쓰기도 적절히"), 형광펜은 옷 제품 1곳(정보형은 코드가 제품명에, 사용자 "옷 제품에 형광펜 하나는"), 굵게 2~3곳, 이모지 0~2 (2026-12-30 사용자 "조사한거 기반으로 규칙 다시 잡어봐") / v4: 홈판 36편 구조 분석으로 틀 바꿈 — 도입 → 대표 → 장면 → 소제목 섹션(사진 1~2장 + 3~5줄) → 짧은 마무리, 사진 없는 블록 없앰 (2026-12-30 사용자) / v3: 문단 2~3줄·빈 줄, 태그 7~9 (2026-12-30 사용자) / v2: 짧은 글 막기(사진 없는 블록·블록 3~5줄), 정보 줄 되풀이 금지 (2026-12-30 시험)
 TITLE_TYPES = ["P1", "P2", "P3", "P4", "P5", "P6"]
 TAG_RANGE = (7, 9)  # 2026-12-30 사용자: 4~6 → 7~9
 EMOJI_POOL = ["😊", "✨", "💕", "👍", "😮", "🖤", "🤎", "❄️", "👀", "💫"]
@@ -35,6 +35,8 @@ BASE_INSTRUCTIONS = """너는 네이버 블로그에 스타 패션 글을 쓰는
    - 블록 lines는 바로 위 사진에 보이는 것으로 시작해 5~7줄(최대 8줄, 문단 2개). 사진 설명에 없는 디테일은 쓰지 않는다.
    - 사진 배경에 찍힌 글자·로고·간판·워터마크는 읽어서 옮기지 않는다. 잘리거나 가려진 글자("'026' 글자가 걸린 포토월")는 더욱 쓰지 않는다. 행사·장소는 재료의 장면 이름으로만 말한다 (2026-12-31 사용자 "읽지도 못할 거면 이런 건 읽지 마"). 사진을 구별해 말할 때는 구도·자세·옷으로 말한다("전신 컷", "손을 흔드는 컷").
    - 사진 5장 이상이면 소제목 섹션을 2~3개로 나눈다.
+   - 종류가 '보탬 사진'인 사진은 이번 착장이 아니다. 같은 스타가 다른 자리(재료의 '행사')에서 입은 다른 옷이다. sections에는 쓰지 않고 extra_blocks에만 쓴다.
+     이번 옷인 것처럼 쓰지 않는다. 어느 자리였는지를 재료의 '행사' 글자 그대로 밝히고("2025 MBC 방송연예대상에서는"), 이번 옷과 견주는 한마디를 붙인다. 보탬 사진이 없으면 extra_heading은 빈 문자열, extra_blocks는 빈 목록.
    - 정보형이면 product_photo_no에 '상품 사진' 번호를 하나 고른다. 없으면 0.
 6. 글쓴이 목소리 (본문 규칙 §4-1). 홈판 글은 문단 64%에 글쓴이 의견·감정이 있다. 사진 설명만 늘어놓지 않는다.
    - 블록마다 의견·감정 한마디를 넣는다. 예: "니트가 길게 나오는 게 예쁘더라고요", "이렇게 잘 어울릴 줄이야", "이 조합이 제일 눈에 들어왔어요"
@@ -73,6 +75,8 @@ BASE_INSTRUCTIONS = """너는 네이버 블로그에 스타 패션 글을 쓰는
 - info_heading: 정보형이면 정보 줄 위 소제목 한 줄(예: 차정원 실버 패딩 정보), 장면형이면 빈 문자열
 - product_photo_no: 정보형 상품 사진 번호, 없으면 0
 - product_lines: 정보형이면 상품 사진 뒤 1~2줄(살 때 알아둘 점, 재료에 있는 것만). 정보 줄에 있는 가격·판매 상태를 되풀이하지 않는다. 장면형이면 빈 목록
+- extra_heading: 보탬 사진이 있으면 그 섹션 소제목 한 줄. 본문 주제와 이어지게 (예: "지난 시상식에서는 이런 드레스"). 없으면 빈 문자열
+- extra_blocks: 보탬 사진 블록 [{photo_nos, lines}]. 사진 1장에 lines 2~4줄(한 문단). 첫 줄에 어느 자리였는지(재료의 '행사' 그대로)를 쓴다. 보탬 사진을 모두 한 번씩 쓴다
 - outro_lines: 마지막 사진 뒤 마무리 2~4줄, 한 문단. 짧은 소감이나 따라 입기 한마디. 마지막 사진 밑 글과 합쳐 250자 안
 - bolds: 굵게 칠할 구절 2~3개(lines에 글자 그대로 있는 것). 정보형은 제품명 또는 가격 1개 + 핵심 문장 1개, 장면형은 아이템 이름 1개 + 핵심 문장 1개. 핵심 문장은 착장 포인트를 한 줄로 말한 것(그 줄 전체, 25자 안)
 - highlights: 형광펜 1개 = 옷 제품. 정보형이면 빈 목록이어도 된다(코드가 정보 줄의 제품명에 칠한다). 장면형이면 구체적인 아이템 이름이 lines에 있을 때만 1개(두 단어 이상, 글자 그대로, 예: "스트래플리스 블랙 롱드레스"). "드레스"·"패딩"처럼 한 단어뿐이면 빈 목록
@@ -96,6 +100,11 @@ WRITER_SCHEMA: dict[str, Any] = {
                 "properties": {"photo_nos": {"type": "array", "items": {"type": "integer"}}, "lines": LINES},
                 "required": ["photo_nos", "lines"], "additionalProperties": False}}},
             "required": ["heading", "blocks"], "additionalProperties": False}},
+        "extra_heading": {"type": "string"},
+        "extra_blocks": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"photo_nos": {"type": "array", "items": {"type": "integer"}}, "lines": LINES},
+            "required": ["photo_nos", "lines"], "additionalProperties": False}},
         "info_after_section": {"type": "integer"},
         "info_heading": {"type": "string"},
         "product_photo_no": {"type": "integer"},
@@ -106,7 +115,7 @@ WRITER_SCHEMA: dict[str, Any] = {
         "tags": {"type": "array", "items": {"type": "string"}},
     },
     "required": ["title_candidates", "intro_lines", "scene_lines", "sections", "info_after_section", "info_heading",
-                 "product_photo_no", "product_lines", "outro_lines", "bolds", "highlights", "tags"],
+                 "product_photo_no", "product_lines", "extra_heading", "extra_blocks", "outro_lines", "bolds", "highlights", "tags"],
     "additionalProperties": False,
 }
 
@@ -141,7 +150,8 @@ def build_user_message(mat: dict[str, Any], rng: random.Random | None = None) ->
         **({"확인된 정보": {"브랜드": mat["brand"].get("brand"), "영문": mat["brand"].get("brand_en"),
                           "제품명": mat["brand"].get("product"), "가격": mat["price"].get("text"),
                           "판매 상태": mat["price"].get("status"), "판매 문구": mat["price"].get("status_text")}} if info else {}),
-        "사진 목록": [{"번호": p["no"], "종류": p["use"], "설명": p["desc"], **({"대표": True} if p["no"] == 1 else {})}
+        "사진 목록": [{"번호": p["no"], "종류": p["use"], "설명": p["desc"], **({"대표": True} if p["no"] == 1 else {}),
+                    **({"행사": p.get("event"), "옷": p.get("outfit")} if p["use"] == "보탬 사진" else {})}
                    for p in mat["photos"]],
         "같은 장면 블로그 글 발췌 (사실 확인용, 옮기지 않기)": mat.get("excerpts") or [],
         "목표 길이(공백 제외)": f"{lo}~{hi}자",

@@ -94,9 +94,7 @@ PERSON_SCHEMA: dict[str, Any] = {
 }
 PERSON_MAX = 16
 # 사람·옷 비교는 글 품질에 결정적이라 Opus로 한다 (글감마다 1~2번). 2026-12-31: Haiku는 16장 비교에서 머리 길이가 다른 사람, 다른 드레스를 같은 묶음에 넣었다
-PERSON_MODEL = "claude-opus-5-5"
-# 사진 검수 전체를 Opus로 한다 (2026-12-31 사용자 "사진검수 모델은 opus로 고정으로 올려"). Haiku는 착장·사람 판정을 자주 틀렸다
-REVIEW_MODEL = "claude-opus-5-5"
+PERSON_MODEL = "claude-opus-5-5"   # 한 장씩 보는 단계도 같은 모델 (2026-12-31 사용자 "한장씩도 opus써 그냥")
 REVIEW_MAX = 40   # 한 글감에서 검수할 사진 수. 글에는 8장까지만 쓰므로 100장을 다 볼 필요가 없다 (Opus라 시간·비용이 큼)
 
 PICK_MAX = 8          # 글에 쓰는 스타 사진 최대 장수 (홈판 패션 글 중앙 11장, 사진 하나에 2~3줄 → 8장이면 글 길이와 맞음)
@@ -157,6 +155,64 @@ def trim_stars(stars: list[dict[str, Any]], names: set[str], limit: int) -> list
         p["reject"] = f"장수 넘침 (사람 검사는 {limit}장까지)"
     keep = {id(p) for p in order[:limit]}
     return [p for p in stars if id(p) in keep]
+
+
+EXTRA_BELOW = 8   # 본문 스타 사진이 최대 장수(8)보다 적으면 보태는 사진을 찾는다 (처음엔 6 → 장도연 글감이 7장이라 안 붙어서 8로)
+EXTRA_MAX = 3
+EXTRA_IN_MAX = 12
+EXTRA_SYS = """너는 스타 패션 블로그 사진 편집자다. 이 글의 본문 사진(앞쪽 '기준' 사진)과, 같은 스타의 다른 자리 사진 후보 여러 장(번호 1부터)을 받는다.
+후보마다 사진이 실린 글의 제목(설명)이 붙어 있다. 글 끝에 '같은 스타가 다른 자리에서 입은 옷'으로 2~3장 보탤 사진을 고르려는 것이다.
+본문 주제와 이어져야 한다. 시상식 드레스 글에 낚시 예능 옷이 나오면 안 된다. 후보마다 판단한다:
+- event: 그 사진의 행사·자리 이름. **설명에 적힌 글자를 그대로** 옮긴다(예: "2025 MBC 방송연예대상", "SBS 연예대상"). 설명에 행사 이름이 없으면 빈 문자열. 사진 배경 글자를 읽어 채우지 않는다.
+- other_event: 본문 장면과 다른 자리인가(다른 해, 다른 행사). 본문과 같은 날 같은 행사면 false.
+- same_place_kind: 본문과 같은 종류의 자리인가(시상식↔시상식·레드카펫, 공항↔공항). 종류가 다르면 false.
+- same_item_kind: 본문 착장과 같은 종류의 옷인가(드레스↔드레스, 패딩↔패딩). 종류가 다르면 false.
+- clear_subject: 그 옷을 입은 사람이 한 명으로 또렷한가. 설명에 이름이 여럿이면, 그 종류의 옷(예: 드레스)을 입은 사람이 한 명뿐일 때만 true. 얼굴로 누구인지 판별하지 않는다.
+- clean_photo: 행사장에서 찍은 깨끗한 사진인가. 방송 화면 캡처, 자막·이름표·순위 같은 글자가 얹힌 사진, 여러 장을 이어 붙인 사진, 흐리거나 옷이 거의 안 보이는 사진이면 false.
+- outfit: 그 옷을 짧게 (예: "검은 벨벳 원숄더 드레스")
+- look: 같은 옷·같은 자리 사진끼리 같은 번호(1부터). 다른 옷이면 다른 번호."""
+EXTRA_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {"items": {"type": "array", "items": {"type": "object", "properties": {
+        "no": {"type": "integer"}, "event": {"type": "string"}, "other_event": {"type": "boolean"},
+        "same_place_kind": {"type": "boolean"}, "same_item_kind": {"type": "boolean"}, "clear_subject": {"type": "boolean"}, "clean_photo": {"type": "boolean"},
+        "outfit": {"type": "string"}, "look": {"type": "integer"}},
+        "required": ["no", "event", "other_event", "same_place_kind", "same_item_kind", "clear_subject", "clean_photo", "outfit", "look"],
+        "additionalProperties": False}}},
+    "required": ["items"],
+    "additionalProperties": False,
+}
+EXTRA_FROM = ("다른 착장", "다른 사람·다른 옷", "장수 넘침")
+
+
+def _squash(s: str) -> str:
+    return re.sub(r"\s+", "", s or "")
+
+
+def extra_candidates(photos: list[dict[str, Any]], names: set[str], limit: int = EXTRA_IN_MAX) -> list[dict[str, Any]]:
+    """보태는 사진 후보: 탈락한 사진 중 설명(실린 글 제목)에 스타 이름이 있는 것. 연도가 적힌 설명을 앞에."""
+    out = [p for p in photos if (p.get("reject") or "").startswith(EXTRA_FROM) and not p.get("split_from")
+           and any(nm and nm in (p.get("caption") or "") for nm in names)]
+    out.sort(key=lambda p: (not re.search(r"20\d\d", p.get("caption") or ""), -(p.get("width") or 0) * (p.get("height") or 0)))
+    return out[:limit]
+
+
+def extra_plan(items: list[dict[str, Any]], cands: list[dict[str, Any]], limit: int = EXTRA_MAX) -> list[tuple[int, str, str]]:
+    """LLM 판단 → 보탤 사진 [(후보 번호, 행사 이름, 옷)]. 세 기준(다른 자리·같은 종류 자리·같은 종류 옷)과 또렷한 주인공을 모두 채우고,
+    행사 이름이 설명에 글자 그대로 있어야 한다. 같은 옷(look)은 1장만."""
+    out, looks = [], set()
+    for it in items:
+        k, ev = it.get("no"), (it.get("event") or "").strip()
+        if not isinstance(k, int) or not 1 <= k <= len(cands) or len(_squash(ev)) < 4:
+            continue
+        if not (it.get("other_event") and it.get("same_place_kind") and it.get("same_item_kind") and it.get("clear_subject")
+                and it.get("clean_photo", True)):
+            continue
+        if _squash(ev) not in _squash(cands[k - 1].get("caption") or "") or it.get("look") in looks:
+            continue
+        looks.add(it.get("look"))
+        out.append((k, ev, (it.get("outfit") or "").strip()))
+    return out[:limit]
 
 
 def main_person_group(groups: list[list[int]], n: int, named: set[int]) -> set[int]:
@@ -323,7 +379,7 @@ def product_keep(groups: list[dict[str, Any]], prods: list[dict[str, Any]], prod
 
 # ------------------------------------------------------------------ 검수
 class Reviewer:
-    def __init__(self, call_fn: Callable[..., Any], model: str = REVIEW_MODEL, workers: int = 6,
+    def __init__(self, call_fn: Callable[..., Any], model: str = PERSON_MODEL, workers: int = 6,
                  history: Any = None, log: Callable[[str], None] = print, max_llm: int = 12) -> None:
         # 글감 여러 개를 같이 검수해도(photos/run.py) LLM을 한꺼번에 max_llm개까지만 부른다
         gate = threading.BoundedSemaphore(max_llm)
@@ -530,6 +586,29 @@ class Reviewer:
             self.calls += len(sq.get("tried") or [])
             main = {k: sq.get(k) for k in ("ok", "n", "file", "tried")}
         enough, decision = judge(kept)
+        # 6. 보태는 사진: 본문 사진이 적으면 같은 스타의 다른 자리 사진 2~3장 (같은 종류의 자리·옷일 때만)
+        #    2026-12-31 사용자 "장도연이 다른 시상식에서는 어떤 드레스 입었는지 2~3장", "시상식 하는데 갑자기 낚시 옷이 나오면 안 되잖어"
+        n_star = sum(1 for p in kept if p["use"] == "스타 사진")
+        if enough and n_star < EXTRA_BELOW:
+            names_x = {c.get("person_key") or "", *c["person"].replace(",", " ").split()}
+            cands = extra_candidates(photos, names_x)
+            refs = [p for p in star_kept[:2]]
+            if cands and refs:
+                user = (target + f"\n기준 사진 {len(refs)}장 다음에 후보 {len(cands)}장.\n"
+                        + "\n".join(f"후보 {k}: {p.get('caption')}" for k, p in enumerate(cands, 1)))
+                r = self._ask(EXTRA_SYS, user, EXTRA_SCHEMA, [p["file"] for p in refs + cands], model=PERSON_MODEL)
+                for k, ev, outfit in (extra_plan(r.get("items") or [], cands) if r.get("ok") else []):
+                    p = cands[k - 1]
+                    w = self._track(watermark_check(p["file"], self.call, self.model))
+                    if wm_reject(w):
+                        continue
+                    if w.get("crop_file"):
+                        p["orig_file"], p["file"] = p["file"], w["crop_file"]
+                        p["width"], p["height"] = w["crop_size"]
+                    p["was_reject"], p["reject"] = p["reject"], None
+                    p["use"], p["extra"] = "보탬 사진", {"event": ev, "outfit": outfit}
+                kept = [p for p in photos if not p.get("reject")]
+                usable = [p for p in kept if p["use"] != "상품 확인용 (모델 화보)"]
         return {
             "id": c["id"], "person": c["person"], "item": c["item"], "type": c.get("type"),
             "total": len(photos), "kept": len(usable), "enough": enough, "decision": decision,
