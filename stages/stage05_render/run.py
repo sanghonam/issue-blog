@@ -79,7 +79,7 @@ def run_render(config: Any, args: argparse.Namespace, call_fn: Callable[..., Any
     llm = config.settings.get("llm") or {}
     model = args.model or llm.get("writer_model")
     qa_model = llm.get("qa_model") or model
-    effort = args.effort or llm.get("effort")
+    effort = args.effort or llm.get("writer_effort") or llm.get("effort")  # 글쓰기·고쳐 쓰기 (검사는 low 그대로)
     timeout = float(llm.get("timeout_sec") or 300)
     out_root = Path(args.out_dir) if args.out_dir else config.out_root
     out_dir = out_root / date_iso
