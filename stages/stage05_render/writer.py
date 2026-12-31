@@ -19,19 +19,13 @@ from typing import Any, Callable
 
 # 프롬프트·스키마·이모지 후보·태그 수 같은 글쓰기 값은 주제 몫 (DESIGN §9.3) — 여기서는 다시 내보내기만
 from topics.entertain.write.prompt import (  # noqa: E402,F401
-    BASE_INSTRUCTIONS,
     BOLD_MAX,
     EMOJI_PLACES,
     EMOJI_POOL,
     HIGHLIGHT_MAX,
-    LINES,
-    MAX_BODY_PHOTOS,
     MOODS,
     PROMPT_VERSION,
-    ROOT,
-    RULE_FILES,
     TAG_MAX,
-    TITLE_TYPES,
     WRITER_SCHEMA,
     build_system_prompt,
 )

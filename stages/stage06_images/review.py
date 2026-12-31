@@ -25,7 +25,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from stages.stage06_images.store import Accounts, ImageStore, load_accounts, norm_name  # noqa: E402
-from common.topic import cache_rel, current_topic, out_rel  # noqa: E402,F401  주제별 위치 (DESIGN §9.7)
+from common.topic import current_topic, out_rel  # noqa: E402,F401  주제별 위치 (DESIGN §9.7)
 
 PROMPT_VERSION = "image-review-v13"  # v11: 장면 판정 다수결 / v12: 본인 스토리 글자는 문구·워터마크 아님 / v13: 사람별 성별(sexes)
 KINDS = ["방송화면", "현장사진", "포스터", "잡지표지", "화보", "셀카", "카드뉴스", "콜라주", "기타"]
@@ -62,17 +62,8 @@ SCHEMA: dict[str, Any] = {
     "required": ["kind", "people", "scene_match", "visible_text", "watermark", "desc", "sexes", "title_subject"],
     "additionalProperties": False,
 }
-# 출처 표기뿐인 설명 글(인물 정보 없음): "사진=쿠팡플레이", "쿠팡플레이 공식 계정 캡처", "방송 화면 캡처" 등
-CREDIT_WORDS = re.compile(r"사진|출처|제공|캡처|캡쳐|화면|공식|계정|방송|유튜브|인스타그램|SNS|=|/|\.|ⓒ|©")
 # 설명 글이 다른 사람을 가리키는 말 (이게 있고 주인공 이름이 없으면 다른 인물 사진)
 OTHER_ROLE = re.compile(r"진행자|MC|출연자|심사위원|게스트|배우|가수|모델|아티스트|참가자|멤버|감독|PD")
-
-
-def is_credit_only(cap: str) -> bool:
-    if len(cap) > 40:
-        return False
-    rest = CREDIT_WORDS.sub(" ", cap)
-    return len("".join(rest.split())) <= 8 and not OTHER_ROLE.search(cap)
 
 
 def names_of(name: str, accounts: Accounts) -> list[str]:

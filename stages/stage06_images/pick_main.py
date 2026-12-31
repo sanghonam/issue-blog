@@ -25,7 +25,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from stages.stage06_images.store import ImageStore  # noqa: E402
-from common.topic import cache_rel, current_topic, out_rel  # noqa: E402,F401  주제별 위치 (DESIGN §9.7)
+from common.topic import current_topic, out_rel  # noqa: E402,F401  주제별 위치 (DESIGN §9.7)
 
 MAX_SHOWN = 4
 PROMPT_VERSION = "pick-main-v2"
