@@ -1,0 +1,213 @@
+# -*- coding: utf-8 -*-
+"""내 블로그 통계 대시보드 — 블로그 5곳(연예 2 · 패션 3)의 네이버 통계를 모아 한 화면으로 본다.
+
+쓰는 법:
+    python -X utf8 tools/blog_stats/report.py              # 최근 30일 받아 모으고 대시보드 만들기
+    python -X utf8 tools/blog_stats/report.py --days 7     # 최근 7일만 받기
+    python -X utf8 tools/blog_stats/report.py --offline    # 받지 않고 모아 둔 것만으로 대시보드
+
+- 계정 목록은 publish_accounts.yaml (ego_profile에 네이버 로그인이 돼 있어야 함)
+- 받은 것: data/blog_stats/<블로그>/<날짜>.json (지난 날짜는 다시 안 받음, 오늘·어제는 늘 새로)
+- 대시보드: out/blog_stats/dashboard.html
+- 발행 회차가 도는 중(data/run_once*.lock)이면 받지 않고 종료 코드 3. 로그인 풀린 계정이 있으면 종료 코드 4.
+- 상세: tools/blog_stats/STEP.md
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parent
+FETCH_JS = HERE / "fetch_stats.mjs"
+STATS_DIR = ROOT / "data" / "blog_stats"
+OUT_DIR = ROOT / "out" / "blog_stats"
+LOCKS = [ROOT / "data" / "run_once.lock", ROOT / "data" / "run_once_fashion.lock"]
+KST = timezone(timedelta(hours=9))
+TOPIC_LABEL = {"entertain": "연예", "fashion": "패션"}
+UV_SPAN = 15  # visit/uv 한 번에 오는 날 수 (그날 포함 15일)
+
+
+# ---------- 계정 ----------
+
+def load_accounts(path: Path = ROOT / "publish_accounts.yaml") -> list[dict[str, Any]]:
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    out = []
+    for a in data.get("accounts") or []:
+        if not a.get("blog_id") or not a.get("ego_profile"):
+            continue
+        topic = a.get("topic") or "entertain"
+        out.append({"name": a["name"], "blog_id": a["blog_id"], "profile": a["ego_profile"],
+                    "topic": topic, "topic_label": TOPIC_LABEL.get(topic, topic)})
+    return out
+
+
+# ---------- 네이버 응답 풀기 ----------
+
+def rows(stat: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """네이버 통계의 {columnInfo: [열...], rows: {열: [값...]}}를 행 목록으로 바꾼다."""
+    data = (stat or {}).get("data") or {}
+    cols = data.get("columnInfo") or []
+    table = data.get("rows") or {}
+    lists = {c: table.get(c) or [] for c in cols}
+    n = max((len(v) for v in lists.values()), default=0)
+    return [{c: v[i] if i < len(v) else None for c, v in lists.items()} for i in range(n)]
+
+
+def by_id(stat_list: list[dict[str, Any]], data_id: str) -> dict[str, Any] | None:
+    return next((s for s in stat_list or [] if s.get("dataId") == data_id), None)
+
+
+def uv_by_date(uv_responses: list[list[dict[str, Any]]]) -> dict[str, int]:
+    out: dict[str, int] = {}
+    for resp in uv_responses:
+        for r in rows(by_id(resp, "uv")):
+            if r.get("date") and r.get("total") is not None:
+                out[r["date"]] = int(r["total"])
+    return out
+
+
+def parse_day(d: str, raw: dict[str, Any], uv: int | None) -> dict[str, Any]:
+    """한 날짜의 daily/cv + rank/like 응답을 저장용 모양으로 줄인다."""
+    daily = raw.get("daily") or []
+    dash = ((by_id(daily, "dashboard") or {}).get("data") or {}).get("value") or {}
+    posts_cv = [{"title": r.get("title"), "url": r.get("uri"), "cv": int(r.get("cv") or 0), "created": r.get("createDate")}
+                for r in rows(by_id(daily, "rankCv"))]
+    posts_like = [{"title": r.get("title"), "url": r.get("uri"), "like": int(r.get("event") or 0), "created": r.get("createDate")}
+                  for r in rows(by_id(raw.get("like") or [], "rankLike"))]
+    referers = [{"name": r.get("referrerDomain"), "cv": int(r.get("cv") or 0), "search": str(r.get("referrerSearchEngine")) == "1"}
+                for r in rows(by_id(daily, "refererTotal"))]
+    queries = [{"query": r.get("searchQuery"), "cv": int(r.get("cv") or 0)} for r in rows(by_id(daily, "refererDetail"))]
+    return {"date": d, "uv": uv, "cv": int(dash.get("dailyCv") or 0), "like": int(dash.get("dailyLike") or 0),
+            "comment": int(dash.get("dailyComment") or 0), "neighbor": int(dash.get("dailyRelationDelta") or 0),
+            "posts_cv": posts_cv, "posts_like": posts_like, "referers": referers, "queries": queries}
+
+
+# ---------- 받을 날짜 ----------
+
+def today_kst() -> date:
+    return datetime.now(KST).date()
+
+
+def is_final(d: str, today: date) -> bool:
+    """그저께 이전 날짜는 숫자가 다 굳었다고 본다."""
+    return date.fromisoformat(d) < today - timedelta(days=1)
+
+
+def dates_to_fetch(blog_dir: Path, days: int, today: date) -> list[str]:
+    """어제부터 days일. 오늘은 숫자가 아직 쌓이는 중이고 방문자수도 안 와서 받지 않는다 (2026-12-31 사용자: 전날 기준)."""
+    want = [(today - timedelta(days=i)).isoformat() for i in range(1, days + 1)]
+    todo = []
+    for d in want:
+        f = blog_dir / f"{d}.json"
+        if f.is_file() and is_final(d, today):
+            try:
+                if json.loads(f.read_text(encoding="utf-8")).get("final"):
+                    continue
+            except (OSError, ValueError):
+                pass
+        todo.append(d)
+    return todo
+
+
+def uv_starts(dates: list[str]) -> list[str]:
+    """visit/uv는 시작일부터 15일 전까지 오므로, 가장 늦은 날부터 15일씩 거슬러 부른다."""
+    if not dates:
+        return []
+    lo, s = date.fromisoformat(min(dates)), date.fromisoformat(max(dates))
+    out = []
+    while s >= lo:
+        out.append(s.isoformat())
+        s -= timedelta(days=UV_SPAN)
+    return out
+
+
+# ---------- 받기 ----------
+
+def run_fetch(acc: dict[str, Any], dates: list[str], work: Path) -> dict[str, Any]:
+    ego = shutil.which("ego-browser")
+    if not ego:
+        return {"status": "error", "error": "ego-browser 없음"}
+    stamp = datetime.now(KST).strftime("%Y%m%d-%H%M%S")
+    result_path = work / f"{acc['name']}_result.json"
+    job = {"space": f"blog-stats-{acc['name']}-{stamp}", "profileId": acc["profile"], "blogId": acc["blog_id"],
+           "dates": dates, "uvStarts": uv_starts(dates), "resultPath": result_path.as_posix()}
+    runner = work / f"{acc['name']}_runner.mjs"
+    runner.write_text(f"globalThis.JOB = {json.dumps(job, ensure_ascii=False)};\nawait import('file:///{FETCH_JS.as_posix()}');\n",
+                      encoding="utf-8")
+    with runner.open("rb") as f:
+        proc = subprocess.run([ego, "nodejs"], stdin=f, capture_output=True, timeout=900)
+    (work / f"{acc['name']}_ego.log").write_text(proc.stdout.decode("utf-8", "replace") + proc.stderr.decode("utf-8", "replace"),
+                                                encoding="utf-8")
+    if not result_path.is_file():
+        return {"status": "error", "error": proc.stderr.decode("utf-8", "replace")[-400:] or "결과 파일 없음"}
+    return json.loads(result_path.read_text(encoding="utf-8"))
+
+
+def save_days(acc: dict[str, Any], res: dict[str, Any], today: date, stats_dir: Path = STATS_DIR) -> int:
+    blog_dir = stats_dir / acc["blog_id"]
+    blog_dir.mkdir(parents=True, exist_ok=True)
+    uv = uv_by_date(res.get("uv") or [])
+    now = datetime.now(KST).isoformat(timespec="seconds")
+    for d, raw in (res.get("days") or {}).items():
+        day = parse_day(d, raw, uv.get(d))
+        day.update({"blog_id": acc["blog_id"], "name": acc["name"], "topic": acc["topic"],
+                    "fetched_at": now, "final": is_final(d, today)})
+        (blog_dir / f"{d}.json").write_text(json.dumps(day, ensure_ascii=False, indent=1), encoding="utf-8")
+    return len(res.get("days") or {})
+
+
+def collect(accounts: list[dict[str, Any]], days: int) -> list[str]:
+    """계정마다 받아 저장한다. 로그인 풀린 계정 이름 목록을 돌려준다."""
+    today = today_kst()
+    work = OUT_DIR / "work"
+    work.mkdir(parents=True, exist_ok=True)
+    need_login = []
+    for acc in accounts:
+        dates = dates_to_fetch(STATS_DIR / acc["blog_id"], days, today)
+        if not dates:
+            print(f"[blog_stats] {acc['name']}({acc['blog_id']}): 받을 날짜 없음")
+            continue
+        print(f"[blog_stats] {acc['name']}({acc['blog_id']}): {len(dates)}일 받는 중…", flush=True)
+        res = run_fetch(acc, dates, work)
+        if res.get("status") == "ok":
+            print(f"[blog_stats]   저장 {save_days(acc, res, today)}일")
+        elif res.get("status") == "login_required":
+            need_login.append(acc["name"])
+            print(f"[blog_stats]   로그인 필요: ego lite {acc['profile']}에서 네이버에 로그인해 주세요", file=sys.stderr)
+        else:
+            print(f"[blog_stats]   실패: {res.get('error')}", file=sys.stderr)
+    return need_login
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="blog_stats", description="내 블로그 통계 모으기 + 대시보드")
+    p.add_argument("--days", type=int, default=30, help="받을 날 수 (오늘 포함, 기본 30)")
+    p.add_argument("--offline", action="store_true", help="받지 않고 모아 둔 것만으로 만들기")
+    p.add_argument("--only", help="이 계정 이름(또는 블로그 아이디)만 받기")
+    args = p.parse_args(argv)
+
+    accounts = load_accounts()
+    if args.only:
+        accounts = [a for a in accounts if args.only in (a["name"], a["blog_id"])]
+    code = 0
+    if not args.offline:
+        busy = [l.name for l in LOCKS if l.exists()]
+        if busy:
+            print(f"[blog_stats] 발행 회차가 도는 중이라 받지 않음 ({', '.join(busy)}). 끝난 뒤 다시 돌리세요.", file=sys.stderr)
+            return 3
+        if collect(accounts, args.days):
+            code = 4
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

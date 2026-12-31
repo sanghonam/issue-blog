@@ -1,0 +1,49 @@
+// 블로그 통계 받기 — 계정 1개의 ego lite 프로필로 네이버 블로그 통계 JSON을 읽어 파일로 쓴다.
+//
+// 실행: tools/blog_stats/report.py가 JOB을 넣은 작은 스크립트를 만들어 `ego-browser nodejs < 그 스크립트`로 부른다.
+// JOB = { space, profileId, blogId, dates: ["YYYY-MM-DD", ...], uvStarts: ["YYYY-MM-DD", ...], resultPath }
+//   dates: daily/cv·rank/like를 받을 날짜 / uvStarts: visit/uv를 부를 날짜(한 번에 그날부터 15일 전까지 옴)
+// 결과: { status: "ok" | "login_required" | "error", blogId, days: { 날짜: { daily, like } }, uv: [응답...], error? }
+// 규칙: 읽기만 한다. 로그인은 하지 않는다(풀려 있으면 login_required로 끝냄).
+const JOB = globalThis.JOB;
+if (!JOB) throw new Error("JOB 없음: report.py로 실행하세요");
+const fs = await import("node:fs/promises");
+
+const result = { status: "error", blogId: JOB.blogId, days: {}, uv: [], startedAt: new Date().toISOString() };
+const save = async () => {
+  result.endedAt = new Date().toISOString();
+  await fs.writeFile(JOB.resultPath, JSON.stringify(result), "utf8");
+};
+
+const task = await createTaskSpace(JOB.space, { profileId: JOB.profileId });
+try {
+  const page = task.page("p1");
+  await page.goto(`https://blog.stat.naver.com/blog/daily/daily/cv?blogId=${encodeURIComponent(JOB.blogId)}`);
+  const getJson = async (path) => {
+    const r = await page.fetch(path, { timeout: 20_000 });
+    if (r.status === 401 || r.status === 403) throw Object.assign(new Error(`권한 없음 ${r.status}`), { login: true });
+    if (!r.ok) throw new Error(`${path} → ${r.status}`);
+    let j;
+    try { j = JSON.parse(r.body); } catch { throw Object.assign(new Error(`JSON 아님: ${path}`), { login: /nid\.naver\.com|로그인/.test(r.body) }); }
+    if (j.statusCode !== 200) throw new Error(`${path} → statusCode ${j.statusCode} ${j.message}`);
+    return j.result?.statDataList ?? [];
+  };
+  if (/nid\.naver\.com/.test(page.url())) {
+    result.status = "login_required";
+  } else {
+    for (const d of JOB.uvStarts) result.uv.push(await getJson(`/api/blog/visit/uv?timeDimension=DATE&startDate=${d}`));
+    for (const d of JOB.dates) {
+      const daily = await getJson(`/api/blog/daily/cv?timeDimension=DATE&startDate=${d}&exclude=`);
+      const like = await getJson(`/api/blog/rank/like?timeDimension=DATE&startDate=${d}`);
+      result.days[d] = { daily, like };
+    }
+    result.status = "ok";
+  }
+} catch (e) {
+  result.status = e.login ? "login_required" : "error";
+  result.error = String(e?.message ?? e);
+} finally {
+  await save();
+  await task.finish({ keep: [] });
+}
+console.log(`[blog_stats] ${JOB.blogId}: ${result.status} (날짜 ${Object.keys(result.days).length}개)`);

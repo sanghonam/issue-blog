@@ -1,0 +1,52 @@
+# 블로그 통계 대시보드 — STEP
+
+> 내 블로그 5곳(연예 2 · 패션 3)의 네이버 통계를 모아, 방문자·조회수·공감·유입경로를 한 화면으로 본다.
+> 발행 파이프라인과는 따로 도는 도구다. 발행 코드는 건드리지 않는다.
+
+## 통계를 가져오는 곳 (2026-12-31 확인)
+
+계정마다 ego lite 프로필(`publish_accounts.yaml`의 `ego_profile`)에 네이버 로그인이 돼 있다.
+그 프로필로 `https://blog.stat.naver.com/blog/daily/daily/cv?blogId=<id>`를 열고, 같은 사이트의 JSON을 읽는다.
+
+| 무엇 | 주소 (`?timeDimension=DATE&startDate=YYYY-MM-DD`) | 쓰는 값 |
+|---|---|---|
+| 방문자수 | `/api/blog/visit/uv` | 그날부터 15일 전까지 날짜별 `total` |
+| 조회수·유입경로·검색어·그날 공감 | `/api/blog/daily/cv` (`&exclude=`) | `dashboard`(dailyCv·dailyLike·dailyComment·dailyRelationDelta), `rankCv`, `refererTotal`, `refererDetail` |
+| 글별 공감 | `/api/blog/rank/like` | `rankLike` (글 제목·주소·공감 수) |
+
+- **기준은 어제까지** (2026-12-31 사용자: 오늘 말고 전날 기준). 오늘은 숫자가 아직 쌓이는 중이고 방문자수도 안 와서 받지 않는다.
+- 지난 날짜는 `data/blog_stats/<블로그>/<날짜>.json`에 모아 두고 다시 안 받는다. 어제 것은 늘 새로 받는다(다음 날 아침까지 숫자가 조금 바뀔 수 있음).
+- 발행 회차가 도는 중(`data/run_once.lock`, `data/run_once_fashion.lock`)이면 같은 프로필을 건드리지 않으려고 받지 않고 종료 코드 3.
+- 방문자 합계는 날짜별 방문자수를 더한 값이다(같은 사람이 이틀 오면 2로 셈). 네이버 통계 화면도 날짜별로 이렇게 보여 준다.
+
+---
+
+### Step 1. 계정별 통계 받아 모으기
+
+- **목표**: 명령 하나로 5개 블로그의 최근 N일 통계를 받아 날짜별 파일로 쌓는다.
+- **파일**: `tools/blog_stats/fetch_stats.mjs`, `tools/blog_stats/report.py`(수집 부분), `tools/blog_stats/test_report.py`
+- **구현 내용**:
+  - `fetch_stats.mjs`: JOB(프로필·블로그·날짜 목록)을 받아 위 3가지 주소를 읽고 결과 JSON을 파일로 쓴다. 로그인이 풀려 있으면 `login_required`.
+  - `report.py collect`: 계정마다 받을 날짜를 정하고(어제부터 N일 중 캐시에 없는 날 + 어제) ego-browser로 위 스크립트를 돌려 날짜 파일로 나눠 저장.
+  - 네이버 응답(열 이름 + 열별 배열)을 행 목록으로 바꾸는 함수와 날짜 고르기 함수는 테스트로 지킨다.
+- **검증**: `python -m pytest tools/blog_stats -q` 그리고 `python -X utf8 tools/blog_stats/report.py --days 7`
+- **완료 조건**:
+  - [x] 테스트 통과
+  - [x] 5개 블로그 모두 `data/blog_stats/<블로그>/` 아래 날짜 파일이 생김
+- **커밋**: `feat(blog_stats): Step 1 블로그 5곳 통계 받아 모으기`
+
+### Step 2. 대시보드와 보고 요약 만들기
+
+- **목표**: 모은 통계로 기간(어제·최근 7일·최근 30일, 모두 어제까지)별 대시보드 HTML과 채팅용 요약을 만든다.
+- **파일**: `tools/blog_stats/report.py`(집계·화면), `tools/blog_stats/test_report.py`
+- **구현 내용**:
+  - 기간 합계: 총 방문자·조회수·공감, 블로그별 방문자와 비율(연예/패션 묶음 합계 포함)
+  - 글 순위: 조회수 높은 순, 공감 많은 순 (5개 블로그를 합쳐서, 어느 블로그 글인지 표시)
+  - 유입경로(네이버 통합검색·홈판·블로그 등) 합계와 비율, 많이 들어온 검색어
+  - 날짜별 방문자 흐름(블로그별)
+  - `out/blog_stats/dashboard.html` 한 파일(외부 파일 없이 열림), 터미널에는 어제·7일 요약을 글로 출력
+- **검증**: `python -m pytest tools/blog_stats -q` 그리고 `python -X utf8 tools/blog_stats/report.py --offline`
+- **완료 조건**:
+  - [ ] 테스트 통과
+  - [ ] 대시보드를 열어 기간 버튼을 바꾸면 숫자·순위가 바뀜
+- **커밋**: `feat(blog_stats): Step 2 대시보드와 보고 요약`
