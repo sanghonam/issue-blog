@@ -77,14 +77,14 @@ def blog_excerpts(c: dict[str, Any], posts_dir: Path, limit: int = 3, chars: int
     return out
 
 
-def write_one(mat: dict[str, Any], llm: Callable[..., Any], model: str, rng: random.Random | None = None,
+def write_one(mat: dict[str, Any], llm: Callable[..., Any], model: str, rng: random.Random | None = None, effort: str = "low",
               log: Callable[[str], None] = print, qa_model: str | None = QA.QA_MODEL) -> dict[str, Any]:
     """쓰기 → 코드 검사 → (통과하면) 사실 검수. 어디서든 걸리면 이유를 붙여 다시 쓴다 (합쳐서 MAX_FIX번).
     qa_model=None이면 사실 검수를 건너뛴다."""
     system, user = build_system_prompt(), build_user_message(mat, rng)
     tries, cost = [], 0.0
     for k in range(MAX_FIX + 1):
-        res = llm(system=system, user=user, schema=WRITER_SCHEMA, model=model, effort="low", timeout=600)
+        res = llm(system=system, user=user, schema=WRITER_SCHEMA, model=model, effort=effort, timeout=600)
         cost += getattr(res, "cost_usd", 0.0) or 0.0
         if not res.ok:
             return {"ok": False, "error": res.error, "cost_usd": cost}
@@ -216,6 +216,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--photos", required=True)
     ap.add_argument("--ids", required=True)
     ap.add_argument("--parallel", type=int, default=3, help="같이 쓸 글 수")
+    ap.add_argument("--effort", default="low", help="글쓰기 생각 깊이 (low | medium). 비교 시험용, 기본 low")
     ap.add_argument("--out", default=None)
     ap.add_argument("--model", default="claude-opus-5-5")  # settings.yaml writer_model과 같게
     a = ap.parse_args(argv)
@@ -241,7 +242,7 @@ def main(argv: list[str] | None = None) -> int:
         mat = build_material(c, photos[i], today, blog_excerpts(c, cache_root("fashion") / "select" / "posts"))
         print(f"{i} {c['person']} {c['item']} ({mat['type']}): 사진 {len(mat['photos'])}장, 발췌 {len(mat['excerpts'])}개", flush=True)
         t0 = time.time()
-        w = write_one(mat, call_claude, a.model, random.Random(i))
+        w = write_one(mat, call_claude, a.model, random.Random(i), effort=a.effort)
         if not w["ok"]:
             print(f"  {i} 실패: {w['error']}", flush=True)
             return None

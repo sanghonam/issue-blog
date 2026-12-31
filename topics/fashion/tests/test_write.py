@@ -17,7 +17,7 @@ SCENE = dict(INFO, id="f04", type="장면형", person="전소연", item="드레�
 def out(**kw):
     d = {"title_candidates": [],
          "intro_lines": ["차정원 겨울 바다 여행 사진에서", "생각보다 밝은 실버라서", "패딩 색이 먼저 눈에 들어왔어요"],
-         "scene_lines": ["차정원이 부산 바닷가 여행에서", "실버 패딩을 입은 사진을 올렸는데", "제법 화사한 겨울 여행룩이더라고요", "",
+         "scene_lines": ["차정원이 부산 바닷가 여행에서", "실버 패딩을 입은 사진을 올렸는데", "제법 화사한 겨울 여행룩이었습니다", "",
                          "바다 앞이라 광택이", "더 환하게 살아난 실버 패딩"],
          "sections": [{"heading": "", "blocks": [{"photo_nos": [2], "lines": [
              "블랙 비니랑 같이 맞춰서", "얼굴 쪽이 또렷해 보여요 😊", "", "아래로는 짙은 팬츠를 입어",
@@ -104,6 +104,13 @@ def test_prompt_has_all_rule_docs():
     s = P.build_system_prompt()
     assert "<공통 규칙>" in s and "<제목 규칙>" in s and "<본문 규칙>" in s and "반응이 좋았던" in s
     assert P.target_length(2) == (280, 460) and P.target_length(8) == (820, 1240)
+
+
+def test_prompt_fits_windows_command_line():
+    # 지시문은 claude 명령줄 인자로 간다. 윈도우 한도(32,767자)를 넘으면 글쓰기가 통째로 실패한다
+    s = P.build_system_prompt()
+    assert len(s) <= P.PROMPT_MAX, f"지시문 {len(s)}자: 규칙 문서를 줄이거나 SKIP_SECTIONS를 늘린다"
+    assert "연예 글과 무엇이 다른가" not in s and "## 4. 문체" in s and "## 9. 본문 뼈대 예시" in s
 
 
 def test_write_one_retries_on_error():

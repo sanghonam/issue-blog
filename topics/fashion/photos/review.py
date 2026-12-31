@@ -94,7 +94,7 @@ PERSON_SCHEMA: dict[str, Any] = {
 }
 PERSON_MAX = 16
 # 사람·옷 비교는 글 품질에 결정적이라 Opus로 한다 (글감마다 1~2번). 2026-12-31: Haiku는 16장 비교에서 머리 길이가 다른 사람, 다른 드레스를 같은 묶음에 넣었다
-PERSON_MODEL = "claude-opus-5-5"   # 한 장씩 보는 단계도 같은 모델 (2026-12-31 사용자 "한장씩도 opus써 그냥")
+PERSON_MODEL = "claude-opus-5-5"   # 여러 장 비교(사람·옷·자리)와 보태는 사진 고르기만. 한 장씩 보는 단계는 Haiku (2026-12-31 사용자: 전체 Opus → "한 장씩 하는 거는 하이쿠로 내려")
 REVIEW_MAX = 40   # 한 글감에서 검수할 사진 수. 글에는 8장까지만 쓰므로 100장을 다 볼 필요가 없다 (Opus라 시간·비용이 큼)
 
 PICK_MAX = 8          # 글에 쓰는 스타 사진 최대 장수 (홈판 패션 글 중앙 11장, 사진 하나에 2~3줄 → 8장이면 글 길이와 맞음)
@@ -379,7 +379,7 @@ def product_keep(groups: list[dict[str, Any]], prods: list[dict[str, Any]], prod
 
 # ------------------------------------------------------------------ 검수
 class Reviewer:
-    def __init__(self, call_fn: Callable[..., Any], model: str = PERSON_MODEL, workers: int = 6,
+    def __init__(self, call_fn: Callable[..., Any], model: str = "claude-haiku-5-5", workers: int = 6,
                  history: Any = None, log: Callable[[str], None] = print, max_llm: int = 12) -> None:
         # 글감 여러 개를 같이 검수해도(photos/run.py) LLM을 한꺼번에 max_llm개까지만 부른다
         gate = threading.BoundedSemaphore(max_llm)
