@@ -241,7 +241,7 @@ topics/entertain/write/     ← 연예 글쓰기 규칙 (2026-12-30에 옮김)
 - **파일**: `stages/stage05_render/fix.py`(`drop_flagged_sentences`, fix-v2), `qa.py`(항목에 `sentence`, body-qa-v3), `topics/entertain/write/review_prompts.py`(B-14 문구), `tests/test_fix.py`, 골든 `c09_review_checks.json`(prompts의 fix_version·qa·qa_version 3칸)
 - **구현 내용**
   - B-14 검사 문구: 쉬운 말로 풀어 쓰거나 상식으로 한두 단어 보탠 것은 걸지 않는다. 새 날짜·숫자·이름·행동이 더해졌거나 내용이 다를 때만
-  - 고치기 2회 뒤에도 남은 B-14~B-16 F는 걸린 문장만 빼고 W로 내린다(사유 앞에 "문장 뺌"). 문장을 못 찾거나 빼면 문단이 2줄 밑으로 줄면 그대로 F (그 글은 지금처럼 발행 안 함). B-1 지어낸 발언은 그대로 막는다
+  - 고치기 2회 뒤에도 남은 B-14~B-16 F는 그 문단만 한 번 더 고친다(사용자: 잘못됐더라도 수정을 거쳐 발행). 그래도 남으면 걸린 문장만 빼고 W로 내린다(사유 앞에 "문장 뺌"). 문장을 못 찾거나 빼면 문단이 2줄 밑으로 줄면 그대로 F (그 글은 지금처럼 발행 안 함). B-1 지어낸 발언은 그대로 막는다
 - **검증**: `python -m pytest -q`, 차태현 초안(`02_i07.json`)에 적용
 - **완료 조건**:
   - [x] 차태현 초안에서 걸린 문장 2줄만 빠지고 B-14가 W로 내려감 (문단 8줄 → 6줄)
