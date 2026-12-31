@@ -362,17 +362,20 @@ function render() {
   const t = p.total;
   const kpi = (label, n, unit) => `<div class="card kpi"><div class="label">${label}</div><div class="num">${fmt(n)}<span class="unit">${unit}</span></div></div>`;
   document.getElementById("kpis").innerHTML =
-    kpi("총 방문자", t.uv, "명") + kpi("조회수", t.cv, "회") + kpi("받은 공감", t.like, "개") + kpi("이웃 늘어난 수", t.neighbor, "명");
+    kpi("총 방문자", t.uv, "명") + kpi("조회수", t.cv, "회") + kpi("받은 공감", t.like, "개") +
+    `<div class="card kpi"><div class="label">늘어난 이웃</div><div class="num">${fmt(t.nb_add + t.nb_friend)}<span class="unit">명</span></div>
+     <div class="mini">새 이웃 ${fmt(t.nb_add)} · 서로이웃 ${fmt(t.nb_friend)} · 끊김 ${fmt(t.nb_delete)}</div></div>`;
 
   const maxUv = Math.max(1, ...p.blogs.map((b) => b.uv));
   document.getElementById("blogs").innerHTML =
-    `<tr><th>블로그</th><th>주제</th><th class="n">방문자</th><th class="barcell">비율</th><th class="n">조회수</th><th class="n">공감</th></tr>` +
+    `<tr><th>블로그</th><th>주제</th><th class="n">방문자</th><th class="barcell">비율</th><th class="n">조회수</th><th class="n">공감</th><th class="n">이웃 +/−</th></tr>` +
     p.blogs.map((b) => `<tr>
       <td><span class="dot" style="background:${COLOR[b.name]}"></span><b>${esc(b.name)}</b> <span class="sub">${esc(b.blog_id)}</span></td>
       <td>${esc(b.topic)}</td>
       <td class="n"><b>${fmt(b.uv)}</b>명</td>
       <td class="barcell"><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="width:${(b.uv / maxUv) * 100}%"></div><span class="sub">${b.uv_share}%</span></div></td>
-      <td class="n">${fmt(b.cv)}</td><td class="n">${fmt(b.like)}</td></tr>`).join("");
+      <td class="n">${fmt(b.cv)}</td><td class="n">${fmt(b.like)}</td>
+      <td class="n">+${fmt(b.nb_add + b.nb_friend)} / −${fmt(b.nb_delete)}</td></tr>`).join("");
   document.getElementById("topics").innerHTML = p.topics.map((x) =>
     `<div class="t">${esc(x.topic)} (블로그 ${x.blogs}곳) · 방문자 <b>${fmt(x.uv)}</b>명 · ${x.uv_share}% · 공감 ${fmt(x.like)}</div>`).join("");
 

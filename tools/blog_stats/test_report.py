@@ -75,7 +75,7 @@ ACCS = [{"name": "a", "label": "a", "blog_id": "ba", "topic": "entertain", "topi
 
 
 def day(d, uv, cv, like, posts_cv=(), posts_like=(), referers=(), queries=()):
-    return {"date": d, "uv": uv, "cv": cv, "like": like, "comment": 0, "neighbor": 0,
+    return {"date": d, "uv": uv, "cv": cv, "like": like, "comment": 0, "neighbor": 0, "nb_add": 0, "nb_friend": 0, "nb_delete": 0,
             "posts_cv": [{"title": t, "url": u, "cv": c} for t, u, c in posts_cv],
             "posts_like": [{"title": t, "url": u, "like": c} for t, u, c in posts_like],
             "referers": [{"name": n, "cv": c, "search": False} for n, c in referers],
@@ -135,3 +135,10 @@ def test_report_uses_blog_name_not_account_alias():
     agg = report.aggregate(accs, days, "2026-12-30", "2026-12-30")
     assert agg["blogs"][0]["name"] == "이슈콕" and agg["blogs"][0]["account"] == "a"
     assert agg["posts_cv"][0]["blog"] == "이슈콕"
+
+
+def test_relation_by_date_splits_add_friend_delete():
+    resp = [stat("relationDelta", ["date", "add", "delete", "friend"],
+                 {"date": ["2026-12-30", "2026-12-29"], "add": [0, 1], "delete": [6, 0], "friend": [2, 0]})]
+    assert report.relation_by_date([resp]) == {"2026-12-30": {"nb_add": 0, "nb_friend": 2, "nb_delete": 6},
+                                                "2026-12-29": {"nb_add": 1, "nb_friend": 0, "nb_delete": 0}}

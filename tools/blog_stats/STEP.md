@@ -13,6 +13,7 @@
 | 방문자수 | `/api/blog/visit/uv` | 그날부터 15일 전까지 날짜별 `total` |
 | 조회수·유입경로·검색어·그날 공감 | `/api/blog/daily/cv` (`&exclude=`) | `dashboard`(dailyCv·dailyLike·dailyComment·dailyRelationDelta), `rankCv`, `refererTotal`, `refererDetail` |
 | 글별 공감 | `/api/blog/rank/like` | `rankLike` (글 제목·주소·공감 수) |
+| 이웃 증감 | `/api/blog/user/relationDelta` | 그날부터 15일 전까지 `add`(새 이웃)·`friend`(서로이웃)·`delete`(끊김). dashboard의 `dailyRelationDelta`는 순증감이라 −로 보여서 이것으로 바꿈 (2026-12-31) |
 
 - **기준은 어제까지** (2026-12-31 사용자: 오늘 말고 전날 기준). 오늘은 숫자가 아직 쌓이는 중이고 방문자수도 안 와서 받지 않는다.
 - 지난 날짜는 `data/blog_stats/<블로그>/<날짜>.json`에 모아 두고 다시 안 받는다. 어제 것은 늘 새로 받는다(다음 날 아침까지 숫자가 조금 바뀔 수 있음).
@@ -114,3 +115,28 @@
 - **완료 조건**:
   - [x] 탭 3개가 바뀌고, 기간을 바꾸면 홈판·검색 탭 숫자도 바뀜 (2026-12-31 브라우저로 확인)
 - **커밋**: `feat(blog_stats): Step 6 대시보드 탭(전체·홈판·검색)`
+
+### Step 7. 이웃 증감을 새 이웃·서로이웃·끊김으로 나누기
+
+- **목표**: "이웃 늘어난 수 −15"처럼 순증감이 −로 보이던 것을 새 이웃·서로이웃·끊김으로 나눠 보여 준다 (2026-12-31 사용자).
+- **파일**: `tools/blog_stats/fetch_stats.mjs`, `tools/blog_stats/report.py`, `tools/blog_stats/dashboard.html`, `tools/blog_stats/test_report.py`
+- **구현 내용**: `/api/blog/user/relationDelta`(15일씩)를 uv와 같이 받아 날짜 파일에 `nb_add`·`nb_friend`·`nb_delete`로 둔다 (`v: 4`). 카드는 "늘어난 이웃 = 새 이웃 + 서로이웃", 아래에 끊김을 따로.
+- **검증**: `python -m pytest tools/blog_stats -q` 그리고 `python -X utf8 tools/blog_stats/report.py`
+- **완료 조건**:
+  - [x] 테스트 통과
+  - [x] 컷라인 12-30이 새 이웃 0 · 서로이웃 2 · 끊김 6으로 나옴
+- **커밋**: `fix(blog_stats): Step 7 이웃 증감을 새 이웃·서로이웃·끊김으로 나누기`
+
+### Step 8. 블로그별 발행 글 한눈에 보기
+
+- **목표**: 블로그(아이디)마다 우리가 발행한 글을 한 화면에서 본다 (2026-12-31 사용자).
+- **파일**: `tools/blog_stats/analyze.py`, `tools/blog_stats/report.py`, `tools/blog_stats/dashboard.html`, `tools/blog_stats/test_analyze.py`
+- **구현 내용**:
+  - 발행 기록(`out/<주제>/<날짜>/publish/<계정>.json`, 상태 published) 전부를 블로그별로 모은다. 글 주소가 기록 안 된 글도 "주소 기록 없음"으로 넣는다.
+  - 글마다 제목(링크)·발행 시각·제목 타입·태그와, 고른 기간의 조회·공감·홈판·검색 조회를 붙인다.
+  - 대시보드 `발행 글` 탭: 블로그 고르기(전체/블로그별), 블로그마다 발행 편수·조회 합계, 최근 발행 순 표.
+- **검증**: `python -m pytest tools/blog_stats -q` 그리고 대시보드에서 블로그를 바꿔 보기
+- **완료 조건**:
+  - [ ] 테스트 통과
+  - [ ] 5개 블로그 모두 발행 글이 나오고, 기간을 바꾸면 조회·공감이 바뀜
+- **커밋**: `feat(blog_stats): Step 8 블로그별 발행 글 한눈에 보기`

@@ -39,7 +39,7 @@ LOCKS = [ROOT / "data" / "run_once.lock", ROOT / "data" / "run_once_fashion.lock
 KST = timezone(timedelta(hours=9))
 TOPIC_LABEL = {"entertain": "연예", "fashion": "패션"}
 UV_SPAN = 15  # visit/uv 한 번에 오는 날 수 (그날 포함 15일)
-DAY_VERSION = 3  # 날짜 파일 모양. 2: 글별 유입(post_refs) 추가 (Step 4). 3: 글 순위를 rank/cvContent로 (상위 6편 → 더 많이). 이보다 낮은 지난 파일은 다시 받는다
+DAY_VERSION = 4  # 날짜 파일 모양. 4: 이웃을 새 이웃·서로이웃·끊김으로 나눠 받음. 2: 글별 유입(post_refs) 추가 (Step 4). 3: 글 순위를 rank/cvContent로 (상위 6편 → 더 많이). 이보다 낮은 지난 파일은 다시 받는다
 
 
 # ---------- 계정 ----------
@@ -120,6 +120,17 @@ def uv_by_date(uv_responses: list[list[dict[str, Any]]]) -> dict[str, int]:
         for r in rows(by_id(resp, "uv")):
             if r.get("date") and r.get("total") is not None:
                 out[r["date"]] = int(r["total"])
+    return out
+
+
+def relation_by_date(responses: list[list[dict[str, Any]]]) -> dict[str, dict[str, int]]:
+    """이웃 증감 (2026-12-31): dashboard의 dailyRelationDelta는 순증감(새 이웃 − 끊김)이라 −로 보일 수 있어 나눠서 둔다."""
+    out: dict[str, dict[str, int]] = {}
+    for resp in responses:
+        for r in rows(by_id(resp, "relationDelta")):
+            if r.get("date"):
+                out[r["date"]] = {"nb_add": int(r.get("add") or 0), "nb_friend": int(r.get("friend") or 0),
+                                  "nb_delete": int(r.get("delete") or 0)}
     return out
 
 
@@ -214,9 +225,11 @@ def save_days(acc: dict[str, Any], res: dict[str, Any], today: date, stats_dir: 
     blog_dir = stats_dir / acc["blog_id"]
     blog_dir.mkdir(parents=True, exist_ok=True)
     uv = uv_by_date(res.get("uv") or [])
+    rel = relation_by_date(res.get("relation") or [])
     now = datetime.now(KST).isoformat(timespec="seconds")
     for d, raw in (res.get("days") or {}).items():
         day = parse_day(d, raw, uv.get(d))
+        day.update(rel.get(d) or {"nb_add": 0, "nb_friend": 0, "nb_delete": 0})
         day.update({"blog_id": acc["blog_id"], "name": acc["name"], "topic": acc["topic"],
                     "fetched_at": now, "final": is_final(d, today)})
         (blog_dir / f"{d}.json").write_text(json.dumps(day, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -263,13 +276,16 @@ def pct(part: float, whole: float) -> float:
     return round(part * 100 / whole, 1) if whole else 0.0
 
 
+SUM_KEYS = ("uv", "cv", "like", "comment", "neighbor", "nb_add", "nb_friend", "nb_delete")
+
+
 def aggregate(accounts: list[dict[str, Any]], days_by_blog: dict[str, list[dict[str, Any]]],
               start: str, end: str, top: int = 20) -> dict[str, Any]:
     """start~end(둘 다 포함) 기간을 블로그 전체로 모은다."""
     blogs, posts, referers, queries = [], {}, {}, {}
     for a in accounts:
         ds = [d for d in days_by_blog.get(a["blog_id"], []) if start <= d["date"] <= end]
-        s = {k: sum(int(d.get(k) or 0) for d in ds) for k in ("uv", "cv", "like", "comment", "neighbor")}
+        s = {k: sum(int(d.get(k) or 0) for d in ds) for k in SUM_KEYS}
         blogs.append({"name": a["label"], "account": a["name"], "blog_id": a["blog_id"], "topic": a["topic_label"], "days": len(ds), **s})
 
         def post(p: dict[str, Any], a: dict[str, Any] = a) -> dict[str, Any]:
@@ -289,7 +305,7 @@ def aggregate(accounts: list[dict[str, Any]], days_by_blog: dict[str, list[dict[
                 e = queries.setdefault(q["query"], {"query": q["query"], "cv": 0, "blogs": set()})
                 e["cv"] += q["cv"]
                 e["blogs"].add(a["label"])
-    total = {k: sum(b[k] for b in blogs) for k in ("uv", "cv", "like", "comment", "neighbor")}
+    total = {k: sum(b[k] for b in blogs) for k in SUM_KEYS}
     for b in blogs:
         b["uv_share"] = pct(b["uv"], total["uv"])
     topics = {}
@@ -347,7 +363,8 @@ def summary_text(data: dict[str, Any], keys: tuple[str, ...] = ("yesterday", "d7
         t = p["total"]
         span = p["end"] if p["start"] == p["end"] else f"{p['start']} ~ {p['end']}"
         out.append(f"■ {p['label']} ({span})")
-        out.append(f"  방문자 {t['uv']:,}명 · 조회 {t['cv']:,}회 · 공감 {t['like']:,}개")
+        out.append(f"  방문자 {t['uv']:,}명 · 조회 {t['cv']:,}회 · 공감 {t['like']:,}개 · "
+                   f"이웃 새로 {t['nb_add']:,} · 서로이웃 {t['nb_friend']:,} · 끊김 {t['nb_delete']:,}")
         out.append("  블로그별 방문자: " + " / ".join(f"{b['name']}({b['topic']}) {b['uv']:,}명 {b['uv_share']}%" for b in p["blogs"]))
         out.append("  주제별: " + " / ".join(f"{x['topic']} {x['uv']:,}명 {x['uv_share']}%" for x in p["topics"]))
         out.append("  조회 많은 글: " + " | ".join(f"{short(x['title'])} {x['cv']:,} ({x['blog']})" for x in p["posts_cv"][:5]))

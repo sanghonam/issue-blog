@@ -3,13 +3,13 @@
 // 실행: tools/blog_stats/report.py가 JOB을 넣은 작은 스크립트를 만들어 `ego-browser nodejs < 그 스크립트`로 부른다.
 // JOB = { space, profileId, blogId, dates: ["YYYY-MM-DD", ...], uvStarts: ["YYYY-MM-DD", ...], resultPath }
 //   dates: daily/cv·rank/like를 받을 날짜 / uvStarts: visit/uv를 부를 날짜(한 번에 그날부터 15일 전까지 옴)
-// 결과: { status: "ok" | "login_required" | "error", blogId, days: { 날짜: { daily, like } }, uv: [응답...], error? }
+// 결과: { status: "ok" | "login_required" | "error", blogId, days: { 날짜: { daily, like, posts, rank } }, uv: [응답...], relation: [응답...], error? }
 // 규칙: 읽기만 한다. 로그인은 하지 않는다(풀려 있으면 login_required로 끝냄).
 const JOB = globalThis.JOB;
 if (!JOB) throw new Error("JOB 없음: report.py로 실행하세요");
 const fs = await import("node:fs/promises");
 
-const result = { status: "error", blogId: JOB.blogId, days: {}, uv: [], startedAt: new Date().toISOString() };
+const result = { status: "error", blogId: JOB.blogId, days: {}, uv: [], relation: [], startedAt: new Date().toISOString() };
 const save = async () => {
   result.endedAt = new Date().toISOString();
   await fs.writeFile(JOB.resultPath, JSON.stringify(result), "utf8");
@@ -31,7 +31,11 @@ try {
   if (/nid\.naver\.com/.test(page.url())) {
     result.status = "login_required";
   } else {
-    for (const d of JOB.uvStarts) result.uv.push(await getJson(`/api/blog/visit/uv?timeDimension=DATE&startDate=${d}`));
+    for (const d of JOB.uvStarts) {
+      result.uv.push(await getJson(`/api/blog/visit/uv?timeDimension=DATE&startDate=${d}`));
+      // 이웃 증감: 새 이웃(add)·서로이웃(friend)·끊김(delete)을 나눠 줌. uv처럼 15일씩 온다
+      result.relation.push(await getJson(`/api/blog/user/relationDelta?timeDimension=DATE&startDate=${d}`));
+    }
     for (const d of JOB.dates) {
       const daily = await getJson(`/api/blog/daily/cv?timeDimension=DATE&startDate=${d}&exclude=`);
       const like = await getJson(`/api/blog/rank/like?timeDimension=DATE&startDate=${d}`);
