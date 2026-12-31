@@ -27,6 +27,9 @@ from typing import Any
 
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import analyze  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 FETCH_JS = HERE / "fetch_stats.mjs"
@@ -310,12 +313,15 @@ def aggregate(accounts: list[dict[str, Any]], days_by_blog: dict[str, list[dict[
     }
 
 
-def build(accounts: list[dict[str, Any]], days_by_blog: dict[str, list[dict[str, Any]]], today: date) -> dict[str, Any]:
+def build(accounts: list[dict[str, Any]], days_by_blog: dict[str, list[dict[str, Any]]], today: date,
+          meta: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
     end = today - timedelta(days=1)
+    meta = meta or {}
     periods = {}
     for key, label, n in PERIODS:
         start = (end - timedelta(days=n - 1)).isoformat()
-        periods[key] = {"label": label, **aggregate(accounts, days_by_blog, start, end.isoformat())}
+        periods[key] = {"label": label, **aggregate(accounts, days_by_blog, start, end.isoformat()),
+                        "analysis": analyze.analyze(accounts, days_by_blog, start, end.isoformat(), meta)}
     dates = [(end - timedelta(days=i)).isoformat() for i in range(29, -1, -1)]
     series = []
     for a in accounts:
@@ -347,6 +353,13 @@ def summary_text(data: dict[str, Any], keys: tuple[str, ...] = ("yesterday", "d7
         out.append("  조회 많은 글: " + " | ".join(f"{short(x['title'])} {x['cv']:,} ({x['blog']})" for x in p["posts_cv"][:5]))
         out.append("  공감 많은 글: " + " | ".join(f"{short(x['title'])} {x['like']:,} ({x['blog']})" for x in p["posts_like"][:5]))
         out.append("  유입경로: " + " / ".join(f"{x['name']} {x['share']}%" for x in p["referers"][:5]))
+        an = p.get("analysis")
+        if an:
+            h, sr = an["home"], an["search"]
+            out.append(f"  홈판으로 들어온 글 {h['home']['count']}편, 홈판 조회 {h['total']:,}회: "
+                       + " | ".join(f"{short(x['title'])} {x['channels']['홈판']:,} ({x['blog']})" for x in h["posts"][:3]))
+            out.append(f"  검색으로 들어온 조회 {sr['total']:,}회 · 검색어 단어가 제목에 있던 비율 {sr['word_in_title']}%"
+                       + (" · 제목·태그에 없던 검색 단어: " + ", ".join(w for w, _ in sr["missing_words"][:6]) if sr["missing_words"] else ""))
         out.append("")
     return "\n".join(out).rstrip()
 
@@ -378,7 +391,7 @@ def main(argv: list[str] | None = None) -> int:
         update_blog_names(accounts)
         if collect(accounts, args.days):
             code = 4
-    data = build(load_accounts(), load_days(load_accounts()), today_kst())
+    data = build(load_accounts(), load_days(load_accounts()), today_kst(), analyze.load_publish_meta(ROOT))
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     (OUT_DIR / "summary.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     html_path = OUT_DIR / "dashboard.html"
