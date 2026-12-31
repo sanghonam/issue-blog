@@ -11,6 +11,7 @@ BAD_CHARS = [("[", "대괄호"), ("]", "대괄호"), ("｜", "세로줄"), ("|",
              ("!!", "느낌표 두 개"), ("??", "물음표 두 개"), ("?!", "?!"), ("(+", "괄호 꼬리")]
 YESNO = re.compile(r"(할까|일까|될까|과연|사실일까)\?")
 PUSH = re.compile(r"지금 당장|품절 전에|무조건 사|서두르")
+BG_TEXT = re.compile(r"['‘’\"“”][^'‘’\"“”]{1,12}['‘’\"“”]\s*(글자|로고|문구|간판|현수막|워터마크)|(글자|로고|문구|워터마크)[가이]\s*(걸린|적힌|찍힌|새겨진|보이는)")
 PRICE_WORD = re.compile(r"얼마|만원|만 원|가격|\d원")
 EMOJI = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF\u2B50\u2764]")
 FORMAL = re.compile(r"(니다|니까)\s*$")
@@ -293,6 +294,9 @@ def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, A
             W.append(f"긴 줄 {len(ln)}자: '{ln}'")
         if ln.rstrip().endswith("."):
             W.append(f"줄 끝 마침표: '{ln}'")
+    for ln in lines:
+        if BG_TEXT.search(ln):
+            E.append(f"사진 배경 글자를 읽어 옮김 (행사는 장면 이름으로만): '{ln}'")
     if mat["type"] == "장면형":
         if PRICE_WORD.search(text):
             E.append("장면형 본문에 가격")

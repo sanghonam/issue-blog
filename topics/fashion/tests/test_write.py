@@ -92,6 +92,9 @@ def test_body_check_catches_rules():
     many = out(sections=[{"heading": "", "blocks": [{"photo_nos": [2], "lines": ["비니를 맞췄어요", "팬츠를 입었어요", "", "광택이 살아났어요", "색이 예뻐요", "", "잘 어울려요", "분위기가 좋아요", "", "따뜻해 보여요", "가볍게 입었어요", "", "색이 환해요", "길이도 좋아요"]}]}])
     assert any("~요로 끝나는 줄" in x for x in K.body_check(many, K.assemble(many, INFO), INFO)["errors"])
     assert "대표 사진(1번)을 본문에 다시 씀" in e
+    assert K.BG_TEXT.search("'026' 글자가 걸린 포토월에서도") and K.BG_TEXT.search("MBC 글자가 보이는 배경 앞에서") and not K.BG_TEXT.search("핑크 포토월 앞에 서니")
+    bg = out(scene_lines=["차정원이 '026' 글자가 걸린", "포토월 앞에 섰어요"])
+    assert any("배경 글자" in x for x in K.body_check(bg, K.assemble(bg, INFO), INFO)["errors"])
     sc = out(info_heading="", product_photo_no=0, product_lines=[], intro_lines=["OUDE WAAG 드레스", "30만원대예요"], tags=["전소연", "OUDEWAAG"])
     e = K.body_check(sc, K.assemble(sc, SCENE), SCENE)["errors"]
     assert "장면형 본문에 가격" in e and "장면형 본문에 브랜드 'OUDE WAAG'" in e and any("태그에 브랜드" in x for x in e)
