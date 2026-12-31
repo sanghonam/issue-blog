@@ -78,3 +78,18 @@ def test_load_publish_meta_reads_hook_from_draft(tmp_path: Path):
         encoding="utf-8")
     m = analyze.load_publish_meta(tmp_path)["224536339143"]
     assert (m["hook"], m["hour"], m["headings"], m["account"], m["topic_dir"]) == ("T2", 10, 2, "issuekok", "entertain")
+
+
+def test_published_posts_lists_every_published_post_with_period_stats():
+    days = {"happy-style": [
+        {"date": "2026-12-30", "posts_cv": [{"title": "글2", "url": "http://blog.naver.com/x/2", "cv": 10}],
+         "posts_like": [{"title": "글2", "url": "http://blog.naver.com/x/2", "like": 3}],
+         "post_refs": {"2": {"referers": [{"name": "네이버 통합검색_모바일", "cv": 8}, {"name": "네이버 메인_모바일_홈판", "cv": 2}]}}},
+        {"date": "2026-12-01", "posts_cv": [{"title": "글2", "url": "http://blog.naver.com/x/2", "cv": 99}]},  # 기간 밖
+    ]}
+    meta = {"2": {"account": "issuekok", "title": "글2", "url": "https://blog.naver.com/happy-style/2", "at": "2026-12-30T10:00:00+09:00"},
+            "nourl:issuekok:2026-12-31:i01": {"account": "issuekok", "title": "글9", "url": None, "at": "2026-12-31T01:00:00+09:00"},
+            "7": {"account": "다른계정", "title": "남의 글", "at": "2026-12-30T00:00:00+09:00"}}
+    out = analyze.published_posts(ACC, days, "2026-12-24", "2026-12-30", meta)
+    assert [(x["title"], x["cv"], x["like"], x["home"], x["search"], x["blog"]) for x in out] == [
+        ("글9", 0, 0, 0, 0, "이슈콕"), ("글2", 10, 3, 2, 8, "이슈콕")]

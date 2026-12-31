@@ -84,13 +84,16 @@ def load_publish_meta(root: Path) -> dict[str, dict[str, Any]]:
             log = json.loads(f.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        for e in (log.get("posts") or {}).values():
-            if not e.get("post_url") or e.get("status") != "published":
+        for key, e in (log.get("posts") or {}).items():
+            if e.get("status") != "published":
                 continue
             draft = _find_draft(_draft_dirs(root, topic, day, e.get("draft_dir")), e.get("draft"), e.get("title"))
             at = e.get("at")
-            out[log_no(e["post_url"])] = {
+            # 글 주소가 기록 안 된 발행 글도 발행 글 목록에는 넣는다 (통계는 못 붙임)
+            no = log_no(e["post_url"]) if e.get("post_url") else f"nourl:{f.stem}:{day}:{key}"
+            out[no] = {
                 "account": f.stem, "topic_dir": topic, "title": e.get("title"), "tags": e.get("tags") or [],
+                "url": e.get("post_url"),
                 "chars": e.get("chars"), "images": e.get("images"),
                 "headings": len(((e.get("check") or {}).get("headings")) or []),
                 "at": at, "hour": datetime.fromisoformat(at).hour if at else None,
@@ -108,6 +111,38 @@ def title_shape(title: str) -> dict[str, Any]:
 
 
 # ---------- 글별로 모으기 ----------
+
+def published_posts(accounts: list[dict[str, Any]], days_by_blog: dict[str, list[dict[str, Any]]],
+                    start: str, end: str, meta: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """블로그별 발행 글 목록 (Step 8): 우리 발행 기록 전부 + 고른 기간의 조회·공감·홈판·검색 조회."""
+    by_account = {a["name"]: a for a in accounts}
+    stat: dict[str, dict[str, int]] = {}
+    for a in accounts:
+        for d in days_by_blog.get(a["blog_id"], []):
+            if not (start <= d["date"] <= end):
+                continue
+            for p in d.get("posts_cv") or []:
+                stat.setdefault(log_no(p["url"]), Counter())["cv"] += p["cv"]
+            for p in d.get("posts_like") or []:
+                stat.setdefault(log_no(p["url"]), Counter())["like"] += p["like"]
+            for no, ref in (d.get("post_refs") or {}).items():
+                for r in ref.get("referers") or []:
+                    c = channel(r["name"])
+                    key = "home" if c == "홈판" else "search" if c in SEARCH else None
+                    if key:
+                        stat.setdefault(no, Counter())[key] += r["cv"]
+    out = []
+    for no, m in meta.items():
+        a = by_account.get(m["account"])
+        if not a:
+            continue
+        s = stat.get(no) or {}
+        out.append({"no": no, "blog": a["label"], "blog_id": a["blog_id"], "topic": a["topic_label"], "title": m.get("title"),
+                    "url": m.get("url"), "at": m.get("at"), "hook": m.get("hook"), "tags": m.get("tags") or [],
+                    "chars": m.get("chars"), "images": m.get("images"),
+                    "cv": int(s.get("cv", 0)), "like": int(s.get("like", 0)), "home": int(s.get("home", 0)), "search": int(s.get("search", 0))})
+    return sorted(out, key=lambda x: x.get("at") or "", reverse=True)
+
 
 def collect_posts(accounts: list[dict[str, Any]], days_by_blog: dict[str, list[dict[str, Any]]],
                   start: str, end: str, meta: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:

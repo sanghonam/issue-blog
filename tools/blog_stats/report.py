@@ -337,7 +337,8 @@ def build(accounts: list[dict[str, Any]], days_by_blog: dict[str, list[dict[str,
     for key, label, n in PERIODS:
         start = (end - timedelta(days=n - 1)).isoformat()
         periods[key] = {"label": label, **aggregate(accounts, days_by_blog, start, end.isoformat()),
-                        "analysis": analyze.analyze(accounts, days_by_blog, start, end.isoformat(), meta)}
+                        "analysis": analyze.analyze(accounts, days_by_blog, start, end.isoformat(), meta),
+                        "published": analyze.published_posts(accounts, days_by_blog, start, end.isoformat(), meta)}
     dates = [(end - timedelta(days=i)).isoformat() for i in range(29, -1, -1)]
     series = []
     for a in accounts:

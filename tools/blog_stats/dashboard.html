@@ -121,6 +121,7 @@ details summary { cursor: pointer; color: var(--text-secondary); }
     <button role="tab" data-t="all" aria-selected="true">전체 요약</button>
     <button role="tab" data-t="home" aria-selected="false">홈판 유입</button>
     <button role="tab" data-t="search" aria-selected="false">검색 유입</button>
+    <button role="tab" data-t="posts" aria-selected="false">발행 글</button>
   </nav>
 
   <div class="tab" id="tab-all">
@@ -193,6 +194,17 @@ details summary { cursor: pointer; color: var(--text-secondary); }
     </section>
   </div>
 
+  <div class="tab" id="tab-posts" hidden>
+    <section class="card">
+      <h2>블로그별 발행 글</h2>
+      <p class="hint">우리가 자동 발행한 글 전부. 조회·공감·홈판·검색은 위에서 고른 기간 기준입니다.</p>
+      <div class="seg" role="group" aria-label="블로그" id="blogPick" style="flex-wrap:wrap;margin-bottom:12px"></div>
+      <div class="topics" id="blogSums" style="margin:0 0 12px"></div>
+      <div class="seg" role="group" aria-label="정렬" id="sortPick" style="margin-bottom:10px"></div>
+      <div class="scroll"><table id="pubTable"></table></div>
+    </section>
+  </div>
+
   <div class="tab" id="tab-search" hidden>
     <div class="grid kpis" id="searchKpis"></div>
     <div class="grid two">
@@ -249,13 +261,13 @@ const topList = (pairs, n = 4) => pairs.filter(([k]) => k !== "모름").slice(0,
 const hourLabel = (pairs) => topList(pairs, 4).map(([h, c]) => `${h}시(${c})`).join(" · ") || "-";
 
 function renderTabs() {
-  if (!["all", "home", "search"].includes(tab)) tab = "all";
+  if (!["all", "home", "search", "posts"].includes(tab)) tab = "all";
   document.querySelectorAll("#tabs button").forEach((b) => {
     b.setAttribute("aria-selected", String(b.dataset.t === tab));
     b.onclick = () => { tab = b.dataset.t; history.replaceState(null, "", `#${tab}`); renderTabs(); };
   });
-  ["all", "home", "search"].forEach((t) => { document.getElementById(`tab-${t}`).hidden = t !== tab; });
-  document.getElementById("oursBox").hidden = tab === "all";
+  ["all", "home", "search", "posts"].forEach((t) => { document.getElementById(`tab-${t}`).hidden = t !== tab; });
+  document.getElementById("oursBox").hidden = tab !== "home" && tab !== "search";
 }
 
 function postMeta(x) {
@@ -319,6 +331,35 @@ function renderHome(p) {
     ${postMeta(x)}</div>`).join("") : `<div class="empty">이 기간에는 홈판으로 들어온 글이 없어요</div>`;
 }
 
+let pubBlog = "전체", pubSort = "at";
+function renderPosts(p) {
+  const all = p.published || [];
+  const blogs = DATA.series.map((s) => s.name);
+  const count = (b) => all.filter((x) => b === "전체" || x.blog === b).length;
+  const pick = document.getElementById("blogPick");
+  pick.innerHTML = ["전체", ...blogs].map((b) => `<button type="button" data-b="${esc(b)}" aria-pressed="${b === pubBlog}">${b === "전체" ? "전체" : `<span class="dot" style="background:${COLOR[b]}"></span>${esc(b)}`} ${count(b)}</button>`).join("");
+  pick.querySelectorAll("button").forEach((x) => x.addEventListener("click", () => { pubBlog = x.dataset.b; renderPosts(p); }));
+  const sorts = [["at", "최근 발행순"], ["cv", "조회순"], ["like", "공감순"], ["home", "홈판순"], ["search", "검색순"]];
+  const sp = document.getElementById("sortPick");
+  sp.innerHTML = sorts.map(([k, l]) => `<button type="button" data-s="${k}" aria-pressed="${k === pubSort}">${l}</button>`).join("");
+  sp.querySelectorAll("button").forEach((x) => x.addEventListener("click", () => { pubSort = x.dataset.s; renderPosts(p); }));
+  document.getElementById("blogSums").innerHTML = blogs.map((b) => {
+    const xs = all.filter((x) => x.blog === b), sum = (k) => xs.reduce((a, x) => a + x[k], 0);
+    return `<div class="t">${chip(b)} 발행 <b>${xs.length}</b>편 · 조회 ${fmt(sum("cv"))} · 공감 ${fmt(sum("like"))}</div>`;
+  }).join("");
+  let rows = all.filter((x) => pubBlog === "전체" || x.blog === pubBlog);
+  rows = [...rows].sort((a, b) => (pubSort === "at" ? String(b.at || "").localeCompare(String(a.at || "")) : b[pubSort] - a[pubSort]));
+  const when = (at) => (at ? at.slice(5, 16).replace("T", " ").replace("-", "/") : "-");
+  document.getElementById("pubTable").innerHTML = rows.length
+    ? `<tr><th>발행</th><th>블로그</th><th>제목</th><th class="n">조회</th><th class="n">공감</th><th class="n">홈판</th><th class="n">검색</th></tr>` +
+      rows.map((x) => `<tr><td class="mini" style="white-space:nowrap">${when(x.at)}</td><td>${chip(x.blog)}</td>
+        <td class="title">${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : `${esc(x.title)} <span class="mini">(주소 기록 없음)</span>`}
+          <div class="mini">${x.hook ? hookName(x.hook) + " · " : ""}${x.chars ? fmt(x.chars) + "자 · " : ""}${x.images != null ? "사진 " + x.images + "장" : ""}</div>
+          ${x.tags.length ? `<div class="tags">${x.tags.map((t) => `<span>#${esc(t)}</span>`).join("")}</div>` : ""}</td>
+        <td class="n"><b>${fmt(x.cv)}</b></td><td class="n">${fmt(x.like)}</td><td class="n">${fmt(x.home)}</td><td class="n">${fmt(x.search)}</td></tr>`).join("")
+    : `<tr><td class="empty">발행 기록이 없어요</td></tr>`;
+}
+
 function renderSearch(p) {
   const s = pick(p).search, k = s.kinds;
   document.getElementById("searchKpis").innerHTML =
@@ -356,6 +397,7 @@ function render() {
   const p = DATA.periods[current];
   renderHome(p);
   renderSearch(p);
+  renderPosts(p);
   const span = p.start === p.end ? p.end : `${p.start} ~ ${p.end}`;
   document.getElementById("sub").textContent = `${p.label}: ${span} · 만든 시각 ${DATA.made_at} · 오늘은 숫자가 아직 쌓이는 중이라 빼고 어제까지 셉니다`;
 
