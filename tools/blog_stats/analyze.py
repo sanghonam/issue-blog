@@ -114,7 +114,8 @@ def title_shape(title: str) -> dict[str, Any]:
 
 def published_posts(accounts: list[dict[str, Any]], days_by_blog: dict[str, list[dict[str, Any]]],
                     start: str, end: str, meta: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
-    """블로그별 발행 글 목록 (Step 8): 우리 발행 기록 전부 + 고른 기간의 조회·공감·홈판·검색 조회."""
+    """블로그별 발행 글 목록 (Step 8): 고른 기간 끝(어제)까지 발행한 우리 글 + 그 기간의 조회·공감·홈판·검색 조회.
+    오늘 발행한 글은 넣지 않는다 (2026-12-31 사용자: 어제 기준으로만)."""
     by_account = {a["name"]: a for a in accounts}
     stat: dict[str, dict[str, int]] = {}
     for a in accounts:
@@ -134,7 +135,7 @@ def published_posts(accounts: list[dict[str, Any]], days_by_blog: dict[str, list
     out = []
     for no, m in meta.items():
         a = by_account.get(m["account"])
-        if not a:
+        if not a or str(m.get("at") or "")[:10] > end:
             continue
         s = stat.get(no) or {}
         out.append({"no": no, "blog": a["label"], "blog_id": a["blog_id"], "topic": a["topic_label"], "title": m.get("title"),

@@ -152,18 +152,13 @@
   - [x] 오늘 글은 "오늘 발행이라 아직 안 셈"으로 나오고, 블로그 합계 옆에 "오늘 발행 N편은 내일 셈"이 붙음
 - **커밋**: `fix(blog_stats): Step 9 오늘 발행한 글은 0 대신 아직 안 셈으로`
 
-### Step 10. 발행 글마다 지금까지 누적 조회·공감
+### Step 11. 다시 어제 기준으로만 (Step 9·10 되돌림)
 
-- **목표**: 발행 글 탭에 그 글이 올라온 뒤 **돌린 시점까지** 쌓인 조회·공감을 붙인다 (2026-12-31 사용자: 오늘 것은 조회하는 시점 기준이면 됨). 오늘 올린 글도 숫자가 보인다.
-- **파일**: `tools/blog_stats/fetch_stats.mjs`, `tools/blog_stats/report.py`, `tools/blog_stats/dashboard.html`, `tools/blog_stats/test_report.py`
-- **구현 내용**:
-  - 글별 통계 `/api/blog/article/cv?timeDimension=DATE&startDate=<오늘>&contentId=<글번호>&exclude=`의 `dashboard`(`cvTotal`·`likeTotal`·`commentTotal`) = 네이버 글 통계의 누적 숫자(모바일 "N읽음"과 같은 값).
-  - report.py가 발행 기록의 글번호를 블로그별로 넘기고, 받은 값은 `data/blog_stats/<블로그>/live.json`에 받은 시각과 같이 둔다(날짜 파일과 따로, 돌릴 때마다 새로).
-  - 받을 날짜가 없어도 누적 숫자는 받는다.
-  - 기간 칸(어제까지)은 그대로 두고, `지금까지` 칸을 옆에 둔다.
-- **검증**: `python -m pytest tools/blog_stats -q` 그리고 `python -X utf8 tools/blog_stats/report.py`
+- **목표**: 모든 숫자와 발행 글 목록을 어제까지로 맞춘다 (2026-12-31 사용자: "어제 기준으로만 하는게 맞겠다"). 오늘 발행한 글은 목록에서 빼고 다음 날 나온다.
+- **파일**: `tools/blog_stats/fetch_stats.mjs`, `tools/blog_stats/report.py`, `tools/blog_stats/analyze.py`, `tools/blog_stats/dashboard.html`, 테스트 2개
+- **구현 내용**: Step 10(커밋 `ffb50b7`, 발행 글마다 돌린 시점까지 누적 조회·공감 칸)을 되돌리고, Step 9의 "오늘 발행이라 아직 안 셈" 표시 대신 발행 글 목록을 기간 끝(어제)까지 발행한 글로 한정. 날짜 파일만 읽는 고침(`YYYY-MM-DD.json`)은 남긴다. 받아 둔 `live.json`은 지움.
+- **검증**: `python -m pytest tools/blog_stats -q` 그리고 발행 글 탭에 12-31 글이 없는지 보기
 - **완료 조건**:
   - [x] 테스트 통과
-  - [x] 오늘 올린 장도연 글(룩찾)에 지금까지 조회가 0이 아니게 나옴 (12/31 12:31 기준 6 · 공감 2, 모바일 6읽음과 같음)
-- 메모: `live.json`이 날짜 파일과 같은 폴더라 읽기는 `YYYY-MM-DD.json`만 하도록 함.
-- **커밋**: `feat(blog_stats): Step 10 발행 글마다 지금까지 누적 조회·공감`
+  - [x] 발행 글 탭에 오늘(12-31) 글이 없고, "지금까지" 칸이 없음
+- **커밋**: `fix(blog_stats): Step 11 다시 어제 기준으로만 (지금까지 칸 되돌림)`

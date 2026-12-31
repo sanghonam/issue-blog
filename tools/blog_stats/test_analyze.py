@@ -91,5 +91,7 @@ def test_published_posts_lists_every_published_post_with_period_stats():
             "nourl:issuekok:2026-12-31:i01": {"account": "issuekok", "title": "글9", "url": None, "at": "2026-12-31T01:00:00+09:00"},
             "7": {"account": "다른계정", "title": "남의 글", "at": "2026-12-30T00:00:00+09:00"}}
     out = analyze.published_posts(ACC, days, "2026-12-24", "2026-12-30", meta)
-    assert [(x["title"], x["cv"], x["like"], x["home"], x["search"], x["blog"]) for x in out] == [
-        ("글9", 0, 0, 0, 0, "이슈콕"), ("글2", 10, 3, 2, 8, "이슈콕")]
+    # 글9는 기간 끝(12-30) 뒤인 12-31에 발행 → 빠진다
+    assert [(x["title"], x["cv"], x["like"], x["home"], x["search"], x["blog"]) for x in out] == [("글2", 10, 3, 2, 8, "이슈콕")]
+    out = analyze.published_posts(ACC, days, "2026-12-25", "2026-12-31", meta)
+    assert [x["title"] for x in out] == ["글9", "글2"]
