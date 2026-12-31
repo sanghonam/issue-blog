@@ -124,8 +124,10 @@ def load_plan(path: Path, issue: dict[str, Any] | None = None) -> dict[str, Any]
 
 def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageStore, accounts: Any,
                   call_fn: Callable[..., Any], model: str, script_fn: ScriptFn, article_fn: ArticleFn,
-                  target: int = TARGET, page_fn: Any = None) -> dict[str, Any]:
-    """page_fn: 기사 페이지 HTML을 받는 함수(page_check). 주면 구글 사진 중 페이지 안 다른 기사 사진을 거른다."""
+                  target: int = TARGET, page_fn: Any = None, text_model: str | None = None) -> dict[str, Any]:
+    """page_fn: 기사 페이지 HTML을 받는 함수(page_check). 주면 구글 사진 중 페이지 안 다른 기사 사진을 거른다.
+    model은 사진을 보는 검수용, text_model은 글만 읽는 일(검색어·출처 페이지 거르기)용. 안 주면 model과 같다."""
+    text_model = text_model or model
     date_iso = out_dir.name
     work = out_dir / "images"
     work.mkdir(parents=True, exist_ok=True)
@@ -136,7 +138,7 @@ def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageSt
     t = time.perf_counter()
     plan = load_plan(work / f"{iid}_query_plan.json", issue)
     if plan is None:
-        plan, c = qp.plan_queries(issue, call_fn, model)
+        plan, c = qp.plan_queries(issue, call_fn, text_model)
         cost += c
         if plan is not None:
             plan = dict(plan, issue_title=issue.get("title"))
@@ -169,7 +171,7 @@ def extract_issue(iid: str, issue: dict[str, Any], out_dir: Path, store: ImageSt
     for r, stages in enumerate([(), *ROUND_GROUPS]):
         info: dict[str, Any] = {"queries": ["이슈 기사"], "timing": {}}
         if r > 0:
-            new_q, info = run_round(iid, issue, r, used, work, date_iso, script_fn, stages, plan, relevance=(call_fn, model))
+            new_q, info = run_round(iid, issue, r, used, work, date_iso, script_fn, stages, plan, relevance=(call_fn, text_model))
             all_queries += new_q
             dropped_q += info.pop("_dropped", [])
         cands = se.register({"queries": all_queries}, issue, store, keep)
@@ -361,16 +363,18 @@ def main(argv: list[str] | None = None, *, script_fn: ScriptFn | None = None, ar
         print(f"입력 없음: {out_dir / 'issues.json'}", file=sys.stderr)
         return 2
     try:
-        model = args.model or (load_config().settings.get("llm") or {}).get("qa_model") or "claude-haiku-5-5"
+        llm_cfg = load_config().settings.get("llm") or {}
+        model = args.model or llm_cfg.get("image_model") or llm_cfg.get("qa_model") or "claude-haiku-5-5"
+        text_model = args.model or llm_cfg.get("qa_model") or "claude-haiku-5-5"  # 글만 읽는 일은 싼 모델 그대로
     except Exception:  # noqa: BLE001
-        model = args.model or "claude-haiku-5-5"
+        model = text_model = args.model or "claude-haiku-5-5"
     if article_fn is None:
         from stages.stage06_images import article_photos as ap_
 
         text_fn = al.default_text_fn()
 
         def article_fn(issue: dict[str, Any], wd: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-            info = al.pick_articles(issue, issue.get("_photo_queries") or [], date_iso, call_fn or call_claude, model,
+            info = al.pick_articles(issue, issue.get("_photo_queries") or [], date_iso, call_fn or call_claude, text_model,
                                     text_fn, ROOT / cache_rel(current_topic()) / "news" / date_iso)
             t = time.perf_counter()
             pages = al.to_pages(info["picked"], wd, ap_.default_download)
@@ -392,7 +396,7 @@ def main(argv: list[str] | None = None, *, script_fn: ScriptFn | None = None, ar
                                person_photos=args.person_photos)
             else:
                 doc = extract_issue(issue["id"], issue, out_dir, store, accounts, call_fn or call_claude, model,
-                                    script_fn or se.run_script, article_fn, target=args.target, page_fn=page_fn)
+                                    script_fn or se.run_script, article_fn, target=args.target, page_fn=page_fn, text_model=text_model)
             return int(doc.get("passed") or 0)
         sel = fill_posts(list(issues.values()), photos_fn, workers=WORKERS)
         write_json(out_dir / "images" / "selection.json", {"date": date_iso, "min_ok": MIN_OK, **sel})
@@ -409,7 +413,7 @@ def main(argv: list[str] | None = None, *, script_fn: ScriptFn | None = None, ar
             rereview(iid, issues[iid], out_dir, accounts, call_fn or call_claude, model, person_photos=args.person_photos)
             continue
         extract_issue(iid, issues[iid], out_dir, store, accounts, call_fn or call_claude, model,
-                      script_fn or se.run_script, article_fn, target=args.target, page_fn=page_fn)
+                      script_fn or se.run_script, article_fn, target=args.target, page_fn=page_fn, text_model=text_model)
     return code
 
 
