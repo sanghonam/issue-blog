@@ -218,7 +218,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--parallel", type=int, default=3, help="같이 쓸 글 수")
     ap.add_argument("--effort", default="low", help="글쓰기 생각 깊이 (low | medium). 비교 시험용, 기본 low")
     ap.add_argument("--out", default=None)
-    ap.add_argument("--model", default="claude-opus-5-5")  # settings.yaml writer_model과 같게
+    ap.add_argument("--model", default="claude-opus-5-6")  # 2026-12-31 사용자 "Opus 5.6으로 픽스": 5.5·Sonnet 5.6과 같은 글감으로 비교한 뒤 정함 (STEP 35)
     a = ap.parse_args(argv)
     from common.llm import call_claude
     from common.topic import cache_root, out_root
