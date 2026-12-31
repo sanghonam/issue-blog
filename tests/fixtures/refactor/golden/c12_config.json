@@ -114,6 +114,7 @@
    "merge_model": "claude-haiku-5-5",
    "qa_model": "claude-haiku-5-5",
    "timeout_sec": 300,
+   "writer_effort": "medium",
    "writer_model": "claude-opus-5-5"
   },
   "news": {
