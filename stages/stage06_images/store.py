@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import threading
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterable
@@ -107,6 +108,22 @@ def _read(path: Path) -> list[dict[str, Any]]:
     return rows
 
 
+REPLACE_TRIES = 8
+
+
+def _replace_with_retry(tmp: Path, target: Path, *, tries: int = REPLACE_TRIES, wait: float = 0.25) -> None:
+    """임시 파일을 목록 파일로 바꾼다. 윈도우에서 다른 프로그램(원드라이브 동기화·백신)이
+    목록 파일을 잠깐 잡고 있으면 PermissionError가 나므로 조금 쉬고 다시 한다 (2026-12-31 14:10 회차 실패)."""
+    for n in range(1, tries + 1):
+        try:
+            tmp.replace(target)
+            return
+        except PermissionError:
+            if n == tries:
+                raise
+            time.sleep(wait * n)
+
+
 class ImageStore:
     def __init__(self, directory: str | Path | None = None):
         self.dir = Path(directory) if directory else ROOT / "data" / "images"
@@ -121,7 +138,7 @@ class ImageStore:
         self.dir.mkdir(parents=True, exist_ok=True)
         tmp = self.index_path.with_suffix(".tmp")
         tmp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in self.images.values()), encoding="utf-8")
-        tmp.replace(self.index_path)
+        _replace_with_retry(tmp, self.index_path)
 
     def add_candidate(self, record: dict[str, Any], *, now: datetime | None = None) -> tuple[dict[str, Any], bool]:
         """후보 추가. (기록, 새로 추가됐는지). 같은 sha256이면 기존 기록을 돌려주고 추가하지 않는다."""

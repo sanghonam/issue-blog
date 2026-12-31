@@ -117,6 +117,17 @@
   - [ ] 실제 회차에서 걸리는 시간·사용량 확인 (다음 회차 기록으로 확인)
 - **커밋**: `chore(stage06): 사진 검수 모델 Haiku → Opus`
 
+### Step 3h. 사진 목록 저장이 잠깐 막혀도 다시 시도 (2026-12-31)
+- **목표**: 12-31 14:10 회차가 사진 단계에서 `PermissionError: [WinError 5]`(`index.tmp` → `index.jsonl` 바꾸기)로 멈춰 2편 모두 발행 못 함. 목록 파일(1.2MB)을 사진 한 장 넣을 때마다 통째로 다시 쓰는데, 원드라이브 동기화나 백신이 그 파일을 잠깐 잡고 있으면 윈도우가 바꾸기를 거부한다. 잠깐 쉬고 다시 하게 한다
+- **파일**: `stages/stage06_images/store.py`, `stages/stage06_images/tests/test_image_store.py`
+- **구현**: `_replace_with_retry` — PermissionError면 0.25초×회차만큼 쉬고 최대 8번(합쳐 약 7초), 그래도 안 되면 오류 그대로
+- **검증**: `python -m pytest stages/stage06_images/tests/test_image_store.py -q`
+- **완료 조건**:
+  - [x] 두 번 막힌 뒤 세 번째에 저장되는 테스트 통과
+  - [x] 계속 막히면 8번 뒤 오류를 내는 테스트 통과
+  - [ ] 실제 회차에서 같은 오류가 다시 안 나는지 확인
+- **커밋**: `fix(stage06): 사진 목록 저장이 잠깐 막히면 다시 시도`
+
 ### Step 4. 이미지 크롭·배치
 > 없어짐(2026-12-30 정리): 사람이 사진을 고르지 않게 됐다. 배치는 Writer가 사진 번호로(Step 3e), 대표 1:1 자르기는 `pick_main.py`(Stage 7 STEP 4i, `174084c`)와 발행 직전 확인(Stage 7 Step 5d)이 맡는다. 본문 사진은 비율을 맞춰 자르지 않는다(워터마크 자르기만). `place.py`는 만들지 않았다.
 - **목표**: 사람이 고른 사진을 크롭·리사이즈해 초안 이미지 자리에 넣고 캡션에 출처.

@@ -86,3 +86,43 @@ def test_approved_for_and_use_rules(tmp_path):
         store.set_status("a", "maybe")
     with pytest.raises(KeyError):
         store.record_use("zzz", date="d", issue_id="i", slot=0)
+
+
+def test_index_save_retries_when_file_is_briefly_locked(tmp_path, monkeypatch):
+    """목록 파일이 잠깐 잠겨 있어도(원드라이브·백신) 다시 시도해서 저장한다."""
+    from pathlib import Path
+    from stages.stage06_images import store as st
+
+    monkeypatch.setattr(st.time, "sleep", lambda s: None)
+    real, calls = Path.replace, []
+
+    def flaky(self, target):
+        calls.append(1)
+        if len(calls) < 3:
+            raise PermissionError(5, "액세스가 거부되었습니다")
+        return real(self, target)
+
+    monkeypatch.setattr(Path, "replace", flaky)
+    s = st.ImageStore(tmp_path)
+    s.add_candidate({"sha256": "a" * 64, "file": "x.jpg"})
+    assert len(calls) == 3
+    assert st.ImageStore(tmp_path).images["a" * 64]["file"] == "x.jpg"
+
+
+def test_index_save_gives_up_after_all_tries(tmp_path, monkeypatch):
+    """계속 잠겨 있으면 정해진 횟수 뒤에는 오류를 그대로 낸다."""
+    import pytest
+    from pathlib import Path
+    from stages.stage06_images import store as st
+
+    monkeypatch.setattr(st.time, "sleep", lambda s: None)
+    calls = []
+
+    def locked(self, target):
+        calls.append(1)
+        raise PermissionError(5, "액세스가 거부되었습니다")
+
+    monkeypatch.setattr(Path, "replace", locked)
+    with pytest.raises(PermissionError):
+        st.ImageStore(tmp_path).add_candidate({"sha256": "b" * 64, "file": "y.jpg"})
+    assert len(calls) == st.REPLACE_TRIES
