@@ -37,7 +37,13 @@ def test_parse_day_reads_dashboard_ranks_and_referers():
         stat("refererDetail", ["searchQuery", "cv"], {"searchQuery": ["서인영"], "cv": [10]}),
     ]
     like = [stat("rankLike", ["uri", "event", "title", "createDate"], {"uri": ["u1"], "event": [9], "title": ["글1"], "createDate": ["x"]})]
-    day = report.parse_day("2026-12-31", {"daily": daily, "like": like}, uv=30)
+    posts = {"224536378450": [
+        stat("refererTotal", ["referrerDomain", "referrerSearchEngine", "cv"], {"referrerDomain": ["네이버 통합검색_모바일", ""], "referrerSearchEngine": ["1", ""], "cv": [1413, 0]}),
+        stat("refererDetail", ["searchQuery", "cv"], {"searchQuery": ["서인영 재혼식 현장 공개"], "cv": [1360]})]}
+    day = report.parse_day("2026-12-31", {"daily": daily, "like": like, "posts": posts}, uv=30)
+    assert day["v"] == report.DAY_VERSION
+    assert day["post_refs"] == {"224536378450": {"referers": [{"name": "네이버 통합검색_모바일", "cv": 1413, "search": True}],
+                                                 "queries": [{"query": "서인영 재혼식 현장 공개", "cv": 1360}]}}
     assert (day["uv"], day["cv"], day["like"], day["comment"], day["neighbor"]) == (30, 38, 13, 1, 2)
     assert day["posts_cv"] == [{"title": "글1", "url": "u1", "cv": 11, "created": "2026.12.30. 10:31"}]
     assert day["posts_like"][0]["like"] == 9
@@ -48,9 +54,11 @@ def test_parse_day_reads_dashboard_ranks_and_referers():
 
 def test_dates_to_fetch_skips_only_final_cached_days(tmp_path: Path):
     today = date(2026, 12, 31)
-    (tmp_path / "2026-12-29.json").write_text(json.dumps({"final": True}), encoding="utf-8")   # 굳은 날 → 건너뜀
-    (tmp_path / "2026-12-28.json").write_text(json.dumps({"final": False}), encoding="utf-8")  # 굳기 전에 받은 날 → 다시
-    (tmp_path / "2026-12-30.json").write_text(json.dumps({"final": True}), encoding="utf-8")   # 어제 → 늘 다시
+    v = report.DAY_VERSION
+    (tmp_path / "2026-12-29.json").write_text(json.dumps({"final": True, "v": v}), encoding="utf-8")   # 굳은 날 → 건너뜀
+    (tmp_path / "2026-12-28.json").write_text(json.dumps({"final": False, "v": v}), encoding="utf-8")  # 굳기 전에 받은 날 → 다시
+    (tmp_path / "2026-12-30.json").write_text(json.dumps({"final": True, "v": v}), encoding="utf-8")   # 어제 → 늘 다시
+    (tmp_path / "2026-12-27.json").write_text(json.dumps({"final": True}), encoding="utf-8")           # 옛 모양(글별 유입 없음) → 다시
     # 오늘(12-31)은 받지 않는다: 어제부터 4일
     assert report.dates_to_fetch(tmp_path, 4, today) == ["2026-12-30", "2026-12-28", "2026-12-27"]
 

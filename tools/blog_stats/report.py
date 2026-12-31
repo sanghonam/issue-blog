@@ -36,6 +36,7 @@ LOCKS = [ROOT / "data" / "run_once.lock", ROOT / "data" / "run_once_fashion.lock
 KST = timezone(timedelta(hours=9))
 TOPIC_LABEL = {"entertain": "연예", "fashion": "패션"}
 UV_SPAN = 15  # visit/uv 한 번에 오는 날 수 (그날 포함 15일)
+DAY_VERSION = 2  # 날짜 파일 모양. 2: 글별 유입(post_refs) 추가 (Step 4). 이보다 낮은 지난 파일은 다시 받는다
 
 
 # ---------- 계정 ----------
@@ -119,6 +120,14 @@ def uv_by_date(uv_responses: list[list[dict[str, Any]]]) -> dict[str, int]:
     return out
 
 
+def parse_refs(stat_list: list[dict[str, Any]]) -> dict[str, Any]:
+    """refererTotal(유입경로)·refererDetail(검색어) → 저장용. 글별·블로그 전체 모두 같은 모양."""
+    referers = [{"name": r.get("referrerDomain"), "cv": int(r.get("cv") or 0), "search": str(r.get("referrerSearchEngine")) == "1"}
+                for r in rows(by_id(stat_list, "refererTotal")) if r.get("referrerDomain") and int(r.get("cv") or 0) > 0]
+    queries = [{"query": r.get("searchQuery"), "cv": int(r.get("cv") or 0)} for r in rows(by_id(stat_list, "refererDetail"))]
+    return {"referers": referers, "queries": queries}
+
+
 def parse_day(d: str, raw: dict[str, Any], uv: int | None) -> dict[str, Any]:
     """한 날짜의 daily/cv + rank/like 응답을 저장용 모양으로 줄인다."""
     daily = raw.get("daily") or []
@@ -130,7 +139,8 @@ def parse_day(d: str, raw: dict[str, Any], uv: int | None) -> dict[str, Any]:
     referers = [{"name": r.get("referrerDomain"), "cv": int(r.get("cv") or 0), "search": str(r.get("referrerSearchEngine")) == "1"}
                 for r in rows(by_id(daily, "refererTotal"))]
     queries = [{"query": r.get("searchQuery"), "cv": int(r.get("cv") or 0)} for r in rows(by_id(daily, "refererDetail"))]
-    return {"date": d, "uv": uv, "cv": int(dash.get("dailyCv") or 0), "like": int(dash.get("dailyLike") or 0),
+    post_refs = {no: parse_refs(stat_list) for no, stat_list in (raw.get("posts") or {}).items() if stat_list is not None}
+    return {"v": DAY_VERSION, "post_refs": post_refs, "date": d, "uv": uv, "cv": int(dash.get("dailyCv") or 0), "like": int(dash.get("dailyLike") or 0),
             "comment": int(dash.get("dailyComment") or 0), "neighbor": int(dash.get("dailyRelationDelta") or 0),
             "posts_cv": posts_cv, "posts_like": posts_like, "referers": referers, "queries": queries}
 
@@ -154,7 +164,8 @@ def dates_to_fetch(blog_dir: Path, days: int, today: date) -> list[str]:
         f = blog_dir / f"{d}.json"
         if f.is_file() and is_final(d, today):
             try:
-                if json.loads(f.read_text(encoding="utf-8")).get("final"):
+                old = json.loads(f.read_text(encoding="utf-8"))
+                if old.get("final") and int(old.get("v") or 1) >= DAY_VERSION:
                     continue
             except (OSError, ValueError):
                 pass

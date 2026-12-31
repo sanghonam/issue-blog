@@ -35,7 +35,14 @@ try {
     for (const d of JOB.dates) {
       const daily = await getJson(`/api/blog/daily/cv?timeDimension=DATE&startDate=${d}&exclude=`);
       const like = await getJson(`/api/blog/rank/like?timeDimension=DATE&startDate=${d}`);
-      result.days[d] = { daily, like };
+      // 그날 조회가 있었던 글마다 유입경로·검색어 (Step 4)
+      const rank = daily.find((s) => s.dataId === "rankCv")?.data?.rows ?? {};
+      const posts = {};
+      (rank.uri ?? []).forEach((u, i) => { if ((rank.cv?.[i] ?? 0) > 0) posts[String(u).split("/").pop()] = null; });
+      for (const no of Object.keys(posts)) {
+        posts[no] = await getJson(`/api/blog/article/referer/total?timeDimension=DATE&startDate=${d}&contentId=${no}&exclude=articleInfo,dashboard,summary`);
+      }
+      result.days[d] = { daily, like, posts };
     }
     result.status = "ok";
   }

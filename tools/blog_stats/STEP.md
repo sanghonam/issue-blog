@@ -64,3 +64,47 @@
   - [x] 테스트 통과
   - [x] 대시보드에 이슈콕·컷라인·사복사복·핏덕·룩찾으로 나옴, 제목 없는 글이 순위에 없음
 - **커밋**: `feat(blog_stats): Step 3 블로그 이름으로 보여 주기, 지운 글은 순위에서 빼기`
+
+---
+
+## 글 쓸 근거 분석 (2026-12-31 사용자: 홈판·통합검색으로 들어온 글이 어떤 글인지, 어떤 검색어로 들어왔는지)
+
+글별 유입은 `/api/blog/article/referer/total?timeDimension=DATE&startDate=<날짜>&contentId=<글번호>&exclude=articleInfo,dashboard,summary`
+에서 날짜별로 온다 (`refererTotal` = 유입경로, `refererDetail` = 검색어). 월·주 단위는 비어서 오므로 날짜별로 받는다.
+
+### Step 4. 글별 유입경로·검색어 받아 모으기
+
+- **목표**: 날마다 조회가 있었던 글마다 어디서 들어왔는지와 검색어를 받아 날짜 파일에 같이 둔다.
+- **파일**: `tools/blog_stats/fetch_stats.mjs`, `tools/blog_stats/report.py`, `tools/blog_stats/test_report.py`
+- **구현 내용**:
+  - 그날 `rankCv`에 나온 글마다 위 주소를 읽어 `days[날짜].posts[글번호]`에 담는다.
+  - 날짜 파일에 `post_refs: {글번호: {referers, queries}}`와 `v: 2`를 넣는다. `v`가 2보다 낮은 지난 파일은 한 번 다시 받는다.
+- **검증**: `python -m pytest tools/blog_stats -q` 그리고 `python -X utf8 tools/blog_stats/report.py`
+- **완료 조건**:
+  - [x] 테스트 통과
+  - [x] 날짜 파일에 `post_refs`가 들어 있음 (이슈콕 12-30 서인영 글: 통합검색 + "서인영 재혼식 현장 공개")
+- **커밋**: `feat(blog_stats): Step 4 글별 유입경로·검색어 받아 모으기`
+
+### Step 5. 홈판·검색으로 들어온 글 분석
+
+- **목표**: 기간 안 글마다 유입을 홈판·통합검색·블로그검색·블로그 안·다른 곳으로 나누고, 우리 발행 기록과 이어 붙여 글 특징을 본다.
+- **파일**: `tools/blog_stats/analyze.py`, `tools/blog_stats/report.py`, `tools/blog_stats/test_analyze.py`
+- **구현 내용**:
+  - 유입 묶기: `네이버 메인_*`(홈판·건강판 등 메인 판) = 홈판, `네이버 통합검색_*` = 통합검색, `네이버 블로그검색_*` = 블로그검색, `네이버 블로그_*` = 블로그 안, 그 밖 = 다른 곳.
+  - 발행 기록(`out/<주제>/<날짜>/publish/<계정>.json`의 `post_url`)으로 글을 찾아 제목 타입(T1~T8, 초안의 `title_candidates`), 태그, 글자 수, 사진 수, 소제목 수, 발행 시각, 분위기를 붙인다. 못 찾은 글은 제목만으로 본다.
+  - 제목 모양: 길이, `..` 리액션으로 시작, `?`로 끝남, 숫자 들어감.
+  - 홈판: 홈판 조회가 있는 글 순위 + 홈판 글과 나머지 글의 평균 비교.
+  - 검색: 검색 조회가 있는 글 순위 + 글마다 검색어, 검색어 단어가 제목·태그에 있는지, 검색어 단어 수, 자주 나온 검색 단어.
+- **검증**: `python -m pytest tools/blog_stats -q`
+- **완료 조건**:
+  - [ ] 테스트 통과
+- **커밋**: `feat(blog_stats): Step 5 홈판·검색으로 들어온 글 분석`
+
+### Step 6. 대시보드를 탭으로 나누기
+
+- **목표**: 대시보드를 `전체 요약` · `홈판 유입` · `검색 유입` 탭으로 나눈다. 기간 버튼은 모든 탭에 같이 적용.
+- **파일**: `tools/blog_stats/dashboard.html`, `tools/blog_stats/report.py`
+- **검증**: `python -X utf8 tools/blog_stats/report.py --offline` 후 브라우저로 탭·기간 바꿔 보기
+- **완료 조건**:
+  - [ ] 탭 3개가 바뀌고, 기간을 바꾸면 홈판·검색 탭 숫자도 바뀜
+- **커밋**: `feat(blog_stats): Step 6 대시보드 탭(전체·홈판·검색)`
