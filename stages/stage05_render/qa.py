@@ -16,7 +16,7 @@ from typing import Any, Callable
 from stages.stage05_render.checks import _worst, paragraphs
 from stages.stage05_render.material import source_text
 
-PROMPT_VERSION = "body-qa-v2"  # v2: B-18 사진-문단 맥락
+PROMPT_VERSION = "body-qa-v3"  # v2: B-18 사진-문단 맥락, v3: B-14 상식 수준 보충은 통과
 IDS = ["B-14", "B-15", "B-16", "B-6b", "B-6c", "B-18"]
 GRADE = {"B-14": "F", "B-15": "F", "B-16": "F", "B-6b": "W", "B-6c": "W", "B-18": "W"}
 
@@ -59,6 +59,6 @@ def body_qa(draft: dict[str, Any], material: dict[str, Any], call_fn: Callable[.
         if it.get("id") not in GRADE:
             continue
         block = it.get("block") if it.get("block") in valid else None
-        items.append({"id": it["id"], "grade": GRADE[it["id"]], "block": block,
+        items.append({"id": it["id"], "grade": GRADE[it["id"]], "block": block, "sentence": str(it.get("sentence", "")),
                       "reason": f"{it.get('reason', '')} — \"{str(it.get('sentence', ''))[:60]}\""})
     return {"grade": _worst(items), "items": items, "cost_usd": cost, "model": model, "prompt_version": PROMPT_VERSION}
