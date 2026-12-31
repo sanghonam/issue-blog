@@ -16,16 +16,16 @@ SCENE = dict(INFO, id="f04", type="장면형", person="전소연", item="드레�
 
 def out(**kw):
     d = {"title_candidates": [],
-         "intro_lines": ["차정원 겨울 바다 여행 사진에서", "패딩 색이 먼저 눈에 들어왔어요", "생각보다 밝은 실버라서"],
-         "scene_lines": ["차정원이 부산 바닷가 여행에서", "실버 패딩을 입은 사진을 올렸는데", "제법 화사한 겨울 여행룩", "",
+         "intro_lines": ["차정원 겨울 바다 여행 사진에서", "생각보다 밝은 실버라서", "패딩 색이 먼저 눈에 들어왔어요"],
+         "scene_lines": ["차정원이 부산 바닷가 여행에서", "실버 패딩을 입은 사진을 올렸는데", "제법 화사한 겨울 여행룩이더라고요", "",
                          "바다 앞이라 광택이", "더 환하게 살아난 실버 패딩"],
          "sections": [{"heading": "", "blocks": [{"photo_nos": [2], "lines": [
              "블랙 비니랑 같이 맞춰서", "얼굴 쪽이 또렷해 보여요 😊", "", "아래로는 짙은 팬츠를 입어",
-             "패딩 색이 더 돋보이는 조합", "모래사장 배경과도 잘 어울렸습니다", "",
-             "소매가 손등을 살짝 덮는 길이여서", "바닷바람 부는 날에도 든든해 보이고", "지퍼를 끝까지 올려 포근한 실루엣"]}]}],
+             "패딩 색이 더 돋보이는 조합이고", "모래사장 배경과도 잘 어울렸습니다", "",
+             "소매가 손등을 살짝 덮는 길이여서", "바닷바람 부는 날에도 든든해 보이고", "지퍼를 끝까지 올려 더 포근해 보이네요"]}]}],
          "info_after_section": 1, "info_heading": "차정원 패딩 정보", "product_photo_no": 3,
          "product_lines": ["가볍게 입기 좋은 두께라", "여행 갈 때 챙기기 좋겠더라고요"],
-         "outro_lines": ["겨울 바다 여행 코디로", "참고하기 좋은 조합이에요", "패딩 하나로 분위기가 나는 룩"],
+         "outro_lines": ["겨울 바다 여행 코디로", "패딩 하나로 분위기가 나서", "참고하기 좋은 조합이죠"],
          "bolds": ["실버 패딩"], "highlights": [],
          "tags": ["차정원", "패딩", "부산", "휠라", "차정원패딩", "실버패딩", "겨울코디"]}
     d.update(kw)
@@ -71,7 +71,16 @@ def test_body_check_catches_rules():
     # 문단 끝 말투: 다 ~요면 되돌림, 사실 ~습니다는 조금 괜찮음
     yo = out(scene_lines=["차정원이 바닷가에서 입었어요", "", "광택이 살아났어요"], outro_lines=["좋은 조합이에요"],
              sections=[{"heading": "", "blocks": [{"photo_nos": [2], "lines": ["비니를 맞췄어요", "", "팬츠를 입었어요", "", "잘 어울려요"]}]}])
-    assert any("문단 끝 ~요" in x for x in K.body_check(yo, K.assemble(yo, INFO), INFO)["errors"])
+    assert any("문단 끝 '어요'" in x for x in K.body_check(yo, K.assemble(yo, INFO), INFO)["errors"])
+    # 2026-12-31 사용자 "고·차이 이런 식으로 끝내니까 읽다 끊기는 느낌": 문단은 끝난 문장으로 맺는다
+    assert K.dangling("빛 받는 쪽이 더 환하게 빛나고") and K.dangling("스트래플리스 라인도 그대로인데") and K.dangling("컷마다 표정만 바뀌는 재미까지")
+    assert not K.dangling("질리지 않는 드레스더라고요") and not K.dangling("오늘 코디 중 최고")
+    assert K.noun_end("광택 있는 소재라 가능한 차이") and not K.noun_end("이렇게 잘 어울릴 줄이야") and not K.noun_end("매번 화보로 만드는 윈터!")
+    cut = out(sections=[{"heading": "", "blocks": [{"photo_nos": [2], "lines": ["비니까지 은색으로 맞췄는데", "빛 받는 쪽이 더 환하게 빛나고", "", "광택 소재라 가능한 차이"]}]}])
+    assert any("끝나지 않은 말" in x for x in K.body_check(cut, K.assemble(cut, INFO), INFO)["errors"])
+    nn = out(scene_lines=["차정원이 바닷가에서 입은", "실버 패딩", "", "광택 있는 소재"], outro_lines=["겨울 바다 코디"],
+             sections=[{"heading": "", "blocks": [{"photo_nos": [2], "lines": ["은색 비니", "", "잘 어울려요"]}]}])
+    assert any("명사로 끝나는 문단" in x for x in K.body_check(nn, K.assemble(nn, INFO), INFO)["errors"])
     assert K.ending_kind("미우미우 제품이라고 합니다") == "습니다" and K.ending_kind("포인트는 목걸이 하나") == "명사·기타"
     assert K.ending_kind("더 또렷하더라고요 😊") == "요:더라고요"
     assert K.product_highlight(INFO, out(highlights=[])) == [INFO["brand"].get("product") or INFO["brand"]["brand"]]
@@ -80,7 +89,7 @@ def test_body_check_catches_rules():
     assert K.product_highlight({**INFO, "type": "장면형"}, out(highlights=[])) == []
     noname = out(intro_lines=["노란 체크가 먼저", "눈에 들어오더라고요"])
     assert any("이름이 없음" in x for x in K.body_check(noname, K.assemble(noname, INFO), INFO)["errors"])
-    many = out(sections=[{"heading": "", "blocks": [{"photo_nos": [2], "lines": ["비니를 맞췄어요", "팬츠를 입었어요", "", "광택이 살아났어요", "색이 예뻐요", "", "잘 어울려요", "분위기가 좋아요", "", "따뜻해 보여요", "가볍게 입었어요"]}]}])
+    many = out(sections=[{"heading": "", "blocks": [{"photo_nos": [2], "lines": ["비니를 맞췄어요", "팬츠를 입었어요", "", "광택이 살아났어요", "색이 예뻐요", "", "잘 어울려요", "분위기가 좋아요", "", "따뜻해 보여요", "가볍게 입었어요", "", "색이 환해요", "길이도 좋아요"]}]}])
     assert any("~요로 끝나는 줄" in x for x in K.body_check(many, K.assemble(many, INFO), INFO)["errors"])
     assert "대표 사진(1번)을 본문에 다시 씀" in e
     sc = out(info_heading="", product_photo_no=0, product_lines=[], intro_lines=["OUDE WAAG 드레스", "30만원대예요"], tags=["전소연", "OUDEWAAG"])

@@ -28,6 +28,26 @@ def ending_kind(line: str) -> str:
     return "명사·기타"
 
 
+DANGLE = re.compile(r"(데|[가-힣]고|라서|해서|아서|어서|워서|져서|지만|면서|이며|까지|니까|는지|이라|보니|다가)$")
+DANGLE_OK = ("가운데", "최고", "창고", "광고")
+EXCLAIM = re.compile(r"(줄이야|라니|다니|네|구나|잖아|걸|[!?])$")
+
+
+def _tail(line: str) -> str:
+    return re.sub(r"[\s\"'”’)\]…\.~ㅋㅎㅠㅜ^♡♥]+$", "", EMOJI.sub("", line)).rstrip()
+
+
+def dangling(line: str) -> bool:
+    """문단 끝 줄이 이음말(~고, ~는데, ~라서, ~까지)로 끊겼는가 (BODY_RULES §4)."""
+    s = _tail(line)
+    return ending_kind(line) == "명사·기타" and bool(DANGLE.search(s)) and not s.endswith(DANGLE_OK)
+
+
+def noun_end(line: str) -> bool:
+    """문단 끝 줄이 명사로 끝났는가 (감탄·물음·이음말 빼고)."""
+    return ending_kind(line) == "명사·기타" and not dangling(line) and not EXCLAIM.search(_tail(line))
+
+
 def ending_mix(blocks: list[dict[str, Any]]) -> list[str]:
     """문단마다 끝 줄의 말투 (정보 줄 빼고)."""
     return [ending_kind(p[-1]) for b in blocks if b["kind"] == "text" for p in paragraphs(b["lines"])]
@@ -298,23 +318,26 @@ def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, A
     txt_lines = [ln for ln in lines if ln.strip()]
     if len(txt_lines) >= 12:
         yl = sum(ending_kind(ln).startswith("요") for ln in txt_lines) / len(txt_lines)
-        if yl > 0.30:
-            E.append(f"~요로 끝나는 줄 {round(yl * 100)}% (4줄에 1줄 정도로. 나머지는 명사로 끊거나 다음 줄로 잇고, 사실은 ~습니다)")
-        elif yl > 0.26:
-            W.append(f"~요로 끝나는 줄 {round(yl * 100)}% (홈판 22%)")
-        elif yl < 0.15:
-            W.append(f"~요로 끝나는 줄 {round(yl * 100)}% (너무 적음, 20~25%로. 명사 끝이 몰리면 딱딱함)")
+        if yl > 0.42:
+            E.append(f"~요로 끝나는 줄 {round(yl * 100)}% (한 문장을 2~4줄에 걸쳐 쓰고 문단 끝에서만 맺기)")
+        elif yl > 0.36:
+            W.append(f"~요로 끝나는 줄 {round(yl * 100)}%")
+    last = [p[-1] for b in blocks if b["kind"] == "text" for p in paragraphs(b["lines"])]
+    E += [f"문단이 끝나지 않은 말로 끝남 (~요·~습니다로 맺기): '{ln}'" for ln in last if dangling(ln)]
+    nouns = [ln for ln in last if noun_end(ln)]
+    if len(nouns) > 2:
+        E.append(f"명사로 끝나는 문단 {len(nouns)}개 (글 전체 2개까지. 문장으로 풀어 쓰기): '{nouns[0]}'")
     ends = ending_mix(blocks)
     if len(ends) >= 6:
-        yo = sum(e.startswith("요") for e in ends) / len(ends)
         formal = sum(e == "습니다" for e in ends) / len(ends)
-        if yo > 0.75:
-            E.append(f"문단 끝 ~요 {round(yo * 100)}% (절반 정도로. 4분의 1은 명사로 끝내고, 사실은 가끔 ~습니다)")
         if formal > 0.2:
             E.append(f"문단 끝 ~습니다 {round(formal * 100)}% (사실 전할 때만, 15%까지)")
         run = [ends[k] for k in range(len(ends) - 2) if ends[k].startswith("요") and ends[k] == ends[k + 1] == ends[k + 2]]
         if run:
             W.append(f"같은 끝 '{run[0][2:]}' 세 문단 잇달아")
+        top = max(set(ends), key=ends.count)
+        if top.startswith("요") and ends.count(top) / len(ends) > 0.5:
+            E.append(f"문단 끝 '{top[2:]}'가 {round(ends.count(top) / len(ends) * 100)}% (어요·더라고요·네요·죠·거든요·습니다를 섞기)")
     elif any(e == "습니다" for e in ends) and all(e == "습니다" for e in ends):
         E.append("문단 끝이 모두 ~습니다")
     em = len(EMOJI.findall(text))
