@@ -77,10 +77,13 @@ CLASSIFY_SCHEMA: dict[str, Any] = {
 
 
 PERSON_SYS = """너는 스타 패션 블로그 사진 검수자다. 같은 스타의 같은 착장이라고 모은 사진 여러 장(번호 1부터)을 받는다.
-이 글감은 옷이 같은 것이 당연하다. 그래서 옷이 아니라 **사람**이 같은지 본다: 머리 모양·앞머리·머리색, 문신·점, 귀걸이 등 액세서리,
-체형·키 느낌, 같은 날 같은 자리인지(배경·조명). 얼굴 생김새로 누구인지 판별하지 않는다.
-같은 옷을 다른 사람(다른 연예인, 브랜드 모델)이 입은 사진, 인형탈·코스튬 등 다른 사람이 섞여 있을 수 있다.
-groups: 같은 사람끼리 묶은 번호 목록들 (모든 번호가 한 묶음에 들어가게). 사람이 안 보이거나 판단할 수 없는 사진은 unsure에.
+같은 사람이 같은 옷을 입은 사진끼리 묶는다. 둘 중 하나라도 다르면 다른 묶음이다.
+- 사람: 머리 모양·길이·앞머리·머리색, 문신·점, 귀걸이·목걸이 등 액세서리, 체형·키 느낌. 얼굴 생김새로 누구인지 판별하지 않는다.
+- 옷: 색, 어깨·목선 모양(스트랩리스/원숄더/끈), 소재(새틴/벨벳/비즈/레이스), 무늬, 길이, 장식(리본 등). "드레스"처럼 종류만 같고 색·모양·소재가 다르면 다른 옷이다.
+- 자리: 같은 날 같은 행사인지(배경 글자·연도·조명). 배경의 행사 이름이나 연도가 다르면 다른 묶음이다.
+같은 행사에 온 다른 연예인, 같은 옷을 입은 브랜드 모델, 같은 스타의 다른 날 다른 옷 사진이 섞여 있을 수 있다.
+여러 사람이 같이 찍힌 사진은 그 묶음의 사람이 그 옷을 입고 또렷이 보일 때만 같은 묶음에 넣는다.
+groups: 같은 사람·같은 옷끼리 묶은 번호 목록들 (모든 번호가 한 묶음에 들어가게). 사람이 안 보이거나 판단할 수 없는 사진은 unsure에.
 reason: 묶은 근거 한 줄"""
 PERSON_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -90,6 +93,11 @@ PERSON_SCHEMA: dict[str, Any] = {
     "additionalProperties": False,
 }
 PERSON_MAX = 16
+# 사람·옷 비교는 글 품질에 결정적이라 Opus로 한다 (글감마다 1~2번). 2026-12-31: Haiku는 16장 비교에서 머리 길이가 다른 사람, 다른 드레스를 같은 묶음에 넣었다
+PERSON_MODEL = "claude-opus-5-5"
+# 사진 검수 전체를 Opus로 한다 (2026-12-31 사용자 "사진검수 모델은 opus로 고정으로 올려"). Haiku는 착장·사람 판정을 자주 틀렸다
+REVIEW_MODEL = "claude-opus-5-5"
+REVIEW_MAX = 40   # 한 글감에서 검수할 사진 수. 글에는 8장까지만 쓰므로 100장을 다 볼 필요가 없다 (Opus라 시간·비용이 큼)
 
 PICK_MAX = 8          # 글에 쓰는 스타 사진 최대 장수 (홈판 패션 글 중앙 11장, 사진 하나에 2~3줄 → 8장이면 글 길이와 맞음)
 PICK_IN_MAX = 24      # 고르기에 한 번에 보내는 사진 수
@@ -136,6 +144,19 @@ def pick_plan(r: dict[str, Any], n: int, limit: int = PICK_MAX) -> tuple[list[in
         if g["best"] not in use:
             drop[g["best"]] = None
     return use, drop
+
+
+def trim_stars(stars: list[dict[str, Any]], names: set[str], limit: int) -> list[dict[str, Any]]:
+    """사람 검사에 보낼 스타 사진을 limit장으로 줄인다. 넘치는 사진은 검사 없이 통과시키지 않고 버린다.
+    (2026-12-31 장도연 글: 앞 16장만 사람 검사를 받고 나머지 수십 장이 그대로 통과해, 다른 사람 드레스 사진 34장이 발행됨)
+    먼저 남기는 순서: 블로그 글 사진 → 설명에 스타 이름이 있는 사진 → 큰 사진."""
+    def named(p: dict[str, Any]) -> bool:
+        return any(nm and nm in (p.get("caption") or "") for nm in names)
+    order = sorted(stars, key=lambda p: (p.get("origin") != "blog", not named(p), -(p.get("width") or 0) * (p.get("height") or 0)))
+    for p in order[limit:]:
+        p["reject"] = f"장수 넘침 (사람 검사는 {limit}장까지)"
+    keep = {id(p) for p in order[:limit]}
+    return [p for p in stars if id(p) in keep]
 
 
 def main_person_group(groups: list[list[int]], n: int, named: set[int]) -> set[int]:
@@ -302,7 +323,7 @@ def product_keep(groups: list[dict[str, Any]], prods: list[dict[str, Any]], prod
 
 # ------------------------------------------------------------------ 검수
 class Reviewer:
-    def __init__(self, call_fn: Callable[..., Any], model: str = "claude-haiku-5-5", workers: int = 6,
+    def __init__(self, call_fn: Callable[..., Any], model: str = REVIEW_MODEL, workers: int = 6,
                  history: Any = None, log: Callable[[str], None] = print, max_llm: int = 12) -> None:
         # 글감 여러 개를 같이 검수해도(photos/run.py) LLM을 한꺼번에 max_llm개까지만 부른다
         gate = threading.BoundedSemaphore(max_llm)
@@ -319,8 +340,8 @@ class Reviewer:
         with ThreadPoolExecutor(max_workers=self.workers) as ex:
             return list(ex.map(fn, items))
 
-    def _ask(self, system: str, user: str, schema: dict[str, Any], images: list[str]) -> dict[str, Any]:
-        res = self.call(system=system, user=user, schema=schema, model=self.model, effort="low", images=images)
+    def _ask(self, system: str, user: str, schema: dict[str, Any], images: list[str], model: str | None = None) -> dict[str, Any]:
+        res = self.call(system=system, user=user, schema=schema, model=model or self.model, effort="medium" if model else "low", images=images)
         self.cost += getattr(res, "cost_usd", 0.0) or 0.0
         self.calls += 1
         if not getattr(res, "ok", False) or not isinstance(res.data, dict):
@@ -364,6 +385,12 @@ class Reviewer:
                 continue
             small = a if (a["width"] or 0) * (a["height"] or 0) < (bb["width"] or 0) * (bb["height"] or 0) else bb
             small["reject"] = f"같은 사진 (#{(bb if small is a else a)['n']})"
+        # 0-1. 검수할 사진을 REVIEW_MAX장으로 추린다 (블로그 글 사진 → 설명에 스타 이름 → 큰 사진). 넘치면 탈락
+        names0 = {c.get("person_key") or "", *c["person"].replace(",", " ").split()}
+        for p in sorted([p for p in photos if not p.get("reject")],
+                        key=lambda p: (p.get("origin") == "google", not any(nm and nm in (p.get("caption") or "") for nm in names0),
+                                       -(p.get("width") or 0) * (p.get("height") or 0)))[REVIEW_MAX:]:
+            p["reject"] = f"장수 넘침 (검수는 {REVIEW_MAX}장까지)"
         # 1. 분류  2. 워터마크 (가장자리면 잘라 냄)
         def cls(p):
             user = target + f"\n사진이 실린 곳: {'쇼핑 검색' if p['origin'] == 'shop' else '블로그 글 ' + p['blog']}\n사진 설명: {p.get('caption') or '(없음)'}"
@@ -392,19 +419,25 @@ class Reviewer:
         # 3. 같은 사람 (스타 사진만): 옷은 다 같으니 머리·문신·액세서리·배경으로 사람별로 묶고 그 스타의 묶음만 남긴다
         #    (2026-12-30 시험: 연예 Stage 6 ref_check는 '옷이 같으면 같음'이라 같은 드레스를 입은 다른 사람이 통과했다)
         def person_step():
-            stars = [p for p in photos if not p.get("reject") and p["kind"] == "스타"][:PERSON_MAX]
+            names = {c.get("person_key") or "", *c["person"].replace(",", " ").split()}
+            stars = trim_stars([p for p in photos if not p.get("reject") and p["kind"] == "스타"], names, PERSON_MAX)
             if len(stars) >= 2:
-                names = {c.get("person_key") or "", *c["person"].replace(",", " ").split()}
                 named = {k for k, p in enumerate(stars, 1) if any(nm and nm in (p.get("caption") or "") for nm in names)}
-                r = self._ask(PERSON_SYS, target + f"\n사진 {len(stars)}장. 설명에 스타 이름이 있는 사진: {sorted(named) or '없음'}",
-                              PERSON_SCHEMA, [p["file"] for p in stars])
-                if r.get("ok"):
+                ask = lambda: self._ask(PERSON_SYS, target + f"\n사진 {len(stars)}장. 설명에 스타 이름이 있는 사진: {sorted(named) or '없음'}",
+                                        PERSON_SCHEMA, [p["file"] for p in stars], model=PERSON_MODEL)
+                r = ask()
+                r = r if r.get("ok") else ask()
+                if not r.get("ok"):   # 사람 검사를 못 했으면 확인 없이 통과시키지 않는다: 블로그 글 사진과 이름이 적힌 사진만 남김
+                    for k, p in enumerate(stars, 1):
+                        if p.get("origin") != "blog" and k not in named:
+                            p["reject"] = "사람 확인 안 됨 (검사 실패)"
+                else:
                     main_g = main_person_group(r.get("groups") or [], len(stars), named)
                     unsure = set(r.get("unsure") or [])
                     for k, p in enumerate(stars, 1):
                         p["person_group"] = "스타 묶음" if k in main_g else ("판단불가" if k in unsure else "다른 묶음")
                         if k not in main_g:
-                            p["reject"] = "다른 사람 (머리·액세서리·배경이 다름)" if k not in unsure else "사람 확인 안 됨"
+                            p["reject"] = "다른 사람·다른 옷 (머리·옷·배경이 다름)" if k not in unsure else "사람 확인 안 됨"
         person_step()
         # 3-1. 2단 사진 자르기 (사람 검사 뒤, SPLIT_BELOW로 끌 수 있게 남겨 둠): 2칸짜리를 경계에서 잘라 두 장으로 다시 검사
         #      (2026-12-30 사용자 결정. 워터마크 자르기가 아니라 붙은 두 사진을 나누는 것)
@@ -463,7 +496,10 @@ class Reviewer:
                     p["reject"] = "다른 제품 (기준 상품 사진과 다른 모델)" if keep_k else "다른 제품 (제품 이름 확인 안 됨)"
             kept = [p for p in photos if not p.get("reject")]
         # 4-1. 골라 쓰기 (스타 사진만. 상품 사진은 그대로)
-        stars = [p for p in kept if p["use"] == "스타 사진"][:PICK_IN_MAX]
+        all_stars = [p for p in kept if p["use"] == "스타 사진"]
+        stars = all_stars[:PICK_IN_MAX]
+        for p in all_stars[PICK_IN_MAX:]:
+            p["reject"] = f"장수 넘침 (최대 {PICK_MAX}장)"
         if len(stars) >= 2:
             r = self._ask(PICK_SYS, target + f"\n사진 {len(stars)}장. 글에 넣을 사진은 최대 {PICK_MAX}장",
                           PICK_SCHEMA, [p["file"] for p in stars])
@@ -476,7 +512,10 @@ class Reviewer:
                 for rank, k in enumerate(use, 1):
                     g = g_of.get(k) or {}
                     by_k[k]["pick"] = {"rank": rank, "framing": g.get("framing"), "place": g.get("place")}
-            kept = [p for p in photos if not p.get("reject")]
+        # 고르기가 실패해도 최대 장수는 넘기지 않는다
+        for p in [p for p in photos if not p.get("reject") and p.get("use") == "스타 사진"][PICK_MAX:]:
+            p["reject"] = f"장수 넘침 (최대 {PICK_MAX}장)"
+        kept = [p for p in photos if not p.get("reject")]
         # 5. 대표 1:1 — 스타 사진 우선, 큰 순
         main = None
         star_kept = sorted([p for p in kept if p["use"] == "스타 사진"],

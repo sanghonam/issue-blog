@@ -202,3 +202,13 @@ def test_product_keep_uses_blog_photos_as_reference():
     g_only = [P("google", "남성's 슈즈 | 발렌시아가 KR"), P("google", "발렌시아가 - 23SS 스페이스 슈즈")]
     assert PR.product_keep([{"photos": [1]}, {"photos": [2]}], g_only, prod, bw) == {2}             # 블로그 사진 없으면 제목에 이름 있는 쪽
     assert PR.product_keep([{"photos": [1]}], g_only[:1], prod, bw) == set()                        # 이름도 없으면 안 남김
+
+
+def test_trim_stars_rejects_overflow_instead_of_passing():
+    # 2026-12-31 장도연 글: 사람 검사는 앞 16장만 받고 나머지가 그대로 통과해 다른 사람 사진 34장이 발행됨
+    ph = [{"n": k, "origin": "google", "caption": "MBC 방송연예대상 포토월", "width": 1000 + k, "height": 1000} for k in range(1, 21)]
+    ph += [{"n": 21, "origin": "blog", "caption": "", "width": 500, "height": 500},
+           {"n": 22, "origin": "google", "caption": "장도연 화이트 드레스", "width": 500, "height": 500}]
+    kept = PR.trim_stars(ph, {"장도연"}, 5)
+    assert [p["n"] for p in kept] == [18, 19, 20, 21, 22]
+    assert all(p.get("reject", "").startswith("장수 넘침") for p in ph if p["n"] < 18) and not any(p.get("reject") for p in kept)
