@@ -1,7 +1,8 @@
 // 블로그 통계 받기 — 계정 1개의 ego lite 프로필로 네이버 블로그 통계 JSON을 읽어 파일로 쓴다.
 //
 // 실행: tools/blog_stats/report.py가 JOB을 넣은 작은 스크립트를 만들어 `ego-browser nodejs < 그 스크립트`로 부른다.
-// JOB = { space, profileId, blogId, dates: ["YYYY-MM-DD", ...], uvStarts: ["YYYY-MM-DD", ...], resultPath }
+// JOB = { space, profileId, blogId, dates: ["YYYY-MM-DD", ...], uvStarts: ["YYYY-MM-DD", ...], live: [글번호...], today, resultPath }
+//   live: 지금까지 누적 조회·공감을 받을 글 (Step 10, 우리가 발행한 글)
 //   dates: daily/cv·rank/like를 받을 날짜 / uvStarts: visit/uv를 부를 날짜(한 번에 그날부터 15일 전까지 옴)
 // 결과: { status: "ok" | "login_required" | "error", blogId, days: { 날짜: { daily, like, posts, rank } }, uv: [응답...], relation: [응답...], error? }
 // 규칙: 읽기만 한다. 로그인은 하지 않는다(풀려 있으면 login_required로 끝냄).
@@ -9,7 +10,7 @@ const JOB = globalThis.JOB;
 if (!JOB) throw new Error("JOB 없음: report.py로 실행하세요");
 const fs = await import("node:fs/promises");
 
-const result = { status: "error", blogId: JOB.blogId, days: {}, uv: [], relation: [], startedAt: new Date().toISOString() };
+const result = { status: "error", blogId: JOB.blogId, days: {}, uv: [], relation: [], live: {}, startedAt: new Date().toISOString() };
 const save = async () => {
   result.endedAt = new Date().toISOString();
   await fs.writeFile(JOB.resultPath, JSON.stringify(result), "utf8");
@@ -49,6 +50,16 @@ try {
         posts[no] = await getJson(`/api/blog/article/referer/total?timeDimension=DATE&startDate=${d}&contentId=${no}&exclude=articleInfo,dashboard,summary`);
       }
       result.days[d] = { daily, like, posts, rank: rankList };
+    }
+    // 글마다 지금까지 누적 (네이버 글 통계의 누적 조회수 = 모바일 "N읽음"). 지운 글 등은 건너뛴다
+    for (const no of JOB.live ?? []) {
+      try {
+        const st = await getJson(`/api/blog/article/cv?timeDimension=DATE&startDate=${JOB.today}&contentId=${no}&exclude=`);
+        const v = st.find((s) => s.dataId === "dashboard")?.data?.value;
+        if (v) result.live[no] = { cv: v.cvTotal ?? 0, like: v.likeTotal ?? 0, comment: v.commentTotal ?? 0, utime: v.utime ?? null };
+      } catch (e) {
+        if (e.login) throw e;
+      }
     }
     result.status = "ok";
   }

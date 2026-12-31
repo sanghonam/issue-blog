@@ -201,14 +201,15 @@ def uv_starts(dates: list[str]) -> list[str]:
 
 # ---------- 받기 ----------
 
-def run_fetch(acc: dict[str, Any], dates: list[str], work: Path) -> dict[str, Any]:
+def run_fetch(acc: dict[str, Any], dates: list[str], work: Path, live: list[str] | None = None) -> dict[str, Any]:
     ego = shutil.which("ego-browser")
     if not ego:
         return {"status": "error", "error": "ego-browser 없음"}
     stamp = datetime.now(KST).strftime("%Y%m%d-%H%M%S")
     result_path = work / f"{acc['name']}_result.json"
     job = {"space": f"blog-stats-{acc['name']}-{stamp}", "profileId": acc["profile"], "blogId": acc["blog_id"],
-           "dates": dates, "uvStarts": uv_starts(dates), "resultPath": result_path.as_posix()}
+           "dates": dates, "uvStarts": uv_starts(dates), "live": live or [], "today": today_kst().isoformat(),
+           "resultPath": result_path.as_posix()}
     runner = work / f"{acc['name']}_runner.mjs"
     runner.write_text(f"globalThis.JOB = {json.dumps(job, ensure_ascii=False)};\nawait import('file:///{FETCH_JS.as_posix()}');\n",
                       encoding="utf-8")
@@ -236,7 +237,36 @@ def save_days(acc: dict[str, Any], res: dict[str, Any], today: date, stats_dir: 
     return len(res.get("days") or {})
 
 
-def collect(accounts: list[dict[str, Any]], days: int) -> list[str]:
+LIVE_FILE = "live.json"
+
+
+def save_live(acc: dict[str, Any], res: dict[str, Any], stats_dir: Path = STATS_DIR) -> int:
+    """글마다 지금까지 누적 (Step 10). 날짜 파일과 따로, 돌릴 때마다 새로 쓴다."""
+    blog_dir = stats_dir / acc["blog_id"]
+    blog_dir.mkdir(parents=True, exist_ok=True)
+    live = res.get("live") or {}
+    (blog_dir / LIVE_FILE).write_text(json.dumps({"fetched_at": datetime.now(KST).isoformat(timespec="seconds"), "posts": live},
+                                                 ensure_ascii=False, indent=1), encoding="utf-8")
+    return len(live)
+
+
+def load_live(accounts: list[dict[str, Any]], stats_dir: Path = STATS_DIR) -> dict[str, dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
+    for a in accounts:
+        try:
+            j = json.loads((stats_dir / a["blog_id"] / LIVE_FILE).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for no, v in (j.get("posts") or {}).items():
+            out[no] = {**v, "fetched_at": j.get("fetched_at")}
+    return out
+
+
+def live_targets(acc: dict[str, Any], meta: dict[str, dict[str, Any]]) -> list[str]:
+    return [no for no, m in meta.items() if m.get("account") == acc["name"] and not no.startswith("nourl:")]
+
+
+def collect(accounts: list[dict[str, Any]], days: int, meta: dict[str, dict[str, Any]] | None = None) -> list[str]:
     """계정마다 받아 저장한다. 로그인 풀린 계정 이름 목록을 돌려준다."""
     today = today_kst()
     work = OUT_DIR / "work"
@@ -244,13 +274,14 @@ def collect(accounts: list[dict[str, Any]], days: int) -> list[str]:
     need_login = []
     for acc in accounts:
         dates = dates_to_fetch(STATS_DIR / acc["blog_id"], days, today)
-        if not dates:
-            print(f"[blog_stats] {acc['name']}({acc['blog_id']}): 받을 날짜 없음")
+        live = live_targets(acc, meta or {})
+        if not dates and not live:
+            print(f"[blog_stats] {acc['name']}({acc['blog_id']}): 받을 것 없음")
             continue
-        print(f"[blog_stats] {acc['name']}({acc['blog_id']}): {len(dates)}일 받는 중…", flush=True)
-        res = run_fetch(acc, dates, work)
+        print(f"[blog_stats] {acc['name']}({acc['blog_id']}): {len(dates)}일 + 발행 글 {len(live)}편 누적 받는 중…", flush=True)
+        res = run_fetch(acc, dates, work, live)
         if res.get("status") == "ok":
-            print(f"[blog_stats]   저장 {save_days(acc, res, today)}일")
+            print(f"[blog_stats]   저장 {save_days(acc, res, today)}일, 누적 {save_live(acc, res)}편")
         elif res.get("status") == "login_required":
             need_login.append(acc["name"])
             print(f"[blog_stats]   로그인 필요: ego lite {acc['profile']}에서 네이버에 로그인해 주세요", file=sys.stderr)
@@ -267,7 +298,7 @@ PERIODS = [("yesterday", "어제", 1), ("d7", "최근 7일", 7), ("d30", "최근
 def load_days(accounts: list[dict[str, Any]], stats_dir: Path = STATS_DIR) -> dict[str, list[dict[str, Any]]]:
     out = {}
     for a in accounts:
-        files = sorted((stats_dir / a["blog_id"]).glob("*.json"))
+        files = sorted((stats_dir / a["blog_id"]).glob("????-??-??.json"))  # 날짜 파일만 (live.json 등은 빼고)
         out[a["blog_id"]] = [json.loads(f.read_text(encoding="utf-8")) for f in files]
     return out
 
@@ -330,15 +361,16 @@ def aggregate(accounts: list[dict[str, Any]], days_by_blog: dict[str, list[dict[
 
 
 def build(accounts: list[dict[str, Any]], days_by_blog: dict[str, list[dict[str, Any]]], today: date,
-          meta: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
+          meta: dict[str, dict[str, Any]] | None = None, live: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
     end = today - timedelta(days=1)
-    meta = meta or {}
+    meta, live = meta or {}, live or {}
     periods = {}
     for key, label, n in PERIODS:
         start = (end - timedelta(days=n - 1)).isoformat()
         periods[key] = {"label": label, **aggregate(accounts, days_by_blog, start, end.isoformat()),
                         "analysis": analyze.analyze(accounts, days_by_blog, start, end.isoformat(), meta),
-                        "published": analyze.published_posts(accounts, days_by_blog, start, end.isoformat(), meta)}
+                        "published": [{**x, "live": live.get(x["no"])}
+                                      for x in analyze.published_posts(accounts, days_by_blog, start, end.isoformat(), meta)]}
     dates = [(end - timedelta(days=i)).isoformat() for i in range(29, -1, -1)]
     series = []
     for a in accounts:
@@ -407,9 +439,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[blog_stats] 발행 회차가 도는 중이라 받지 않음 ({', '.join(busy)}). 끝난 뒤 다시 돌리세요.", file=sys.stderr)
             return 3
         update_blog_names(accounts)
-        if collect(accounts, args.days):
+        if collect(accounts, args.days, analyze.load_publish_meta(ROOT)):
             code = 4
-    data = build(load_accounts(), load_days(load_accounts()), today_kst(), analyze.load_publish_meta(ROOT))
+    data = build(load_accounts(), load_days(load_accounts()), today_kst(), analyze.load_publish_meta(ROOT), load_live(load_accounts()))
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     (OUT_DIR / "summary.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     html_path = OUT_DIR / "dashboard.html"

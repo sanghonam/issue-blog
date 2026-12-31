@@ -197,7 +197,7 @@ details summary { cursor: pointer; color: var(--text-secondary); }
   <div class="tab" id="tab-posts" hidden>
     <section class="card">
       <h2>블로그별 발행 글</h2>
-      <p class="hint">우리가 자동 발행한 글 전부. 조회·공감·홈판·검색은 위에서 고른 기간 기준입니다.</p>
+      <p class="hint">우리가 자동 발행한 글 전부. <b>지금까지</b> 칸은 대시보드를 만든 시점까지 쌓인 누적(모바일 "N읽음"과 같은 숫자), 나머지 칸은 위에서 고른 기간(어제까지) 기준입니다.</p>
       <div class="seg" role="group" aria-label="블로그" id="blogPick" style="flex-wrap:wrap;margin-bottom:12px"></div>
       <div class="topics" id="blogSums" style="margin:0 0 12px"></div>
       <div class="seg" role="group" aria-label="정렬" id="sortPick" style="margin-bottom:10px"></div>
@@ -339,27 +339,31 @@ function renderPosts(p) {
   const pick = document.getElementById("blogPick");
   pick.innerHTML = ["전체", ...blogs].map((b) => `<button type="button" data-b="${esc(b)}" aria-pressed="${b === pubBlog}">${b === "전체" ? "전체" : `<span class="dot" style="background:${COLOR[b]}"></span>${esc(b)}`} ${count(b)}</button>`).join("");
   pick.querySelectorAll("button").forEach((x) => x.addEventListener("click", () => { pubBlog = x.dataset.b; renderPosts(p); }));
-  const sorts = [["at", "최근 발행순"], ["cv", "조회순"], ["like", "공감순"], ["home", "홈판순"], ["search", "검색순"]];
+  const liveCv = (x) => (x.live ? x.live.cv : -1);
+  const sorts = [["at", "최근 발행순"], ["live", "지금까지 조회순"], ["cv", "기간 조회순"], ["like", "공감순"], ["home", "홈판순"], ["search", "검색순"]];
   const sp = document.getElementById("sortPick");
   sp.innerHTML = sorts.map(([k, l]) => `<button type="button" data-s="${k}" aria-pressed="${k === pubSort}">${l}</button>`).join("");
   sp.querySelectorAll("button").forEach((x) => x.addEventListener("click", () => { pubSort = x.dataset.s; renderPosts(p); }));
-  const counted = (x) => String(x.at || "").slice(0, 10) <= p.end;
   document.getElementById("blogSums").innerHTML = blogs.map((b) => {
     const xs = all.filter((x) => x.blog === b), sum = (k) => xs.reduce((a, x) => a + x[k], 0);
-    const late = xs.filter((x) => !counted(x)).length;
-    return `<div class="t">${chip(b)} 발행 <b>${xs.length}</b>편 · 조회 ${fmt(sum("cv"))} · 공감 ${fmt(sum("like"))}${late ? ` <span class="mini">(오늘 발행 ${late}편은 내일 셈)</span>` : ""}</div>`;
+    const lv = xs.reduce((a, x) => a + (x.live ? x.live.cv : 0), 0);
+    return `<div class="t">${chip(b)} 발행 <b>${xs.length}</b>편 · 지금까지 조회 <b>${fmt(lv)}</b> · 기간 조회 ${fmt(sum("cv"))} · 기간 공감 ${fmt(sum("like"))}</div>`;
   }).join("");
   let rows = all.filter((x) => pubBlog === "전체" || x.blog === pubBlog);
-  rows = [...rows].sort((a, b) => (pubSort === "at" ? String(b.at || "").localeCompare(String(a.at || "")) : b[pubSort] - a[pubSort]));
+  rows = [...rows].sort((a, b) => (pubSort === "at" ? String(b.at || "").localeCompare(String(a.at || ""))
+    : pubSort === "live" ? liveCv(b) - liveCv(a) : b[pubSort] - a[pubSort]));
+  const liveAt = all.map((x) => x.live && x.live.fetched_at).filter(Boolean).sort().pop();
   const when = (at) => (at ? at.slice(5, 16).replace("T", " ").replace("-", "/") : "-");
   document.getElementById("pubTable").innerHTML = rows.length
-    ? `<tr><th>발행</th><th>블로그</th><th>제목</th><th class="n">조회</th><th class="n">공감</th><th class="n">홈판</th><th class="n">검색</th></tr>` +
+    ? `<tr><th>발행</th><th>블로그</th><th>제목</th><th class="n">지금까지<br>조회 · 공감${liveAt ? `<br><span class="mini">${liveAt.slice(5, 16).replace("T", " ").replace("-", "/")} 기준</span>` : ""}</th>
+        <th class="n">기간<br>조회</th><th class="n">기간<br>공감</th><th class="n">기간<br>홈판</th><th class="n">기간<br>검색</th></tr>` +
       rows.map((x) => `<tr><td class="mini" style="white-space:nowrap">${when(x.at)}</td><td>${chip(x.blog)}</td>
         <td class="title">${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : `${esc(x.title)} <span class="mini">(주소 기록 없음)</span>`}
           <div class="mini">${x.hook ? hookName(x.hook) + " · " : ""}${x.chars ? fmt(x.chars) + "자 · " : ""}${x.images != null ? "사진 " + x.images + "장" : ""}</div>
           ${x.tags.length ? `<div class="tags">${x.tags.map((t) => `<span>#${esc(t)}</span>`).join("")}</div>` : ""}</td>
+        <td class="n">${x.live ? `<b>${fmt(x.live.cv)}</b> · ${fmt(x.live.like)}` : `<span class="mini">-</span>`}</td>
         ${String(x.at || "").slice(0, 10) > p.end
-          ? `<td class="n mini" colspan="4">${String(x.at).slice(0, 10) === DATA.today ? "오늘" : "기간 뒤"} 발행이라 아직 안 셈<br>(${md(p.end)}까지만 셉니다)</td>`
+          ? `<td class="n mini" colspan="4">${String(x.at).slice(0, 10) === DATA.today ? "오늘" : "기간 뒤"} 발행이라 기간에는 안 셈</td>`
           : `<td class="n"><b>${fmt(x.cv)}</b></td><td class="n">${fmt(x.like)}</td><td class="n">${fmt(x.home)}</td><td class="n">${fmt(x.search)}</td>`}</tr>`).join("")
     : `<tr><td class="empty">발행 기록이 없어요</td></tr>`;
 }

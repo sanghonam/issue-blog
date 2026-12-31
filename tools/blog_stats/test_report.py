@@ -142,3 +142,18 @@ def test_relation_by_date_splits_add_friend_delete():
                  {"date": ["2026-12-30", "2026-12-29"], "add": [0, 1], "delete": [6, 0], "friend": [2, 0]})]
     assert report.relation_by_date([resp]) == {"2026-12-30": {"nb_add": 0, "nb_friend": 2, "nb_delete": 6},
                                                 "2026-12-29": {"nb_add": 1, "nb_friend": 0, "nb_delete": 0}}
+
+
+def test_live_saved_and_attached_to_published_posts(tmp_path: Path, monkeypatch):
+    acc = {**ACCS[0], "blog_id": "ba"}
+    report.save_live(acc, {"live": {"7": {"cv": 6, "like": 1, "comment": 0}}}, stats_dir=tmp_path)
+    live = report.load_live([acc], stats_dir=tmp_path)
+    assert live["7"]["cv"] == 6 and live["7"]["fetched_at"]
+    meta = {"7": {"account": "a", "title": "장도연 글", "url": "u/7", "at": "2026-12-31T07:40:00+09:00"},
+            "nourl:a:2026-12-31:f1": {"account": "a", "title": "주소 없음"}}
+    assert report.live_targets(acc, meta) == ["7"]
+    (tmp_path / "ba" / "2026-12-30.json").write_text(json.dumps({"date": "2026-12-30", "uv": 1}), encoding="utf-8")
+    assert [d["date"] for d in report.load_days([acc], stats_dir=tmp_path)["ba"]] == ["2026-12-30"]  # live.json은 안 읽음
+    data = report.build([acc], {"ba": []}, date(2026, 12, 31), meta, live)
+    post = next(x for x in data["periods"]["yesterday"]["published"] if x["no"] == "7")
+    assert post["cv"] == 0 and post["live"]["cv"] == 6
