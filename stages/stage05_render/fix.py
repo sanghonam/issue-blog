@@ -5,7 +5,7 @@ review_post(초안) 순서
 2. 본문 검사: 코드(checks.body_check) + Haiku(qa.body_qa)
 3. 걸린 문단만 Writer에 다시 요청 (최대 2회). 1회차는 F + 가독성 경고(B-3·B-6c·B-6b), 2회차는 F만.
    다시 쓴 문단의 큰따옴표 발언이 원문에 없으면 그 문단은 원래대로 둔다.
-   그래도 남은 사실·주장·추측 F(B-14~16)는 걸린 문장만 빼고 W로 내린다 (글 전체를 막지 않음, 2026-12-31)
+   그래도 남은 사실·주장·추측 F(B-14~16)는 한 번 더 고치고, 또 남으면 걸린 문장만 빼고 W로 내린다 (글 전체를 막지 않음, 2026-12-31)
 4. 제목: 후보 검사·고르기. 전부 탈락이면 탈락 사유를 붙여 제목만 다시 요청(최대 2회), 그래도 안 되면 폴백(W)
 5. 결과를 draft["review"]에 남긴다 (미리보기 맨 위 + render_report의 review_log)
 """
@@ -175,6 +175,15 @@ def review_post(draft: dict[str, Any], material: dict[str, Any], call_fn: Callab
         log.append({"step": f"본문 고치기 {rnd}", "fixed": fx["fixed"], "kept": fx["kept"], "error": fx["error"],
                     "grade": body["grade"], "items": len(body["items"])})
 
+    # 마지막 검사에서 처음 걸린 사실·주장·추측 F는 고칠 기회가 없었으므로 한 번 더 고친다. 그래도 남으면 그 문장만 뺀다
+    left = [i for i in body["items"] if i["grade"] == "F" and i["id"] in HARD_F and i.get("block") is not None]
+    if left:
+        fx = fix_blocks(draft, material, left, call_fn, model=writer_model, effort=effort)
+        cost += fx["cost_usd"]
+        body = check_body(draft, material, call_fn, qa_model=qa_model)
+        cost += body["cost_usd"]
+        log.append({"step": "남은 사실 F 고치기", "fixed": fx["fixed"], "kept": fx["kept"], "error": fx["error"],
+                    "grade": body["grade"], "items": len(body["items"])})
     cut = drop_flagged_sentences(draft, body["items"])
     if cut:
         log.append({"step": "남은 F 문장 뺌", "cut": cut})

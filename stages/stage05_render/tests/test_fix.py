@@ -104,7 +104,8 @@ def test_leftover_fact_sentence_is_cut_not_blocked():
     assert d["blocks"][3]["lines"] == ["그레이스 안이 준비한", "손톱 장식이 화제였습니다"]
     item = next(i for i in d["review"]["items"] if i["id"] == "B-14")
     assert item["grade"] == "W" and item["reason"].startswith("문장 뺌")
-    assert any(s["step"] == "남은 F 문장 뺌" for s in info["log"])
+    steps = [s["step"] for s in info["log"]]
+    assert steps.index("남은 사실 F 고치기") < steps.index("남은 F 문장 뺌")  # 먼저 한 번 더 고치고, 그래도 남으면 뺀다
 
 
 def test_leftover_fact_sentence_stays_when_not_found_or_paragraph_too_short():
