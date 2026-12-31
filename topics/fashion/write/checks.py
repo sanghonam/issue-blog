@@ -317,6 +317,9 @@ def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, A
             W.append(f"긴 줄 {len(ln)}자: '{ln}'")
         if ln.rstrip().endswith("."):
             W.append(f"줄 끝 마침표: '{ln}'")
+    cut = sum(1 for b in blocks if b["kind"] == "text" and b["lines"] and re.search(r"컷(은|인데|에서는|에서도|이에요|을 보면)", b["lines"][0]))
+    if cut > 3:
+        E.append(f"'~컷은·컷인데·컷에서는'으로 시작하는 블록 {cut}개 (글 전체 2번까지. 옷이나 장면으로 바로 시작하기)")
     for ln in lines:
         if BG_TEXT.search(ln):
             E.append(f"사진 배경 글자를 읽어 옮김 (행사는 장면 이름으로만): '{ln}'")
@@ -357,8 +360,17 @@ def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, A
     ends = ending_mix(blocks)
     if len(ends) >= 6:
         formal = sum(e == "습니다" for e in ends) / len(ends)
-        if formal > 0.2:
-            E.append(f"문단 끝 ~습니다 {round(formal * 100)}% (사실 전할 때만, 15%까지)")
+        yo = sum(e.startswith("요") for e in ends) / len(ends)
+        if yo > 0.72:   # 2026-12-31 사용자 "요요 거리니까 AI가 쓴 거 같아": 문단 셋 중 하나는 ~요가 아닌 맺음
+            E.append(f"문단 끝 ~요 {round(yo * 100)}% (문단 셋 중 하나는 ~습니다·감탄·물음으로 맺기. 사실·설명 문장을 ~습니다로)")
+        streak = best = 0
+        for e in ends:
+            streak = streak + 1 if e.startswith("요") else 0
+            best = max(best, streak)
+        if best >= 5:
+            E.append(f"~요로 끝나는 문단이 {best}번 이어짐 (세 번 이어지면 다음은 ~습니다·감탄·물음으로)")
+        if formal > 0.5:
+            E.append(f"문단 끝 ~습니다 {round(formal * 100)}% (느낌·반응은 ~요로. 절반까지)")
         run = [ends[k] for k in range(len(ends) - 2) if ends[k].startswith("요") and ends[k] == ends[k + 1] == ends[k + 2]]
         if run:
             W.append(f"같은 끝 '{run[0][2:]}' 세 문단 잇달아")
