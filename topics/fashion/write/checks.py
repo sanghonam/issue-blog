@@ -369,6 +369,13 @@ def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, A
             best = max(best, streak)
         if best >= 5:
             E.append(f"~요로 끝나는 문단이 {best}번 이어짐 (세 번 이어지면 다음은 ~습니다·감탄·물음으로)")
+        kinds = ["요" if e.startswith("요") else "습" if e == "습니다" else "-" for e in ends]
+        alt = run = 1
+        for x, y in zip(kinds, kinds[1:]):
+            run = run + 1 if {x, y} == {"요", "습"} else 1
+            alt = max(alt, run)
+        if alt >= 6:   # 2026-12-31: ~습니다·~요가 번갈아 나오는 박자
+            E.append(f"~습니다와 ~요가 {alt}문단째 번갈아 나옴 (같은 순서로 되풀이하지 않기. ~요를 두세 번 잇거나 ~습니다를 연달아 쓰기)")
         if formal > 0.5:
             E.append(f"문단 끝 ~습니다 {round(formal * 100)}% (느낌·반응은 ~요로. 절반까지)")
         run = [ends[k] for k in range(len(ends) - 2) if ends[k].startswith("요") and ends[k] == ends[k + 1] == ends[k + 2]]

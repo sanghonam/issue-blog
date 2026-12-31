@@ -106,6 +106,13 @@ def test_prompt_has_all_rule_docs():
     assert P.target_length(2) == (280, 460) and P.target_length(8) == (820, 1240)
 
 
+def test_prompt_fits_windows_command_line():
+    # 지시문은 claude 명령줄 인자로 간다. 윈도우 한도(32,767자)를 넘으면 글쓰기가 통째로 실패한다
+    s = P.build_system_prompt()
+    assert len(s) <= P.PROMPT_MAX, f"지시문 {len(s)}자: 규칙 문서를 줄이거나 SKIP_SECTIONS를 늘린다"
+    assert "연예 글과 무엇이 다른가" not in s and "## 4. 문체" in s and "## 9. 본문 뼈대 예시" in s
+
+
 def test_write_one_retries_on_error():
     calls = []
     title = {"text": "차정원 실버 패딩.. 부산 바다에서 입은 그 패딩 얼마야?", "type": "P2", "hidden_answer": "259,000원"}
