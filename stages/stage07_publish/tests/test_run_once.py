@@ -78,3 +78,38 @@ def test_slot_out_of_range_stops_before_lock(monkeypatch):
     monkeypatch.setattr(sc, "wait_for_slot", lambda *a, **k: waited.append(a) or {})
     assert ro.main(["--slot", "10"]) == 2
     assert waited == []
+
+
+class _Proc:
+    def __init__(self, rc: int, text: str = "ok"):
+        self.returncode, self.stdout, self.stderr = rc, text.encode("utf-8"), b""
+
+
+def test_stage_retries_failed_step_then_succeeds(monkeypatch):
+    """단계가 실패하면 쉬고 같은 단계를 다시 돌린다. 시도마다 기록이 남는다."""
+    codes, naps = [1, 1, 0], []
+    monkeypatch.setattr(ro.subprocess, "run", lambda *a, **k: _Proc(codes.pop(0)))
+    monkeypatch.setattr(ro.time, "sleep", naps.append)
+    log: list = []
+    assert ro.stage(["x.py"], log, "images") == 0
+    assert [(s["rc"], s.get("try")) for s in log] == [(1, None), (1, 2), (0, 3)]
+    assert naps == [ro.STAGE_WAIT, ro.STAGE_WAIT * 2]
+
+
+def test_stage_gives_up_after_all_tries(monkeypatch):
+    """끝까지 실패하면 마지막 결과를 돌려준다 (회차는 거기서 멈춤)."""
+    calls = []
+    monkeypatch.setattr(ro.subprocess, "run", lambda *a, **k: calls.append(1) or _Proc(2, "오류"))
+    monkeypatch.setattr(ro.time, "sleep", lambda s: None)
+    log: list = []
+    assert ro.stage(["x.py"], log, "write") == 2
+    assert len(calls) == ro.STAGE_TRIES == len(log)
+
+
+def test_stage_runs_once_when_it_succeeds(monkeypatch):
+    """성공하면 한 번만 돌고, 기록 모양은 전과 같다 (try 칸 없음)."""
+    calls = []
+    monkeypatch.setattr(ro.subprocess, "run", lambda *a, **k: calls.append(1) or _Proc(0))
+    log: list = []
+    assert ro.stage(["x.py"], log, "collect") == 0
+    assert len(calls) == 1 and set(log[0]) == {"step", "rc", "seconds", "tail"}

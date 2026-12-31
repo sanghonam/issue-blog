@@ -107,14 +107,28 @@ def child_env(topic: str) -> dict[str, str]:
     return {**os.environ, ENV_NAME: topic}
 
 
-def stage(cmd: list[str], log: list[dict[str, Any]], name: str, topic: str = DEFAULT_TOPIC) -> int:
-    t = time.perf_counter()
-    proc = subprocess.run(PY + cmd, cwd=ROOT, capture_output=True, env=child_env(topic))
-    out = (proc.stdout + proc.stderr).decode("utf-8", "replace")
-    tail = "\n".join(out.strip().splitlines()[-8:])
-    log.append({"step": name, "rc": proc.returncode, "seconds": round(time.perf_counter() - t, 1), "tail": tail})
-    print(f"[run_once] {name}: rc={proc.returncode} {log[-1]['seconds']}s\n{tail}\n", flush=True)
-    return proc.returncode
+STAGE_TRIES = 3    # 단계가 실패하면 그 단계만 다시 (처음 1번 + 다시 2번). 2026-12-31 사용자 결정: 실패하고 끝내지 않는다
+STAGE_WAIT = 20.0  # 다시 하기 전에 쉬는 초 (두 번째는 2배)
+
+
+def stage(cmd: list[str], log: list[dict[str, Any]], name: str, topic: str = DEFAULT_TOPIC, *,
+          tries: int = STAGE_TRIES, wait: float = STAGE_WAIT) -> int:
+    """단계 하나를 돌린다. 실패(rc≠0)하면 잠깐 쉬고 같은 단계를 다시 돌린다. 시도마다 기록을 남긴다(다시 한 것은 try 2·3)."""
+    rc = 0
+    for n in range(1, max(1, tries) + 1):
+        t = time.perf_counter()
+        proc = subprocess.run(PY + cmd, cwd=ROOT, capture_output=True, env=child_env(topic))
+        out = (proc.stdout + proc.stderr).decode("utf-8", "replace")
+        tail = "\n".join(out.strip().splitlines()[-8:])
+        rc = proc.returncode
+        log.append({"step": name, "rc": rc, "seconds": round(time.perf_counter() - t, 1), "tail": tail,
+                    **({"try": n} if n > 1 else {})})
+        print(f"[run_once] {name}: rc={rc} {log[-1]['seconds']}s{f' ({n}번째 시도)' if n > 1 else ''}\n{tail}\n", flush=True)
+        if rc == 0 or n >= tries:
+            break
+        print(f"[run_once] {name} 실패 → {wait * n:.0f}초 쉬고 다시 ({n + 1}/{tries})", flush=True)
+        time.sleep(wait * n)
+    return rc
 
 
 def main(argv: list[str] | None = None) -> int:
