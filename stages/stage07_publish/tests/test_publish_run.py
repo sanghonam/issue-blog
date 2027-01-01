@@ -185,3 +185,19 @@ def test_relative_out_dir_becomes_absolute(tmp_path, monkeypatch, capsys):
     assert run.main(["--date", "2027-01-01", "--only", "i01", "--dry-run", "--drafts-dir", "rel/drafts", "--out-dir", "rel"]) == 0
     acts = json.loads(capsys.readouterr().out)
     assert acts[1]["op"] == "image" and Path(acts[1]["file"]).is_absolute()
+
+
+def test_heading_style_fills_only_unstyled_headings():
+    """설정한 소제목 모양은 모양이 없는 소제목에만 붙는다 (패션 초안이 가져온 모양은 그대로)."""
+    from stages.stage07_publish.run import heading_style
+    acts = [{"op": "title", "text": "t"}, {"op": "heading", "text": "a", "blank_after": False},
+            {"op": "heading", "text": "b", "blank_after": False, "style": "other"}, {"op": "text", "lines": [[["x", False]]]}]
+    out = heading_style(acts, "quote_line")
+    assert out[1]["style"] == "quote_line" and out[2]["style"] == "other" and "style" not in out[3]
+
+
+def test_heading_style_empty_keeps_bold_line():
+    """설정이 비어 있으면 예전처럼 굵은 한 줄(모양 없음)."""
+    from stages.stage07_publish.run import heading_style
+    acts = [{"op": "heading", "text": "a", "blank_after": False}]
+    assert heading_style(acts, None) == [{"op": "heading", "text": "a", "blank_after": False}]

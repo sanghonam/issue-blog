@@ -162,7 +162,7 @@ def build_actions(draft: dict[str, Any]) -> list[dict[str, Any]]:
                     acts[-1]["lines"].append([])
                 act = {"op": "heading", "text": _MD_MARK.sub("", b["text"]).strip(), "blank_after": False}
                 if b.get("style"):
-                    act["style"] = b["style"]  # 패션: quote_line = 인용구(버티컬 라인)로 넣음. 연예 초안에는 없어서 그대로 굵은 줄
+                    act["style"] = b["style"]  # 패션: quote_line = 인용구(버티컬 라인)로 넣음. 연예 초안에는 없어서 뒤에서 heading_style이 붙임
                 acts.append(act)
                 # 소제목 뒤 빈 줄 없이 본문 바로 시작 (2026-12-30 사용자. 근거: 다른 블로그 소제목 69%가 뒤 빈 줄 없음)
             continue
@@ -212,6 +212,22 @@ def photo_gaps(actions: list[dict[str, Any]]) -> list[dict[str, Any]]:
             a["lines"].append([])
         if i > 0 and actions[i - 1].get("op") == "image" and a["lines"][0] != []:
             a["lines"].insert(0, [])
+    return actions
+
+
+HEADING_STYLE = "quote_line"  # 소제목 기본 모양 = 인용구 버티컬 라인(왼쪽 세로 막대). 2027-01-01 사용자: 연예도 패션처럼
+
+
+def heading_style(actions: list[dict[str, Any]], style: str | None) -> list[dict[str, Any]]:
+    """모양이 안 정해진 소제목에 기본 모양(HEADING_STYLE, settings.publish.heading_style로 바꿈)을 붙인다.
+
+    2027-01-01 사용자 "이슈도 패션처럼 소제목 왼쪽에 바": 연예 글 소제목도 인용구 버티컬 라인(quote_line)으로.
+    패션 초안은 이미 style을 갖고 와서 그대로 둔다. style이 비면 예전처럼 굵은 19 한 줄.
+    build_actions 결과(골든)는 그대로 두고 그 뒤에 덧붙인다."""
+    if style:
+        for a in actions:
+            if a.get("op") == "heading" and not a.get("style"):
+                a["style"] = style
     return actions
 
 
@@ -348,6 +364,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[stage07] {e}", file=sys.stderr)
         return 2
     mode = args.mode or pub["mode"]
+    # 소제목 모양. settings.publish.heading_style로 바꿀 수 있다 (none = 굵은 19 한 줄). 설정에 없으면 HEADING_STYLE
+    head_style = (config.settings.get("publish") or {}).get("heading_style", HEADING_STYLE)
+    head_style = None if head_style in (None, "", "none") else head_style
     date_iso = resolve_date(args.date).iso_date
     # 절대 경로로 고정: ego-browser nodejs는 다른 폴더에서 돌아서 상대 경로면 파일을 못 찾는다 (2027-01-01 사용자 "절대경로 사용하도록 고정해라")
     out_dir = ((Path(args.out_dir) if args.out_dir else config.out_root) / date_iso).resolve()
@@ -361,7 +380,7 @@ def main(argv: list[str] | None = None) -> int:
         if not draft_path:
             print(f"[stage07] 초안 없음: {drafts_dir}/*_{args.only}.json", file=sys.stderr)
             return 2
-        print(json.dumps(absolute_files(photo_gaps(build_actions(json.loads(draft_path.read_text(encoding="utf-8"))))), ensure_ascii=False, indent=1))
+        print(json.dumps(absolute_files(photo_gaps(heading_style(build_actions(json.loads(draft_path.read_text(encoding="utf-8"))), head_style))), ensure_ascii=False, indent=1))
         return 0
     try:
         accounts = {a["name"]: a for a in load_accounts(args.accounts, pub)}
@@ -388,7 +407,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[stage07] 초안 없음: {drafts_dir}/*_{issue_id}.json", file=sys.stderr)
             return 2
         draft = json.loads(draft_path.read_text(encoding="utf-8"))
-        actions = absolute_files(photo_gaps(build_actions(draft)))
+        actions = absolute_files(photo_gaps(heading_style(build_actions(draft), head_style)))
         if args.dry_run:
             print(json.dumps(actions, ensure_ascii=False, indent=1))
             return 0
