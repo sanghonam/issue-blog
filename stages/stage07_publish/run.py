@@ -199,6 +199,22 @@ def build_actions(draft: dict[str, Any]) -> list[dict[str, Any]]:
     return acts
 
 
+def photo_gaps(actions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """사진 바로 앞 글 끝과 사진 바로 뒤 글 처음에 빈 줄을 하나씩 넣는다 (연예·패션 같이).
+
+    2027-01-01 사용자 "둘다 넣어". 근거: 본문 100줄당 사진 위아래 빈 줄이 홈판에 뜬 연예 글 22개·
+    검색 1~3위 연예 글 18개·홈판에 뜬 패션 글 31개인데, 우리 글은 연예 3개·패션 2개였다
+    (문단 사이 빈 줄은 비슷). build_actions 결과(골든)는 그대로 두고 그 뒤에 덧붙인다."""
+    for i, a in enumerate(actions):
+        if a.get("op") != "text" or not a.get("lines"):
+            continue
+        if i + 1 < len(actions) and actions[i + 1].get("op") == "image" and a["lines"][-1] != []:
+            a["lines"].append([])
+        if i > 0 and actions[i - 1].get("op") == "image" and a["lines"][0] != []:
+            a["lines"].insert(0, [])
+    return actions
+
+
 SQUARE_TOLERANCE = 0.02  # 가로세로 차이 2% 이내면 1:1로 본다
 
 
@@ -334,7 +350,7 @@ def main(argv: list[str] | None = None) -> int:
         if not draft_path:
             print(f"[stage07] 초안 없음: {drafts_dir}/*_{args.only}.json", file=sys.stderr)
             return 2
-        print(json.dumps(build_actions(json.loads(draft_path.read_text(encoding="utf-8"))), ensure_ascii=False, indent=1))
+        print(json.dumps(photo_gaps(build_actions(json.loads(draft_path.read_text(encoding="utf-8")))), ensure_ascii=False, indent=1))
         return 0
     try:
         accounts = {a["name"]: a for a in load_accounts(args.accounts, pub)}
@@ -361,7 +377,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[stage07] 초안 없음: {drafts_dir}/*_{issue_id}.json", file=sys.stderr)
             return 2
         draft = json.loads(draft_path.read_text(encoding="utf-8"))
-        actions = build_actions(draft)
+        actions = photo_gaps(build_actions(draft))
         if args.dry_run:
             print(json.dumps(actions, ensure_ascii=False, indent=1))
             return 0

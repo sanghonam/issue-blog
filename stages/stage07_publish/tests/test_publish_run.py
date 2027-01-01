@@ -154,3 +154,15 @@ def test_load_drafts_skips_fact_f(tmp_path):
     got = load_drafts(tmp_path, skipped)
     assert [d["id"] for d in got] == ["i02", "i03"]
     assert skipped and skipped[0]["id"] == "i01" and "B-14" in skipped[0]["reason"]
+
+
+def test_photo_gaps_blank_line_around_photos():
+    """사진 바로 앞 글 끝·바로 뒤 글 처음에 빈 줄 하나. 이미 빈 줄이면 더 넣지 않는다 (2027-01-01)."""
+    t = lambda *ls: {"op": "text", "lines": [[[x, False]] if x else [] for x in ls]}
+    acts = [{"op": "title", "text": "제목"}, t("a", "b"), {"op": "image", "file": "1.jpg"},
+            t("c"), {"op": "image", "file": "2.jpg"}, {"op": "image", "file": "3.jpg"},
+            t("", "d", ""), {"op": "image", "file": "4.jpg"}, {"op": "heading", "text": "소제목"}, t("e")]
+    got = run.photo_gaps(acts)
+    lines = [[ (ln[0][0] if ln else "") for ln in a["lines"]] for a in got if a["op"] == "text"]
+    assert lines == [["a", "b", ""], ["", "c", ""], ["", "d", ""], ["e"]]
+
