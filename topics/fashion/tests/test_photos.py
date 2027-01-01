@@ -88,6 +88,8 @@ class FakeModel:
             return SimpleNamespace(ok=True, cost_usd=cost, data={"groups": [{"photos": g, "what": "가짜"} for g in (same, oth) if g]})
         if system == R6.DUP_SYSTEM:
             return SimpleNamespace(ok=True, cost_usd=cost, data={"groups": []})
+        if system == PR.MAIN_SYS:   # 대표 사진 순위: 받은 순서대로
+            return SimpleNamespace(ok=True, cost_usd=cost, data={"ranking": list(range(1, len(images) + 1)), "reason": "가짜"})
         if "정사각형" in system:
             return SimpleNamespace(ok=True, cost_usd=cost, data={"best": 1, "reason": "가짜"})
         raise AssertionError(system[:30])

@@ -99,6 +99,29 @@ REVIEW_MAX = 40   # 한 글감에서 검수할 사진 수. 글에는 8장까지�
 
 PICK_MAX = 8          # 글에 쓰는 스타 사진 최대 장수 (홈판 패션 글 중앙 11장, 사진 하나에 2~3줄 → 8장이면 글 길이와 맞음)
 PICK_IN_MAX = 24      # 고르기에 한 번에 보내는 사진 수
+# 대표 사진(홈피드 카드 썸네일) 고르기 — 2027-01-02 사용자 "패션쪽은 얼굴이 확대되면서 옷이나 가방같은 것들이 잘리긴하네"
+# → 홈판에 뜬 패션 글 썸네일은 상반신 65%·얼굴 클로즈업 3%(docs/research/FASHION_HOMEFEED_ANALYSIS.md §4). 아이템이 보이는 상반신 + 눈길.
+# 발행 글 16편 시험: 지금 규칙 상반신 9·전신 7 → 이 기준 상반신 15·얼굴 1, 아이템 보임 16/16
+MAIN_SHOWN = 6
+MAIN_TIGHT = 0.8   # 얼굴 쪽으로 당겨도 짧은 변의 80%까지만 (65%는 드레스·가방이 잘렸다)
+MAIN_SYS = """너는 네이버 블로그 홈피드 편집자다. 연예인 패션 글의 대표 사진을 고른다. 폰에서 글이 카드(정사각형 썸네일 + 제목)로 1~2초 지나갈 때 '이 사람 이 옷 뭐지?' 하고 눌러 보고 싶게 만드는 사진이어야 한다.
+기준(앞쪽이 더 중요):
+1. 글의 아이템(착장)이 알아볼 만큼 보인다. 아이템이 안 보이거나 잘린 사진은 낮게.
+2. 인물이 잘 보인다: 스타 얼굴이 선명하고, 허리 위 상반신 정도로 크게 잡혀 있다. 멀리서 찍어 사람이 작은 사진·단체 사진·흐린 사진은 낮게. (홈판에 뜬 패션 글 썸네일은 상반신이 65%, 얼굴 클로즈업은 3%뿐이다)
+3. 눈길을 끈다: 강렬한 색, 몸매 라인이 드러나는 옷, 또렷한 표정·포즈.
+4. 정사각형으로 잘라도 얼굴과 아이템이 함께 남는다. 여러 컷을 붙인 이미지, 글자가 화면을 많이 가린 이미지는 피한다.
+사진은 보낸 순서대로 번호 1부터다. 얼굴로 누구인지 판별하지 말고, 장면·구도·옷만 본다."""
+MAIN_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {"ranking": {"type": "array", "items": {"type": "integer"}}, "reason": {"type": "string"}},
+    "required": ["ranking", "reason"], "additionalProperties": False,
+}
+MAIN_SQUARE_SYS = """너는 네이버 블로그 홈피드 편집자다. 연예인 패션 글의 대표 사진을 정사각형 썸네일로 잘라 쓴다. 폰 카드에서 작게 보인다.
+보낸 사진은 같은 사진을 서로 다른 위치·크기로 정사각형으로 자른 안들이다(번호 1부터). 앞쪽 안은 사진 전체 폭, 뒤쪽 안은 조금 당긴 안이다.
+가장 좋은 안: 얼굴이 잘리지 않고(이마·턱 온전) 크게 보이면서, 글의 아이템({item})이 알아볼 만큼 함께 남는다. 허리 위 상반신 정도가 좋다.
+나쁜 안: 얼굴만 남고 아이템이 잘린 안(얼굴 클로즈업), 사람이 너무 작은 안, 글자만 남은 안. 가방·신발처럼 아래쪽 아이템이면 그 아이템이 보이는 안을 고른다.
+가장 좋은 안 번호를 best로. 쓸 만한 안이 하나도 없으면 best = 0. 얼굴로 누구인지 판별하지 말고 구도만 본다."""
+
 PICK_SYS = """너는 스타 패션 블로그 사진 편집자다. 같은 스타의 같은 착장 사진 여러 장(번호 1부터)을 받는다. 모두 검수를 통과한 사진이다.
 글에 넣을 사진을 고른다. 독자가 같은 사진을 또 보는 느낌이 들지 않게 한다.
 1) groups: 비슷한 사진끼리 묶는다. 같은 자리·같은 배경·같은 구도(같은 거리에서 찍음)이고 자세·손 모양·표정·고개 방향만 조금 다르면 한 묶음.
@@ -577,11 +600,18 @@ class Reviewer:
         star_kept = sorted([p for p in kept if p["use"] == "스타 사진"],
                            key=lambda x: ((x.get("classify") or {}).get("face_visible") != "예", (x.get("pick") or {}).get("rank", 99),
                                           -(x["width"] or 0) * (x["height"] or 0)))
+        if len(star_kept) > 1:   # 눌러 보고 싶은 대표 사진 순위 (Opus, 글감마다 1번). 실패하면 지금 순서 그대로
+            top = star_kept[:MAIN_SHOWN]
+            r = self._ask(MAIN_SYS, target + f"\n사진 {len(top)}장의 순위를 매겨라(대표 사진으로 좋은 순).",
+                          MAIN_SCHEMA, [p["file"] for p in top], model=PERSON_MODEL)
+            rank = [top[k - 1] for k in dict.fromkeys(r.get("ranking") or []) if isinstance(k, int) and 1 <= k <= len(top)] if r.get("ok") else []
+            star_kept = rank + [p for p in star_kept if p not in rank]
         order = star_kept + [p for p in kept if p["use"] == "상품 사진"]
         usable = [p for p in kept if p["use"] != "상품 확인용 (모델 화보)"]
         if order:
             mi = {"n": order[0]["n"], "alternatives": [p["n"] for p in order[1:4]]}
-            sq = square_main(mi, order, self.call, self.model, work, c["id"])
+            sq = square_main(mi, order, self.call, self.model, work, c["id"],
+                             system=MAIN_SQUARE_SYS.replace("{item}", c.get("item") or "착장"), tight=MAIN_TIGHT)
             self.cost += sq.get("cost_usd") or 0.0
             self.calls += len(sq.get("tried") or [])
             main = {k: sq.get(k) for k in ("ok", "n", "file", "tried")}
