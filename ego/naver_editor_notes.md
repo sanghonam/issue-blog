@@ -27,11 +27,11 @@
 | 무엇 | 셀렉터 / 방법 |
 |---|---|
 | 굵게 | `.se-toolbar button[data-name=bold] >> nth=0` — 본문 칸에서는 굵게 버튼이 2개 보여서 첫 번째 |
-| 글자 크기 | 열기 `.se-toolbar button[data-name=font-size] >> nth=0` → `button[data-name=font-size][data-value=fs19] >> nth=0` (본문 기본은 `fs15`) |
+| 글자 크기 | 열기 `.se-toolbar button[data-name=font-size] >> nth=0` → `button[data-name=font-size][data-value=fs19] >> nth=0` (본문 크기는 블로그 관리의 글쓰기 기본 설정값. 스크립트는 시작할 때 도구 막대의 크기를 읽어 `baseSize`로 씀, 2027-01-01) |
 | 형광펜 | 열기 `.se-toolbar button[data-name=background-color]` → 연노랑 `button.se-color-palette[data-color="#fff8b2"] >> nth=0` (없으면 `#fff593`), 끄기 `button.se-color-palette-no-color >> nth=0` |
 | 글자색 | 열기 `.se-toolbar button[data-name=font-color]` → 검정 `button.se-color-palette[data-color="#000000"] >> nth=0`. 빈 줄에서 켜 두면 Enter로 생긴 줄도 검정을 물려받음 (2026-12-30 시험). 본문·소제목·같이 보면 좋은 글 칸마다 치기 전에 켬 |
 | 소제목 | 에디터 `소제목` 서식(`text-format` → `sectionTitle`)은 **쓰지 않는다**. 본문 소제목은 연예·패션 모두 인용구 버티컬 라인(위 인용구 줄, 2027-01-01). 글 끝 "같이 보면 좋은 글 👀" 줄과 모양 설정을 끈 소제목은 그 줄을 `Shift+Home`으로 골라 굵게 + `fs19` |
-| 물려받기 막기 | 새 본문 칸은 앞의 굵게·19·노란색을 물려받는다. 본문을 치기 전에 도구 막대의 굵게 버튼 상태·크기 글자를 보고 켜져 있으면 끄고 `fs15`로, 형광펜은 '색상 없음'으로 되돌린다 |
+| 물려받기 막기 | 새 본문 칸은 앞의 굵게·19·노란색을 물려받는다. 본문을 치기 전에 도구 막대의 굵게 버튼 상태·크기 글자를 보고 켜져 있으면 끄고 본문 크기(`baseSize`)로, 형광펜은 '색상 없음'으로 되돌린다 |
 | 가운데 정렬 | `.se-toolbar button[data-name=align-drop-down-with-justify]` → `[data-value=center]`. 스티커 같은 칸은 `button[data-name=align][data-value=center]` |
 | 스티커 | `.se-toolbar button[data-name=sticker]` — 2026-12-30부터 넣지 않음 (예전 초안에 있어도 건너뜀) |
 

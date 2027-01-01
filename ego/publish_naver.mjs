@@ -153,7 +153,19 @@ async function boldPrevLine(after, h) {
   await sleep(200);
   result.bolds = (result.bolds || 0) + 1;
 }
-// 글자 크기: 소제목만 19로 키우고 다시 본문 크기(15)로 (2026-12-30: 다른 블로그 큰 소제목은 19가 가장 많음).
+// 본문 글자 크기 = 그 블로그의 글쓰기 기본값. 글꼴·크기·줄 간격은 네이버 블로그 관리의 글쓰기 기본 설정에서 정하고,
+// 여기서는 글을 쓰기 시작할 때 도구 막대에 보이는 크기를 읽어 그 값으로 되돌리기만 한다
+// (2027-01-01 사용자: 15는 가독성이 안 좋아 관리 페이지에서 글꼴·크기·줄 간격을 바꿈. 전에는 15로 박혀 있었음)
+let baseSize = "15";
+async function readBaseSize() {
+  const shown = await inFrame(() => {
+    const z = document.querySelector("iframe#mainFrame").contentDocument.querySelector(".se-toolbar button[data-name=font-size]");
+    return z ? z.innerText.trim().split("\n")[0] : "";
+  });
+  if (/^\d+$/.test(shown) && shown !== "19") baseSize = shown;
+  result.baseSize = baseSize;
+}
+// 글자 크기: 소제목만 19로 키우고 다시 본문 크기로 (2026-12-30: 다른 블로그 큰 소제목은 19가 가장 많음).
 // 편집기에서 처음 쓰는 버튼이라, 못 누르면 굵게만 하고 넘어간다(result.sizeFail에 기록)
 async function setSize(fs) {
   try {
@@ -182,9 +194,9 @@ async function ensurePlain() {
     return { bold: b ? b.className : "", size: z ? z.innerText.trim().split("\n")[0] : "" };
   });
   const boldOn = /se-is-selected|is-selected|active|se-is-on/.test(st.bold);
-  if (st.size && st.size !== "15") await setSize("fs15");
+  if (st.size && st.size !== baseSize) await setSize("fs" + baseSize);
   if (boldOn) await page.click(SEL.boldBtn, { label: "굵게 끄기(물려받은 것)" });
-  if (boldOn || (st.size && st.size !== "15")) result.plainFix = (result.plainFix || []).concat(JSON.stringify(st).slice(0, 160));
+  if (boldOn || (st.size && st.size !== baseSize)) result.plainFix = (result.plainFix || []).concat(JSON.stringify(st).slice(0, 160));
   else result.plainSeen = (result.plainSeen || []).concat(JSON.stringify(st).slice(0, 160)).slice(-3);
 }
 // 방금 친 줄(커서는 그 아랫줄)을 골라 굵게 + 19. 본문 소제목과 '같이 보면 좋은 글'이 같이 씀 (2026-12-30)
@@ -456,6 +468,7 @@ try {
         await page.click(SEL.title, { label: "제목 칸 누르기" });
         await typeHuman(a.text);
         await page.click(SEL.body, { label: "본문 칸 누르기" });
+        await readBaseSize();
         await ensureCenter();
       } else if (a.op === "heading" && a.style === "quote_line") {
         // 소제목(패션·연예) = 인용구 '버티컬 라인'(왼쪽 세로 막대) 한 줄 (2027-01-01 사용자 "왼쪽 세로 막대 적용해").

@@ -184,7 +184,7 @@ def to_html(items: list[tuple[dict[str, Any], dict[str, Any]]]) -> str:
 .wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:center}.post{background:#fff;width:440px;padding:22px 18px;border-radius:10px;box-shadow:0 1px 4px #0002}
 .meta{width:440px;font-size:13px;background:#fff;border-radius:10px;padding:14px 16px;box-shadow:0 1px 4px #0002;align-self:flex-start}
 h1{font-size:20px;line-height:1.4;margin:4px 0 14px}.post img{width:100%;border-radius:4px;margin:6px 0}.sq{aspect-ratio:1/1;object-fit:cover}
-p{text-align:center;margin:0 0 26px;line-height:1.8;font-size:15px}.q{border-left:3px solid #999;margin:18px 10px;padding:6px 12px;color:#333;text-align:center;font-weight:bold}
+p{text-align:center;margin:0 0 26px;line-height:2.0;font-size:16px}.q{border-left:3px solid #999;margin:18px 10px;padding:6px 12px;color:#333;text-align:center;font-weight:bold}
 .info{background:#fafafa;border:1px solid #e3e3e3;border-radius:6px;padding:10px 14px;margin:14px 0;font-size:14px;line-height:1.8}
 mark{background:#fff8b2}.tags{color:#0a6ebd;font-size:13px;margin-top:16px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:4px;font-size:12px;vertical-align:top}
 .fail{color:#a33}.best{background:#e8f6ea}"""
