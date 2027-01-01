@@ -41,10 +41,10 @@ def test_info_lines_from_material_only():
 
 def test_title_rules():
     body = "\n".join(K.info_lines(INFO))
-    good = {"text": "차정원 실버 패딩.. 부산 바다에서 입은 그 패딩 얼마야?", "type": "P2", "hidden_answer": "259,000원"}
+    good = {"text": "차정원이 부산 바다에서 입은 실버 패딩 가격은?", "type": "P2", "hidden_answer": "259,000원"}
     assert K.title_check(good, INFO, body) == []
-    assert K.title_score(good, INFO) == {"궁금증 끝": 3, "가격 단어": 1, "말줄임": 1, "인물 맨 앞": 2, "길이": 2, "1순위": 1}
-    assert "말줄임은 점 2개만" in K.title_check(dict(good, text="차정원 실버 패딩... 부산 바다에서 입은 패딩 얼마야?"), INFO, body)
+    assert K.title_score(good, INFO) == {"궁금증 끝": 1, "가격 단어": 1, "인물 위치": 2, "길이": 1, "1순위": 1}
+    assert "말줄임은 점 2개만" in K.title_check(dict(good, text="차정원 실버 패딩... 부산 바다에서 입은 패딩 가격은?"), INFO, body)
     assert any("본문에 없음" in x for x in K.title_check(dict(good, hidden_answer="몽클레르"), INFO, body))
     s = {"text": "SBS 가요대전 레드카펫.. OUDE WAAG 입은 전소연 드레스", "type": "P5", "hidden_answer": ""}
     assert "장면형에 브랜드 'OUDE WAAG'" in K.title_check(s, SCENE, "")
@@ -127,7 +127,7 @@ def test_prompt_fits_windows_command_line():
 
 def test_write_one_retries_on_error():
     calls = []
-    title = {"text": "차정원 실버 패딩.. 부산 바다에서 입은 그 패딩 얼마야?", "type": "P2", "hidden_answer": "259,000원"}
+    title = {"text": "차정원이 부산 바다에서 입은 실버 패딩 가격은?", "type": "P2", "hidden_answer": "259,000원"}
 
     def llm(**kw):
         calls.append(kw["user"])
@@ -158,13 +158,15 @@ def test_fact_qa_sends_photos_and_retries():
         if kw["schema"] is Q.SCHEMA:
             n_qa = sum(1 for x in seen if x["schema"] is Q.SCHEMA)
             return SimpleNamespace(ok=True, cost_usd=0.001, data={"photos": [], "issues": [bad] if n_qa == 1 else []})
-        title = {"text": "차정원 실버 패딩.. 부산 바다에서 입은 그 패딩 얼마야?", "type": "P2", "hidden_answer": "259,000원"}
+        title = {"text": "차정원이 부산 바다에서 입은 실버 패딩 가격은?", "type": "P2", "hidden_answer": "259,000원"}
         return SimpleNamespace(ok=True, cost_usd=0.01, data=out(title_candidates=[title]))
     w = W.write_one(INFO, llm, "fake", log=lambda m: None, qa_model="fake-qa")
     qa_calls = [x for x in seen if x["schema"] is Q.SCHEMA]
     assert len(qa_calls) == 2 and qa_calls[0]["images"] == [p["file"] for p in INFO["photos"]]
     assert "● 브랜드" not in qa_calls[0]["user"].split("<본문>")[1] and "정보 줄(확인된 값)" in qa_calls[0]["user"]
-    writer_calls = [x for x in seen if x["schema"] is not Q.SCHEMA]
+    from topics.fashion.write import title_qa as TQ
+    writer_calls = [x for x in seen if x["schema"] not in (Q.SCHEMA, TQ.SCHEMA)]  # 2027-01-01 제목 읽어 보기 호출은 따로 센다
+    assert len([x for x in seen if x["schema"] is TQ.SCHEMA]) == 2
     assert len(writer_calls) == 2 and "흐린 바다 앞에서" in writer_calls[1]["user"] and w["qa"]["issues"] == []
 
 
@@ -183,3 +185,109 @@ def test_extra_section_placed_before_outro_and_checked():
     assert any("어느 자리였는지" in x for x in K.body_check(bad, K.assemble(bad, mat), mat)["errors"])
     wrong = dict(d, extra_blocks=[{"photo_nos": [2], "lines": ["2025 MBC 방송연예대상에서는", "이랬어요"]}])
     assert any("보탬 사진이 아닌 2번" in x for x in K.body_check(wrong, K.assemble(wrong, mat), mat)["errors"])
+
+
+def test_wh_question_ending_allowed():
+    """2027-01-01: 의문사가 있는 ~일까?는 통과, 예/아니오 추측은 그대로 막는다."""
+    def bad(t):
+        return "예/아니오 추측 질문" in K.title_check({"text": t, "type": "P2", "hidden_answer": "생로랑"}, INFO, "생로랑")
+    assert not bad("기은세가 신은 버건디 로퍼 어느 브랜드일까?")
+    assert not bad("차정원이 입은 실버 패딩 얼마일까?")
+    assert bad("차정원 실버 패딩 품절일까?")
+
+
+def test_two_people_title_uses_owner_only():
+    """2027-01-01 '가인, 조권 아우터.. 가인 재킷': 인물 칸이 두 명이면 첫 사람(옷 주인)만 제목에 쓴다."""
+    mat = dict(INFO, person="가인, 조권")
+    bad = {"text": "가인, 조권 아우터.. 재혼여행 속 가인 재킷 가격은?", "type": "P2", "hidden_answer": "259,000원"}
+    good = {"text": "가인이 조권과 재혼여행에서 입은 시어링 재킷 가격은?", "type": "P2", "hidden_answer": "259,000원"}
+    assert any("나란히" in w for w in K.title_check(bad, mat, "259,000원"))
+    assert not any("나란히" in w or "인물 이름" in w for w in K.title_check(good, mat, "259,000원"))
+    assert K.title_score(good, mat).get("인물 위치") == 2
+
+
+def test_title_read_drops_awkward_and_adds_click():
+    """2027-01-01: 읽어 보기에서 어색하면 탈락, 누르고 싶은 정도는 -4~+4로 더한다."""
+    from types import SimpleNamespace
+    from topics.fashion.write import title_qa as TQ
+    rows = [{"text": "기은세 버건디 로퍼 겨울 데일리룩에 신은 그 신발 얼마야?", "type": "P2", "fail": [], "score": {"궁금증 끝": 1}, "total": 1},
+            {"text": "기은세가 겨울 데일리룩에 신은 버건디 로퍼 가격은?", "type": "P2", "fail": [], "score": {"궁금증 끝": 1}, "total": 1},
+            {"text": "탈락 후보", "type": "P4", "fail": ["이모지"], "score": {}, "total": 0}]
+    seen = {}
+
+    def llm(**kw):
+        seen["user"] = kw["user"]
+        return SimpleNamespace(ok=True, cost_usd=0.01, data={"reviews": [
+            {"i": 1, "natural": False, "awkward": "로퍼를 그 신발로 다시 가리킴", "click": 4, "click_why": ""},
+            {"i": 2, "natural": True, "awkward": "", "click": 5, "click_why": "가격이 궁금함"}]})
+    TQ.review(rows, INFO, llm)
+    assert "탈락 후보" not in seen["user"]
+    assert rows[0]["fail"] and "어색한 한국말" in rows[0]["fail"][0]
+    assert rows[1]["score"]["누르고 싶음"] == 4 and rows[1]["total"] == 5
+    assert K.best_of(rows, INFO)["text"].endswith("가격은?")
+
+
+def test_weak_hook_title_is_rewritten_once():
+    """2027-01-01 '후킹이 부족해': 가장 나은 후보도 누르고 싶은 정도 3 이하면 제목을 다시 쓰게 한다."""
+    from topics.fashion.write import qa as Q, title_qa as TQ
+    seen = []
+    title = {"text": "차정원이 부산 바다에서 입은 실버 패딩 가격은?", "type": "P2", "hidden_answer": "259,000원"}
+
+    def llm(**kw):
+        seen.append(kw)
+        if kw["schema"] is Q.SCHEMA:
+            return SimpleNamespace(ok=True, cost_usd=0.0, data={"photos": [], "issues": []})
+        if kw["schema"] is TQ.SCHEMA:
+            n = sum(1 for x in seen if x["schema"] is TQ.SCHEMA)
+            return SimpleNamespace(ok=True, cost_usd=0.0, data={"reviews": [
+                {"i": 1, "natural": True, "awkward": "", "click": 3 if n == 1 else 5, "click_why": "감상뿐"}]})
+        return SimpleNamespace(ok=True, cost_usd=0.0, data=out(title_candidates=[title]))
+    w = W.write_one(INFO, llm, "fake", log=lambda m: None, qa_model="fake-qa")
+    writer = [x for x in seen if x["schema"] not in (Q.SCHEMA, TQ.SCHEMA)]
+    assert len(writer) == 2 and "제목 후킹 부족" in writer[1]["user"] and w["check"]["errors"] == []
+
+
+def test_banmal_title_ending_fails():
+    """2027-01-01 사용자 '없었네 는 무슨 친구한테 얘기하냐': 반말로 맺는 제목은 탈락."""
+    def bad(t):
+        return any("반말" in w for w in K.title_check({"text": t, "type": "P4", "hidden_answer": ""}, INFO, ""))
+    assert bad("차정원 실버 패딩, 심플한 줄 알았는데.. 어깨끈이 없었네")
+    assert bad("차정원이 입은 실버 패딩 얼마야?")
+    assert bad("차정원 실버 패딩, 한 벌 가격이 25만원이라니")
+    assert not bad("차정원 실버 패딩, 안에는 전부 블랙이었어요")
+    assert not bad("차정원 실버 패딩, 바다 앞에서 더 빛나네요")
+    assert not bad("차정원이 부산 바다에서 입은 실버 패딩 가격은?")
+
+
+def test_group_prefix_name_can_be_dropped():
+    """`방탄소년단 정국` 글감에서 제목에 `정국`만 써도 통과하고 인물 위치 점수도 받는다."""
+    mat = {**INFO, "person": "방탄소년단 정국"}
+    t = {"type": "P4", "text": "한겨울 공항에 쫄티 입고 나타난 정국 블랙 반팔 티셔츠", "hidden_answer": ""}
+    assert "인물 이름 없음" not in K.title_check(t, mat, "")
+    assert K.title_score(t, mat).get("인물 위치") == 2
+    assert "인물 이름 없음" in K.title_check({**t, "text": "한겨울 공항에 쫄티 입고 나타난 그 사람 블랙 반팔 티셔츠"}, mat, "")
+
+
+def test_brand_in_item_name_allowed_for_scene_type():
+    """장면형이라도 아이템 이름에 든 브랜드(`빨간 루이비통 스피디`)는 제목에 써도 된다. 다른 브랜드는 여전히 안 된다."""
+    mat = {**INFO, "type": "장면형", "person": "윤채", "item": "빨간 루이비통 스피디", "brand": {"brand": "루이비통"}, "brands_seen": ["루이비통", "샤넬"]}
+    ok = {"type": "P5", "text": "파란 케이프보다 먼저 보이는 윤채 빨간 루이비통 스피디", "hidden_answer": ""}
+    assert not any("브랜드" in w for w in K.title_check(ok, mat, ""))
+    bad = {**ok, "text": "샤넬 대신 고른 윤채 빨간 스피디, 엘르 화보 속 가방"}
+    assert any("장면형에 브랜드 '샤넬'" in w for w in K.title_check(bad, mat, ""))
+
+
+def test_short_price_hidden_answer_found_in_body():
+    """숨긴 답 `268만 원`이 본문에 `268만 원`으로 있으면 통과, 없으면 탈락."""
+    t = {"type": "P2", "text": "편한 주말룩인 줄 알았는데.. 지효 무스탕 가격은?", "hidden_answer": "268만 원"}
+    mat = {**INFO, "person": "지효", "item": "무스탕"}
+    assert not any("숨긴 답" in w for w in K.title_check(t, mat, "가격은 268만 원이에요"))
+    assert any("숨긴 답" in w for w in K.title_check(t, mat, "가격은 아직 몰라요"))
+
+
+def test_group_in_parentheses_name_forms():
+    """`리아 (있지)` 글감은 `리아`·`있지 리아`로 써도 된다."""
+    mat = {**INFO, "person": "리아 (있지)"}
+    assert K.name_forms(mat) == ["리아 (있지)", "리아", "있지 리아"]
+    t = {"type": "P4", "text": "양 그림이 귀여운 있지 리아 와플 롱슬리브 티셔츠", "hidden_answer": ""}
+    assert "인물 이름 없음" not in K.title_check(t, mat, "")

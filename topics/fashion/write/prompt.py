@@ -9,6 +9,8 @@ import random
 from pathlib import Path
 from typing import Any
 
+from topics.fashion.write import checks as K
+
 ROOT = Path(__file__).resolve().parents[3]
 RULE_FILES = (("topics/COMMON_WRITE_RULES.md", "공통 규칙"), ("topics/fashion/write/TITLE_RULES.md", "제목 규칙"),
               ("topics/fashion/write/BODY_RULES.md", "본문 규칙"))
@@ -134,7 +136,8 @@ WRITER_SCHEMA: dict[str, Any] = {
 # 지시문에서 빼는 본문 규칙 절: 글쓴이가 쓸 때 필요 없는 설명(연예 글과 비교)과, 앞 절을 되풀이하는 체크리스트.
 # 윈도우는 명령줄 한 줄이 32,767자까지라 지시문(--system-prompt)이 길어지면 claude가 뜨지 않는다
 # (2026-12-31 "[WinError 206] 파일 이름이나 확장명이 너무 깁니다"). 길이는 test_prompt_fits_windows_command_line이 지킨다.
-SKIP_SECTIONS = ("## 0. 연예 글과 무엇이 다른가", "## 8. 발행 전 체크리스트")
+SKIP_SECTIONS = ("## 0. 연예 글과 무엇이 다른가", "## 8. 발행 전 체크리스트",
+                 "## 0. 반응이 좋았던 제목", "## 5. 점수", "## 6. 예시")  # 2027-01-01: 제목 §0은 근거 표(반말 예시 포함), §5 점수는 코드가 매기고, §6은 점수 계산 예시라 지시문에서 뺌. 쓸 모양은 §1·§2에 있다
 PROMPT_MAX = 28500   # 지시문 글자 수 한도 (스키마·따옴표 처리·실행 파일 경로 몫 약 4,000자를 남김)
 
 
@@ -174,7 +177,8 @@ def build_user_message(mat: dict[str, Any], rng: random.Random | None = None) ->
     lo, hi = target_length(len(mat["photos"]))
     payload = {
         "글 모양": mat["type"],
-        "스타": mat["person"], "아이템": mat["item"],
+        "스타": K.main_person(mat), "아이템": mat["item"],
+        **({"함께 나온 사람 (장면으로만)": K.people(mat)[1:]} if len(K.people(mat)) > 1 else {}),
         "장면": mat["scene"], "장면 날짜": mat.get("scene_date") or "없음",
         **({"확인된 정보": {"브랜드": mat["brand"].get("brand"), "영문": mat["brand"].get("brand_en"),
                           "제품명": mat["brand"].get("product"), "가격": mat["price"].get("text"),

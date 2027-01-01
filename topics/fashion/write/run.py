@@ -28,6 +28,7 @@ if str(ROOT) not in sys.path:
 
 from topics.fashion.write import checks as K
 from topics.fashion.write import qa as QA  # noqa: E402
+from topics.fashion.write import title_qa as TQ  # noqa: E402
 from topics.fashion.write.prompt import PROMPT_VERSION, WRITER_SCHEMA, build_system_prompt, build_user_message, target_length  # noqa: E402
 
 MAX_FIX = 3  # 검사·사실 검수에서 errors가 나오면 이유를 붙여 다시 쓰게 한다 (2026-12-30 2 → 3: 길이를 채우면 사실 검수에 새로 걸려 2번으로 모자람)
@@ -92,9 +93,20 @@ def write_one(mat: dict[str, Any], llm: Callable[..., Any], model: str, rng: ran
         blocks = K.assemble(d, mat)
         body = "\n".join(K.body_lines(blocks))
         best, rows = K.pick_title(d["title_candidates"], mat, body)
+        tqa = None
+        if qa_model:  # 제목 읽어 보기: 어색하면 탈락, 누르고 싶은 정도를 점수에 더함 (2027-01-01 사용자)
+            tqa = TQ.review(rows, mat, llm)
+            cost += tqa["cost_usd"]
+            best = K.best_of(rows, mat)
         chk = K.body_check(d, blocks, mat)
         if best is None:
             chk["errors"].append("제목 후보가 모두 탈락")
+        elif k < MAX_FIX and (best.get("read") or {}).get("click", 5) <= 3:
+            # 2027-01-01 사용자 "후킹이 부족해": 가장 나은 후보도 누르고 싶은 정도가 3 이하면 제목을 다시 쓰게 한다 (마지막 시도에서는 그대로 받음)
+            chk["errors"].append(f"제목 후킹 부족: 가장 나은 후보 '{best['text']}'도 {best['read']['click_why']}. "
+                                 + ("TITLE_RULES §1대로 가격 반전·비교·판매 상황·브랜드 단서 중 재료에 있는 것으로 제목 후보 3개를 새로 써라"
+                                    if mat.get("type") == "정보형" else
+                                    "TITLE_RULES §1대로 사진·재료에서 가장 눈길 가는 점(숨은 디테일·비교·반전)으로 제목 후보 3개를 새로 써라. 지난 후보와 다른 꼴로"))
         qa = None
         if not chk["errors"] and qa_model:
             qa = QA.fact_qa(blocks, mat, llm, qa_model)
@@ -114,7 +126,7 @@ def write_one(mat: dict[str, Any], llm: Callable[..., Any], model: str, rng: ran
                 + "\n</지난 답>\n\n지난 답에서 아래가 규칙에 어긋났다. 지난 답을 바탕으로 이것만 고쳐서 전체를 다시 내라:\n- " + "\n- ".join(fix))
     return {"ok": True, "prompt_version": PROMPT_VERSION, "model": model, "cost_usd": round(cost, 4), "tries": tries,
             "title": best["text"] if best else d["title_candidates"][0]["text"], "title_rows": rows, "data": d,
-            "blocks": blocks, "check": chk, "qa": qa}
+            "blocks": blocks, "check": chk, "qa": qa, "title_qa": tqa}
 
 
 # ------------------------------------------------------------------ 보여 주기

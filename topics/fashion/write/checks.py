@@ -10,6 +10,21 @@ EVENT_WORDS = r"시상식|가요대전|가요대제전|어워즈|어워드|레�
 BAD_CHARS = [("[", "대괄호"), ("]", "대괄호"), ("｜", "세로줄"), ("|", "세로줄"), ("/", "빗금"), ("…", "말줄임 문자"),
              ("!!", "느낌표 두 개"), ("??", "물음표 두 개"), ("?!", "?!"), ("(+", "괄호 꼬리")]
 YESNO = re.compile(r"(할까|일까|될까|과연|사실일까)\?")
+def people(mat: dict[str, Any]) -> list[str]:
+    """인물 칸 '가인, 조권' → ['가인', '조권']. 첫 사람이 옷 정보의 주인이다 (select/match.norm_person과 같은 기준)."""
+    return [x.strip() for x in re.split(r"[,·&/]| 와 | 과 ", mat.get("person") or "") if x.strip()]
+
+
+def main_person(mat: dict[str, Any]) -> str:
+    """제목·도입에 쓸 한 사람. 2027-01-01 '가인, 조권 아우터..'처럼 두 명을 나열한 제목이 나와 고침."""
+    ps = people(mat)
+    return ps[0] if ps else (mat.get("person") or "")
+
+
+# 2027-01-01 사용자 "친구한테 얘기하냐": 반말로 맺는 제목 (묻기·감탄). `~네요`는 해당 없음
+BANMAL = re.compile(r"(?:(?<!요)네|[다라]니|깜놀|야\?|거야\?|냐\?|니\?)\s*(?:\.\.|;)?\s*$")
+HOOK_PART = re.compile(r"(\.\.|\?|!|,)\s")  # 제목 앞 2/3 안의 훅 토막 끊김 (`~인데.. `, `~? `, `~, `)
+WH_GGA = re.compile(r"(얼마|어디|무슨|어느)[가-힣 ]*일까\?$")
 PUSH = re.compile(r"지금 당장|품절 전에|무조건 사|서두르")
 BG_TEXT = re.compile(r"['‘’\"“”][^'‘’\"“”]{1,12}['‘’\"“”]\s*(글자|로고|문구|간판|현수막|워터마크)|(글자|로고|문구|워터마크)[가이]\s*(걸린|적힌|찍힌|새겨진|보이는)")
 PRICE_WORD = re.compile(r"얼마|만원|만 원|가격|\d원")
@@ -61,12 +76,30 @@ def first_choice(mat: dict[str, Any]) -> str:
     return "P5" if re.search(EVENT_WORDS, mat.get("scene") or "") else "P4"
 
 
+def name_forms(mat: dict[str, Any]) -> list[str]:
+    """제목에 써도 되는 옷 주인 이름. `방탄소년단 정국`·`블랙핑크 리사`처럼 그룹 이름이 붙으면 `정국`·`리사`만 써도 된다 (2027-01-01)."""
+    main = main_person(mat)
+    m = re.fullmatch(r"(.+?)\s*\((.+)\)", main)  # `리아 (있지)`처럼 그룹을 괄호로 적은 글감
+    if m:
+        return [main, m.group(1), f"{m.group(2)} {m.group(1)}"]
+    parts = main.split()
+    return [main, parts[-1]] if len(parts) > 1 and len(parts[-1]) >= 2 else [main]
+
+
+def find_name(s: str, mat: dict[str, Any]) -> int:
+    """제목에서 옷 주인 이름이 처음 나오는 위치 (없으면 -1)."""
+    pos = [s.find(n) for n in name_forms(mat) if n in s]
+    return min(pos) if pos else -1
+
+
 def banned_words(mat: dict[str, Any]) -> list[str]:
     """장면형에서 쓰면 안 되는 브랜드·제품 이름 (F2에서 블로그가 말한 것 전부)."""
     out = set(mat.get("brands_seen") or [])
     b = mat.get("brand") or {}
     out |= {b.get("brand") or "", b.get("brand_en") or "", b.get("product") or ""}
-    return sorted(w for w in out if w and len(w) >= 2)
+    # 아이템 이름에 이미 든 브랜드(`빨간 루이비통 스피디`)는 글감 자체라 뺀다. 안 빼면 제목을 못 만든다 (2027-01-01 윤채·신민아)
+    item = (mat.get("item") or "").lower()
+    return sorted(w for w in out if w and len(w) >= 2 and w.lower() not in item)
 
 
 def title_check(t: dict[str, Any], mat: dict[str, Any], body_text: str) -> list[str]:
@@ -81,12 +114,18 @@ def title_check(t: dict[str, Any], mat: dict[str, Any], body_text: str) -> list[
         why.append("이모지")
     if s.count("?") > 1:
         why.append("물음표 2개 이상")
-    if YESNO.search(s):
+    # 의문사가 있는 `얼마일까?`·`어디 브랜드일까?`는 예/아니오 추측이 아니다 (2027-01-01, TITLE_RULES §1 공통과 다름)
+    if YESNO.search(s) and not WH_GGA.search(s):
         why.append("예/아니오 추측 질문")
+    if BANMAL.search(s):
+        why.append("반말로 맺음 (~네·~야? 대신 ~네요·명사·가격은?)")
     if PUSH.search(s):
         why.append("구매 재촉")
-    if mat["person"] not in s:
+    main = main_person(mat)
+    if find_name(s, mat) < 0:
         why.append("인물 이름 없음")
+    if any(re.search(rf"{re.escape(main)}\s*[,·&]\s*{re.escape(o)}|{re.escape(o)}\s*[,·&]\s*{re.escape(main)}", s) for o in people(mat)[1:]):
+        why.append("여러 사람을 나란히 적음 (옷 주인 한 명만, 함께 나온 사람은 장면으로)")
     if mat["type"] == "장면형":
         if t["type"] in ("P1", "P2", "P3"):
             why.append(f"장면형에 {t['type']} (브랜드·가격 타입)")
@@ -103,7 +142,9 @@ def title_check(t: dict[str, Any], mat: dict[str, Any], body_text: str) -> list[
             ans = (t.get("hidden_answer") or "").strip()
             if not ans:
                 why.append("숨긴 답 없음")
-            elif not any(tok in body_text for tok in re.findall(r"[0-9,]{4,}|[가-힣A-Za-z]{2,}", ans)[:3]):
+            # `268만 원`처럼 숫자가 짧은 가격도 찾는다: 숫자+단위(만·천·억)를 한 덩어리로, 띄어쓰기는 무시 (2027-01-01)
+            elif not any(tok in body_text.replace(" ", "") for tok in
+                         [x.replace(" ", "") for x in re.findall(r"\d[\d,.]*\s*[만천억]|[0-9,]{4,}|[가-힣A-Za-z]{2,}", ans)][:3]):
                 why.append(f"숨긴 답 '{ans}'이 본문에 없음")
     return why
 
@@ -112,34 +153,38 @@ def title_score(t: dict[str, Any], mat: dict[str, Any]) -> dict[str, int]:
     """TITLE_RULES §5. 항목별 점수."""
     s = t["text"].strip()
     sc = {}
+    # 2027-01-01 데이터로 다시 맞춤: 12/31 홈판 수집 패션 글 93편에서 뜬 28편 vs 안 뜬 65편 (TITLE_RULES §5 근거)
     if t["type"] in ("P2", "P3") and s.endswith("?"):
-        sc["궁금증 끝"] = 3
+        sc["궁금증 끝"] = 1  # 3 → 1: 공감은 많았지만(12/30) 노출은 ?로 끝날 때 뜬 비율 14% vs 31%
     if PRICE_WORD.search(s):
         sc["가격 단어"] = 1
-    if ".." in s:
-        sc["말줄임"] = 1
-    if s.startswith(mat["person"]):
-        sc["인물 맨 앞"] = 2  # 2026-12-30 사용자: 1 → 2 (홈판 노출 6.5 vs 2)
-    n = len(s)
-    if 24 <= n <= 36:
-        sc["길이"] = 2
-    elif 37 <= n <= 40:
-        sc["길이"] = 1
+    # 말줄임 `..` 자체는 점수에 넣지 않는다 (사용자: 필요할 때만). 아래 '앞 훅 토막'에 포함된다
+    pos = find_name(s, mat)
+    if pos == 0 or (pos > 0 and pos > len(s) / 2):
+        sc["인물 위치"] = 2  # 맨 앞 40% / 뒤쪽 44% vs 가운데·없음 27% (12/30 사용자 +2 유지, 뒤쪽도 같은 점수)
+    if HOOK_PART.search(s[: len(s) * 2 // 3]):
+        sc["앞 훅 토막"] = 2  # 뜬 비율 37% vs 21% (54편, 차이가 가장 크고 편수도 많음)
+    if 24 <= len(s) <= 36:
+        sc["길이"] = 1  # 2 → 1: 12/30 공감은 짧을수록 좋았지만 12/31 노출은 차이 없음 (28% vs 32%)
     if t["type"] == first_choice(mat):
         sc["1순위"] = 1
     return sc
 
 
 def pick_title(cands: list[dict[str, Any]], mat: dict[str, Any], body_text: str) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
-    fc = first_choice(mat)
     rows = []
     for t in cands:
         why = title_check(t, mat, body_text)
         sc = title_score(t, mat) if not why else {}
         rows.append({**t, "fail": why, "score": sc, "total": sum(sc.values())})
+    return best_of(rows, mat), rows
+
+
+def best_of(rows: list[dict[str, Any]], mat: dict[str, Any]) -> dict[str, Any] | None:
+    """통과한 후보 중 최고점. 동점이면 누르고 싶은 정도(제목 읽어 보기), 인물 위치, 1순위 타입 순."""
+    fc = first_choice(mat)
     ok = [r for r in rows if not r["fail"]]
-    best = max(ok, key=lambda r: (r["total"], "인물 맨 앞" in r["score"], r["type"] == fc)) if ok else None
-    return best, rows
+    return max(ok, key=lambda r: (r["total"], (r.get("read") or {}).get("click") or 0, "인물 위치" in r["score"], r["type"] == fc)) if ok else None
 
 
 # ------------------------------------------------------------------ 본문
@@ -294,8 +339,8 @@ def body_check(d: dict[str, Any], blocks: list[dict[str, Any]], mat: dict[str, A
     if len(heads) > 3:
         W.append(f"소제목 {len(heads)}개 (1~3개)")
     head = "".join((d.get("intro_lines") or [])[:2]).replace(" ", "")
-    if d.get("intro_lines") and mat.get("person") and mat["person"].replace(" ", "") not in head:
-        E.append(f"도입 첫 두 줄에 '{mat['person']}' 이름이 없음 (누가·어디서를 먼저)")
+    if d.get("intro_lines") and mat.get("person") and main_person(mat).replace(" ", "") not in head:
+        E.append(f"도입 첫 두 줄에 '{main_person(mat)}' 이름이 없음 (누가·어디서를 먼저)")
     if not d.get("intro_lines"):
         W.append("도입(대표 사진 앞 2~3줄) 없음")
     tail = after_last_photo(blocks)
