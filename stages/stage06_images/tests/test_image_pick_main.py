@@ -79,3 +79,26 @@ def test_square_main_falls_back_to_center_crop(tmp_path):
     out = pm.square_main({"n": 1, "alternatives": []}, cands, lambda **kw: LlmResult(ok=True, data={"best": 0, "reason": "x"}),
                          "m", tmp_path, "i01")
     assert not out["ok"] and out["n"] == 1 and Path(out["file"]).is_file()
+
+
+def test_square_crops_tight_adds_two_face_crops(tmp_path):
+    tall = pm.square_crops(_img(tmp_path / "t.jpg", 800, 1400), tmp_path / "sq", "t", tight=0.65)
+    wide = pm.square_crops(_img(tmp_path / "w.jpg", 1600, 900), tmp_path / "sq", "w", tight=0.8)
+    from PIL import Image
+    assert len(tall) == 5 and len(wide) == 5
+    assert Image.open(tall[-1]).size == (520, 520) and Image.open(wide[-2]).size == (720, 720)
+
+
+def test_pick_main_puts_title_person_photos_first():
+    cands = [c(1), c(2), c(3), c(4), c(5)]
+    cands[4]["caption"] = "이효리, 눈물 고백"          # 점수는 같아도 설명 글에 제목 인물이 있는 사진이 앞
+    seen = {}
+
+    def fn(**kw):
+        seen.update(kw)
+        return LlmResult(ok=True, data={"ranking": [1], "reason": "r"})
+
+    out = pm.pick_main(cands, {"title": "이효리 눈물", "headline_people": ["이효리", "이상순"]}, fn, "m")
+    assert seen["images"][0] == "5.jpg" and out["n"] == 5
+    assert "1. [제목 인물 확인: 설명 글에 이효리]" in seen["user"] and "확인 안 됨" in seen["user"]
+    assert pm.lead_names({"title": "t", "headline_people": ["가", "나"]}) == ["가", "나"]
