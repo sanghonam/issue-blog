@@ -93,7 +93,7 @@ def build_plan(entries: list[dict[str, Any]], issues_by_id: dict[str, dict[str, 
 
 
 def run_collector(plan_path: Path) -> tuple[int, str]:
-    script = f"const PLAN = {json.dumps(str(plan_path).replace(chr(92), '/'))};\n" + COLLECTOR.read_text(encoding="utf-8")
+    script = f"const PLAN = {json.dumps(Path(plan_path).resolve().as_posix())};\n" + COLLECTOR.read_text(encoding="utf-8")
     proc = subprocess.run(["ego-browser", "nodejs"], input=script.encode("utf-8"), capture_output=True, timeout=1800)
     out = (proc.stdout or b"").decode("utf-8", "replace") + (proc.stderr or b"").decode("utf-8", "replace")
     return proc.returncode, out
@@ -171,7 +171,8 @@ def main(argv: list[str] | None = None, *, collect_fn: Callable[[Path], tuple[in
     ap.add_argument("--images-dir", default=None)
     args = ap.parse_args(argv)
     date_iso = resolve_date(args.date).iso_date
-    out_root = Path(args.out_dir) if args.out_dir else ROOT / out_rel(current_topic())
+    # 절대 경로로 고정: ego-browser nodejs는 다른 폴더에서 돌아서 상대 경로면 파일을 못 찾는다 (2027-01-01 사용자 "절대경로 사용하도록 고정해라")
+    out_root = (Path(args.out_dir) if args.out_dir else ROOT / out_rel(current_topic())).resolve()
     out_dir = out_root / date_iso
     try:
         entries = json.loads((out_dir / "image_queries.json").read_text(encoding="utf-8"))["issues"]
@@ -181,7 +182,7 @@ def main(argv: list[str] | None = None, *, collect_fn: Callable[[Path], tuple[in
         return 2
     if args.only:
         entries = [e for e in entries if e["issue_id"] in set(args.only)]
-    store = ImageStore(args.images_dir) if args.images_dir else ImageStore()
+    store = ImageStore(Path(args.images_dir).resolve()) if args.images_dir else ImageStore()
     files_dir = store.dir / "files"
     work = out_dir / "image_collect"
     work.mkdir(parents=True, exist_ok=True)

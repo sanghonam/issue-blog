@@ -170,7 +170,7 @@ def best_match(thumb: str | None, images: list[dict[str, Any]]) -> tuple[dict[st
 
 
 def run_script(plan_path: Path) -> tuple[int, str]:
-    script = f"const PLAN = {json.dumps(str(plan_path).replace(chr(92), '/'))};\n" + SCRIPT.read_text(encoding="utf-8")
+    script = f"const PLAN = {json.dumps(Path(plan_path).resolve().as_posix())};\n" + SCRIPT.read_text(encoding="utf-8")
     proc = subprocess.run(["ego-browser", "nodejs"], input=script.encode("utf-8"), capture_output=True, timeout=1800)
     return proc.returncode, (proc.stdout or b"").decode("utf-8", "replace") + (proc.stderr or b"").decode("utf-8", "replace")
 
@@ -273,13 +273,14 @@ def main(argv: list[str] | None = None, *, script_fn: Callable[[Path], tuple[int
     ap.add_argument("--images-dir", default=None)
     args = ap.parse_args(argv)
     date_iso = resolve_date(args.date).iso_date
-    out_dir = (Path(args.out_dir) if args.out_dir else ROOT / out_rel(current_topic())) / date_iso
+    # 절대 경로로 고정: ego-browser nodejs는 다른 폴더에서 돌아서 상대 경로면 파일을 못 찾는다 (2027-01-01 사용자 "절대경로 사용하도록 고정해라")
+    out_dir = ((Path(args.out_dir) if args.out_dir else ROOT / out_rel(current_topic())) / date_iso).resolve()
     try:
         issues = {i["id"]: i for i in json.loads((out_dir / "issues.json").read_text(encoding="utf-8"))["issues"]}
     except (OSError, ValueError, KeyError):
         print(f"입력 없음: {out_dir / 'issues.json'}", file=sys.stderr)
         return 2
-    store = ImageStore(args.images_dir) if args.images_dir else ImageStore()
+    store = ImageStore(Path(args.images_dir).resolve()) if args.images_dir else ImageStore()
     code = 0
     for iid in args.only:
         drafts = sorted((out_dir / "drafts").glob(f"*_{iid}.json"))

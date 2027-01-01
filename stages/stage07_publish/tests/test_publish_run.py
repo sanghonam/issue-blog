@@ -166,3 +166,22 @@ def test_photo_gaps_blank_line_around_photos():
     lines = [[ (ln[0][0] if ln else "") for ln in a["lines"]] for a in got if a["op"] == "text"]
     assert lines == [["a", "b", ""], ["", "c", ""], ["", "d", ""], ["e"]]
 
+
+def test_absolute_files_makes_photo_paths_absolute(tmp_path, monkeypatch):
+    """상대 경로 사진도 절대 경로로 넘긴다 (ego-browser는 다른 폴더에서 돈다, 2027-01-01)."""
+    monkeypatch.chdir(tmp_path)
+    got = run.absolute_files([{"op": "image", "file": "a/b.jpg"}, {"op": "text", "lines": []}])
+    assert Path(got[0]["file"]).is_absolute() and got[0]["file"].endswith("a/b.jpg")
+
+
+def test_relative_out_dir_becomes_absolute(tmp_path, monkeypatch, capsys):
+    """--out-dir·--drafts-dir를 상대 경로로 줘도 절대 경로로 바꿔 쓴다."""
+    import json
+    monkeypatch.chdir(tmp_path)
+    d = tmp_path / "rel" / "drafts"
+    d.mkdir(parents=True)
+    (d / "01_i01.json").write_text(json.dumps({"title": "t", "blocks": [{"type": "image_slot", "file": "x.jpg"}]}), encoding="utf-8")
+    (tmp_path / "x.jpg").write_bytes(b"1")
+    assert run.main(["--date", "2027-01-01", "--only", "i01", "--dry-run", "--drafts-dir", "rel/drafts", "--out-dir", "rel"]) == 0
+    acts = json.loads(capsys.readouterr().out)
+    assert acts[1]["op"] == "image" and Path(acts[1]["file"]).is_absolute()

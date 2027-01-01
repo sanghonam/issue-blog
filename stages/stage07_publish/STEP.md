@@ -383,3 +383,13 @@
   - [x] 연예 글: 사진 뒤 모두 빈 줄, 사진 앞은 소제목 자리 2곳 빼고 빈 줄
   - [x] 골든 비교 테스트 그대로 통과
 - **커밋**: `feat(stage07): 사진 앞뒤에 빈 줄 한 줄`
+
+### Step 5z. 브라우저에 넘기는 경로는 절대 경로로 고정 (2027-01-01 사용자 "절대경로 사용하도록 고정해라")
+- **목표**: 시험 명령에 상대 경로를 줘도 ego-browser가 파일을 찾게 한다. 같은 날 임시저장 시험이 `--out-dir out/...`(상대 경로) 때문에 결과 파일을 못 찾고 실패했다 (전에도 여러 번)
+- **파일**: `stages/stage07_publish/run.py`(결과·초안 폴더, 계정 파일, 사진 경로 `absolute_files`), `stages/stage06_images/run.py`·`search.py`(결과·사진 폴더, 계획 파일), 테스트
+- **구현**: 인자를 받자마자 `.resolve()`. 패션 `topics/fashion/select/browser.py`는 원래 절대 경로라 그대로
+- **검증**: `python -m pytest -q --ignore=tools/blog_stats/test_analyze.py` (584 통과)
+- **완료 조건**:
+  - [x] 상대 `--out-dir`·`--drafts-dir`로 미리보기를 돌려도 사진 경로가 절대 경로
+  - [x] 기본 경로를 쓰는 운영 회차 동작은 그대로
+- **커밋**: `fix(stage07): 브라우저에 넘기는 경로를 절대 경로로 고정`

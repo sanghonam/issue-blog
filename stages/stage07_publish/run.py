@@ -215,6 +215,14 @@ def photo_gaps(actions: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return actions
 
 
+def absolute_files(actions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """사진 파일 경로를 절대 경로로 (초안에 상대 경로가 있어도 ego-browser가 찾게)."""
+    for a in actions:
+        if a.get("op") == "image" and a.get("file"):
+            a["file"] = Path(a["file"]).resolve().as_posix()
+    return actions
+
+
 SQUARE_TOLERANCE = 0.02  # 가로세로 차이 2% 이내면 1:1로 본다
 
 
@@ -341,8 +349,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     mode = args.mode or pub["mode"]
     date_iso = resolve_date(args.date).iso_date
-    out_dir = (Path(args.out_dir) if args.out_dir else config.out_root) / date_iso
-    drafts_dir = Path(args.drafts_dir) if args.drafts_dir else out_dir / "drafts"
+    # 절대 경로로 고정: ego-browser nodejs는 다른 폴더에서 돌아서 상대 경로면 파일을 못 찾는다 (2027-01-01 사용자 "절대경로 사용하도록 고정해라")
+    out_dir = ((Path(args.out_dir) if args.out_dir else config.out_root) / date_iso).resolve()
+    drafts_dir = Path(args.drafts_dir).resolve() if args.drafts_dir else out_dir / "drafts"
+    if args.accounts:
+        args.accounts = str(Path(args.accounts).resolve())
     pub_dir = out_dir / "publish"
 
     if args.dry_run and not args.pick:
@@ -350,7 +361,7 @@ def main(argv: list[str] | None = None) -> int:
         if not draft_path:
             print(f"[stage07] 초안 없음: {drafts_dir}/*_{args.only}.json", file=sys.stderr)
             return 2
-        print(json.dumps(photo_gaps(build_actions(json.loads(draft_path.read_text(encoding="utf-8")))), ensure_ascii=False, indent=1))
+        print(json.dumps(absolute_files(photo_gaps(build_actions(json.loads(draft_path.read_text(encoding="utf-8"))))), ensure_ascii=False, indent=1))
         return 0
     try:
         accounts = {a["name"]: a for a in load_accounts(args.accounts, pub)}
@@ -377,7 +388,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[stage07] 초안 없음: {drafts_dir}/*_{issue_id}.json", file=sys.stderr)
             return 2
         draft = json.loads(draft_path.read_text(encoding="utf-8"))
-        actions = photo_gaps(build_actions(draft))
+        actions = absolute_files(photo_gaps(build_actions(draft)))
         if args.dry_run:
             print(json.dumps(actions, ensure_ascii=False, indent=1))
             return 0
