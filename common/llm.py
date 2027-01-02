@@ -163,14 +163,19 @@ def parse_cli_output(stdout: str, model: str) -> LlmResult:
 
 
 def image_message(text: str, images: list[str], max_side: int = 768) -> str:
-    """stream-json 입력 1줄: 이미지(긴 변 max_side로 줄인 JPEG, base64) + 텍스트."""
+    """stream-json 입력 1줄: 이미지(긴 변 max_side로 줄인 JPEG, base64) + 텍스트.
+
+    사진이 2장 이상이면 사진마다 앞에 "[N번 사진]" 글자를 붙인다 — 모델이 순서를 눈으로 세다
+    하나씩 밀려 답한 일이 있어서 (01-02 나연 대표 사진: 5장을 6장으로 세어 얼굴 잘린 안이 뽑힘)."""
     import base64
     import io
 
     from PIL import Image
 
     content: list[dict[str, Any]] = []
-    for path in images:
+    for i, path in enumerate(images, 1):
+        if len(images) > 1:
+            content.append({"type": "text", "text": f"[{i}번 사진]"})
         with Image.open(path) as im:
             im = im.convert("RGB")
             im.thumbnail((max_side, max_side))

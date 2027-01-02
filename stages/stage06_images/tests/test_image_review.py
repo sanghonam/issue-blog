@@ -85,6 +85,22 @@ def test_image_message_and_result_line(tmp_path):
     assert '"type": "image"' in msg and msg.endswith("\n") and '"text": "hi"' in msg
     out = '{"type":"system"}\n{"type":"assistant"}\n{"type":"result","is_error":false,"result":"ok"}\n'
     assert last_result_line(out) == '{"type":"result","is_error":false,"result":"ok"}'
+    assert "번 사진]" not in msg  # 1장이면 번호 글자 없음
+
+
+def test_image_message_labels_each_photo(tmp_path):
+    import json
+
+    from PIL import Image
+
+    files = []
+    for i in range(3):
+        f = tmp_path / f"{i}.jpg"
+        Image.new("RGB", (50, 50), "red").save(f)
+        files.append(str(f))
+    content = json.loads(image_message("고르기", files))["message"]["content"]
+    kinds = [c["type"] if c["type"] == "image" else c["text"] for c in content]
+    assert kinds == ["[1번 사진]", "image", "[2번 사진]", "image", "[3번 사진]", "image", "고르기"]
 
 
 def test_long_strip_rejected_without_model():
