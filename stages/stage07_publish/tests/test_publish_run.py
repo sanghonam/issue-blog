@@ -201,3 +201,14 @@ def test_heading_style_empty_keeps_bold_line():
     from stages.stage07_publish.run import heading_style
     acts = [{"op": "heading", "text": "a", "blank_after": False}]
     assert heading_style(acts, None) == [{"op": "heading", "text": "a", "blank_after": False}]
+
+
+def test_same_issue_label_head_with_swapped_tags():
+    # 01-01 01:50·04:29 회차에 두 번 나간 하니·김준수 글
+    a = {"tags": ["하니", "김준수", "사랑이온다"], "label": "김준수·하니, 결별 10년 만의 동반 참석"}
+    b = {"tags": ["김준수", "하니", "KBS연기대상"], "label": "김준수·하니, KBS 연기대상 동반 참석"}
+    assert run.same_issue(a, b)
+    # 같은 시상식의 다른 주인공 글은 여전히 다른 이슈 (쉼표 없는 머리말은 통째로만 비교)
+    c = {"tags": ["유재석", "김연경"], "label": "2026 MBC 방송연예대상 : 유재석·김연경·기안84 편"}
+    d = {"tags": ["김연경", "유재석"], "label": "2026 MBC 방송연예대상 : 김연경 대상 편"}
+    assert not run.same_issue(c, d)

@@ -286,11 +286,22 @@ def _norm(t: Any) -> str:
     return str(t).replace(" ", "").lower()
 
 
+def _label_head(e: dict[str, Any]) -> str:
+    """머리말의 첫 쉼표 앞. 쉼표가 없으면 빈 문자열 (머리말 전체 비교는 위에서 따로 함)."""
+    label = e.get("label") or ""
+    return _norm(label.split(",")[0]) if "," in label else ""
+
+
 def same_issue(a: dict[str, Any], b: dict[str, Any]) -> bool:
     """실행마다 이슈 번호가 새로 매겨지므로 내용으로 비교: 머리말이 같거나, 주인공(첫 태그)이 같으면 같은 이슈.
     예전엔 '태그 2개 이상 겹침'이었는데, 같은 시상식(MBC방송연예대상)에 서로 이름이 나오는 다른 주인공 글
     (김연경 대상 ↔ 전현무 사과)을 같은 이슈로 봐서 02:50 회차가 아무것도 발행하지 않았다 (2026-12-30)."""
     if a.get("label") and a.get("label") == b.get("label"):
+        return True
+    # 머리말 쉼표 앞(주인공 부분)이 같아도 같은 이슈: "김준수·하니, 결별 10년 만의 동반 참석" ↔ "김준수·하니, KBS 연기대상
+    # 동반 참석"은 태그 순서가 [하니, 김준수] ↔ [김준수, 하니]로 뒤바뀌어 01-01 01:50·04:29 회차에 두 번 발행됐다.
+    ha, hb = _label_head(a), _label_head(b)
+    if ha and ha == hb:
         return True
     ta, tb = a.get("tags") or [], b.get("tags") or []
     return bool(ta and tb) and _norm(ta[0]) == _norm(tb[0])
